@@ -8,7 +8,7 @@
 [![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-orange.svg)](https://ultralytics.com)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![CI](https://github.com/Bobbymkr/SGP-IV/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bobbymkr/SGP-IV/actions)
+[![CI](https://github.com/Bobbymkr/Traffic-Signal-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bobbymkr/Traffic-Signal-Project/actions)
 
 ## Watch the film
 
@@ -310,10 +310,10 @@ Environment-specific YAML in `configs/`. City JSONs in `config/city_profiles/` (
 
 ```bash
 make loop-fast   # unit + integration, <30s target
-make verify      # full suite + flake8 + mypy (pre-push gate)
+make verify      # full suite + flake8 (pre-push gate)
 ```
 
-Marker subsets (`-m unit|integration|performance|security`) exist for focused runs; the gates above are what CI enforces (`.github/workflows/ci.yml`). Test conventions and the hand-count ground-truth protocol for queue error: `docs/TESTING_DOCUMENTATION.md`.
+Marker subsets (`-m unit|integration|performance|security`) exist for focused runs; CI runs the full pytest suite, lint and eval matrix (`.github/workflows/ci.yml`). Test conventions and the hand-count ground-truth protocol for queue error: `docs/TESTING_DOCUMENTATION.md`.
 
 ---
 
@@ -330,7 +330,7 @@ Marker subsets (`-m unit|integration|performance|security`) exist for focused ru
 - JWT-based API auth (`SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES`)
 - Configurable CORS origins; per-endpoint rate limits
 - Pydantic schema validation on all inputs
-- Bandit + Safety scans in CI; change `SECRET_KEY` before any deployment
+- Bandit is a manual pre-commit hook; no dependency scan runs in CI. Change `SECRET_KEY` before any deployment
 
 ---
 

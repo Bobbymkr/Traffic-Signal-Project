@@ -59,7 +59,8 @@ RUN useradd -m -u 1000 appuser
 COPY pyproject.toml README.md LICENSE ./
 COPY src/ ./src/
 RUN pip install --upgrade pip && \
-    pip install -e ".[prod]"
+    pip install torch --index-url https://download.pytorch.org/whl/cpu && \
+    pip install -e ".[prod,ui,cv]"
 
 # Copy application code
 COPY configs/ ./configs/

@@ -27,6 +27,7 @@ env:
     src/adaptive_traffic/core/closed_loop.py
     src/adaptive_traffic/core/ports/
     src/adaptive_traffic/config/
+    src/adaptive_traffic/ui/
     tests/unit/
     tests/integration/test_closed_loop.py
     tests/integration/test_stmp_wire.py
@@ -36,6 +37,7 @@ env:
     scripts/score_queue.py
     scripts/run_closed_loop.py
     scripts/bench_detect.py
+    scripts/md_to_pdf.py
 
 jobs:
   lint:
@@ -94,8 +96,8 @@ jobs:
           pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
           pip install --no-cache-dir -e ".[dev,cv]"
 
-      - name: Run unit + integration tests
-        run: python -m pytest tests/unit tests/integration -q --no-header -p no:cacheprovider
+      - name: Run full verification suite (make verify scope)
+        run: python -m pytest -q --no-header -p no:cacheprovider
 
   eval:
     name: Eval matrix (adaptive vs fixed)
@@ -126,6 +128,12 @@ jobs:
       - name: Run eval matrix
         run: python evals/runner.py
 
+      # Reporting tools, not threshold gates — this catches broken entry points.
+      - name: Benchmark entry-point smoke
+        run: |
+          python scripts/bench_sim.py
+          python scripts/bench_decide.py
+
   docker-build:
     name: Docker Build
     runs-on: ubuntu-latest
@@ -143,6 +151,10 @@ jobs:
           context: .
           file: configs/docker/Dockerfile
           push: false
+          load: true
           tags: adaptive-traffic-signal:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Smoke-test image runtime extras
+        run: docker run --rm adaptive-traffic-signal:test python -c "import streamlit, onnxruntime, cv2; print(streamlit.__version__, onnxruntime.__version__, cv2.__version__)"

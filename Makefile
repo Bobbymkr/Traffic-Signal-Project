@@ -225,8 +225,8 @@ clean-cache:
 	rm -rf .pytest_cache/ .mypy_cache/ .coverage htmlcov/ .ruff_cache/ 2>/dev/null || true
 	rm -rf .venv/ venv/ 2>/dev/null || true
 
-# CI Simulation
-ci: format lint type-check test-cov security-audit
+# CI Simulation — same gates GitHub runs (full flake8/mypy carry documented debt)
+ci: loop-fast eval
 	@echo "All CI checks passed!"
 
 # Quick development cycle
