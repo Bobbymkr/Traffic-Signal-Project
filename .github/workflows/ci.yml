@@ -37,7 +37,6 @@ env:
     scripts/score_queue.py
     scripts/run_closed_loop.py
     scripts/bench_detect.py
-    scripts/md_to_pdf.py
 
 jobs:
   lint:
