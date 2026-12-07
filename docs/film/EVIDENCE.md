@@ -97,3 +97,12 @@ Final query vocabulary check corrected the absent term problems to exact graph t
 
 
 Final artifact verification: full audio/video decode passed; 1920x1080, 24 fps, H.264/AAC, 37 chapters, visible captions plus a selectable English track, motion verified in seven encoded scenes. Duration 939.604667s; 28559851 bytes. SHA-256: 23c197b280916a1d16f93873ad235a3f2d77182e922d8e845f74a0ddc80f9ab1
+
+## 2026-12-07 Addendum (post-film engineering updates)
+
+Subsequent commits (`f16a56e`, `55a59b2`, `e9cf7e5`) updated four items cited in Chapters 07, 30, 31, and 34 of the Oct 14 film:
+- **Detection upload API:** `/api/v1/detection/detect` and `/detect/batch` now run real `OnnxDetector` inference via `configs/device.yaml` (`src/adaptive_traffic/api/routes/detection.py`).
+- **Video/RTSP capture runner:** `src/adaptive_traffic/core/video_runner.py` and `scripts/run_video_loop.py` connect `.mp4`/`rtsp://` streams to `StagedPipeline` (`DropOldestBuffer`) and `closed_loop.run_frame` with optional phase-end `detection_time` sampling.
+- **Per-junction calibration:** `src/adaptive_traffic/core/analytics/calibration.py` and `scripts/calibrate_junction.py` add 4-point pixel-to-meter homography and ROI polygons to `QueueEstimator`.
+- **Verification suite:** `pytest -q` stands at **135 passed, 0 skipped** after retiring legacy placeholder `test_integration.py`.
+- See the companion **2.5-minute Industry Walkthrough** (`artifacts/industry-walkthrough/`) built with updated claims and movable photorealistic vehicle models.

@@ -297,3 +297,12 @@ Status: REVIEWED 14 OCTOBER 2026
 Adaptive Traffic Signal Timer has moved from a generic four-way concept to a modular, India-focused engineering prototype. Its strongest story combines model learning, measured policy improvements, and problems discovered through realistic testing. The next milestone is independently verified field proof. This film separates implemented code, recorded results, experimental candidates, and proposed work, presenting achievements confidently without overstating completion.
 
 Sources: README.md; docs/MASTER_PLAN.md; docs/BENCHMARKS.md; artifacts/project-film/EVIDENCE.md
+
+---
+
+## 2026-12-07 Transcript Addendum (supersedes Oct 14 status in Ch. 07, 30, 31, 34)
+
+- **Ch. 07:** `QueueEstimator` now accepts `JunctionCalibration` (per-approach ROI polygons + 4-point pixel-to-meter homography via `calibration.py` and `calibrate_junction.py`); site-specific hand-count queue ground truth still requires recorded junction video.
+- **Ch. 30:** `video_runner.py` and `scripts/run_video_loop.py` now wire `cv2.VideoCapture` (`.mp4`/`rtsp://`) and phase-end `detection_time` sampling into `StagedPipeline` (`DropOldestBuffer`).
+- **Ch. 31:** `/api/v1/detection/detect` and `/detect/batch` now decode image uploads and run `OnnxDetector` (`india-yolov8n-final`), replacing the earlier canned response.
+- **Ch. 34:** Current test suite stands at **135 passed, 0 skipped** (`pytest -q`), and touched files pass `flake8`/`black`/`isort`. Live municipal RTSP feeds, site queue truth, hardware controller compatibility, and an approved INT8 model remain open for partner PoC validation.

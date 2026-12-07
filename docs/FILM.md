@@ -60,6 +60,8 @@ table is in [`film/EVIDENCE.md`](film/EVIDENCE.md). The short version:
 
 Evidence review: **14 October 2026**, against the working tree at that date.
 
+> **2026-12-07 Update:** Subsequent work closed three gaps cited in Chapters 07, 30, 31, and 34 of the Oct 14 cut: `/api/v1/detection/detect` now runs real `OnnxDetector` inference (`detection.py`), `video_runner.py` / `run_video_loop.py` connect `.mp4`/`rtsp://` streams with `detection_time` sampling, `calibration.py` adds 4-point pixel-to-meter homography + ROI filtering, and `pytest -q` stands at **135 passed, 0 skipped**. See the companion **2.5-minute Industry Walkthrough** (`artifacts/industry-walkthrough/`).
+
 ## Evidence bundle
 
 | File | Contents |
