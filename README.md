@@ -18,14 +18,13 @@
 - **Measured today:** **0.8477 mAP50** on IISc BMD-45 10k val (`5.1–8.2 fps` CPU FP32 ONNX) and **11/11** custom synthetic simulation wins (**19.26–75.25%** lower average wait; throughput lower in 2 scenarios).
 - **Honest scope:** Lab-validated prototype with unit, integration, and loopback controller tests (`0` skipped); **not yet field-deployed** on live municipal hardware.
 
-## Watch the film
+## Watch the demos
 
-[![A real held-out TrafficCAM frame with FP32 detections](docs/media/film-cctv.gif)](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1)
+[![Movable top-down vehicle walkthrough preview — click for hover-to-play showcase](docs/media/walkthrough-preview.gif)](https://bobbymkr.github.io/Traffic-Signal-Project/)
 
-A 15-minute, 37-chapter evidence film: what was built, what the measurements say, what
-failed, and what is still missing before a field pilot. No field deployment or ROI claims.
+Auto-playing preview above; click it for the **hover-to-play video showcase** (GitHub strips hover scripts inside `README.md`).
 
-[Watch the primary cut](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Hyperframes.mp4) · [Chapter guide and claim limits](docs/FILM.md) · [45-second trailer](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1)
+[Interactive hover-to-play showcase](https://bobbymkr.github.io/Traffic-Signal-Project/) · [115s walkthrough](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1) · [45s trailer](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1) · [15:40 evidence film](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1) · [Chapter guide &amp; limits](docs/FILM.md)
 
 ## How it works (30 seconds)
 

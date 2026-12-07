@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Adaptive Traffic Signal Timer — Interactive Video Showcase</title>
+  <style>
+    :root {
+      --bg: #0d1420;
+      --surface: #131d2e;
+      --border: #263348;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --sky: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+    .eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      font-weight: 700;
+    }
+    h1 {
+      margin: 10px 0 12px;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.15;
+    }
+    .lead {
+      margin: 0 0 22px;
+      color: var(--muted);
+      max-width: 780px;
+      font-size: 17px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .btn-primary {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #0d1420;
+    }
+    .btn:hover { border-color: var(--amber); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card.is-playing { border-color: var(--emerald); }
+    .hero-card { margin-bottom: 28px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+
+    .media-box {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #060a12;
+      cursor: pointer;
+    }
+    .media-box video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    .hover-badge {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(13, 20, 32, 0.88);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text);
+      pointer-events: none;
+    }
+    .card.is-playing .hover-badge {
+      border-color: var(--emerald);
+      color: #6ee7b7;
+    }
+    .sound-btn {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(13, 20, 32, 0.9);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sound-btn:hover { border-color: var(--amber); }
+
+    .meta { padding: 18px 20px 20px; }
+    .meta-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      color: #7dd3fc;
+    }
+    .tag-m { border-color: var(--emerald); color: #6ee7b7; }
+    .tag-s { border-color: var(--amber); color: #fcd34d; }
+    h2 { margin: 0; font-size: 20px; }
+    .desc { margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
+    .link { color: var(--amber); font-size: 13px; text-decoration: none; font-weight: 600; }
+    .link:hover { text-decoration: underline; }
+
+    .scope-note {
+      margin-top: 32px;
+      padding: 16px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(19, 29, 46, 0.6);
+      font-size: 14px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Bobbymkr / Traffic-Signal-Project · Interactive Showcase</div>
+    <h1>Adaptive Traffic Signal Timer</h1>
+    <p class="lead">
+      Hover any video to preview immediately (muted), or click to lock controls and turn audio on.
+      Built for heterogeneous Indian urban traffic: 6-class YOLOv8n FP32 ONNX perception, FastAPI inference,
+      MP4/RTSP looping, 4-point homography calibration, and bounded adaptive green timing.
+    </p>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/Bobbymkr/Traffic-Signal-Project">GitHub Repository</a>
+      <a class="btn" href="https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/docs/INDUSTRY_DEMO.md">Industry PoC Brief</a>
+      <a class="btn" href="https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/docs/FILM.md">Film Evidence Guide</a>
+    </div>
+
+    <div class="card hero-card" data-video-card>
+      <div class="media-box">
+        <video
+          preload="metadata"
+          muted
+          loop
+          playsinline
+          poster="media/walkthrough-poster.png"
+          src="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/walkthrough-v1/Adaptive_Traffic_Signal_Timer_Industry_Walkthrough.mp4"
+        ></video>
+        <div class="hover-badge">Hover to play · 115s Walkthrough</div>
+        <button class="sound-btn" type="button">Sound + Controls</button>
+      </div>
+      <div class="meta">
+        <div class="meta-head">
+          <h2>Industry &amp; Engineering Walkthrough (Movable Vehicles Demo)</h2>
+          <span class="tag tag-m">MEASURED + SIMULATED</span>
+        </div>
+        <p class="desc">
+          Covers mixed-fleet perception (0.8477 mAP50, 5.1–8.2 fps CPU FP32), FastAPI <code>/detect</code>,
+          RTSP/MP4 loop, 4-point homography calibration, ambulance preemption, quality gates, and 135/135 green tests.
+        </p>
+        <a class="link" href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1">Download release (walkthrough-v1) →</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card" data-video-card>
+        <div class="media-box">
+          <video
+            preload="metadata"
+            muted
+            loop
+            playsinline
+            poster="media/poster.jpg"
+            src="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/trailer-v1/junction-trailer-45s-16x9.mp4"
+          ></video>
+          <div class="hover-badge">Hover to play · 44s Trailer</div>
+          <button class="sound-btn" type="button">Sound + Controls</button>
+        </div>
+        <div class="meta">
+          <div class="meta-head">
+            <h2>45-Second Cut — The Junction</h2>
+            <span class="tag">SILENT-TOLERANT</span>
+          </div>
+          <p class="desc">Kinetic overview of the frame → detector → queue → signal loop with tagged metrics.</p>
+          <a class="link" href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1">Release notes (trailer-v1) →</a>
+        </div>
+      </div>
+
+      <div class="card" data-video-card>
+        <div class="media-box">
+          <video
+            preload="metadata"
+            muted
+            loop
+            playsinline
+            poster="media/film-cctv.png"
+            src="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Hyperframes.mp4"
+          ></video>
+          <div class="hover-badge">Hover to play · 15:40 Full Film</div>
+          <button class="sound-btn" type="button">Sound + Controls</button>
+        </div>
+        <div class="meta">
+          <div class="meta-head">
+            <h2>Full Evidence Film (37 Chapters)</h2>
+            <span class="tag tag-s">LAB + SIMULATED</span>
+          </div>
+          <p class="desc">Complete architecture, training lineage, simulator evaluation, and pre-pilot gaps.</p>
+          <a class="link" href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1">Release notes (film-v1) →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="scope-note">
+      <strong>Scope boundary:</strong> Lab-validated prototype with unit, integration, and NTCIP loopback checks (135 passed, 0 skipped).
+      Not yet field-deployed on live municipal traffic controller hardware; throughput decreases in 2 of 11 simulated scenarios.
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll("[data-video-card]").forEach((card) => {
+      const box = card.querySelector(".media-box");
+      const video = card.querySelector("video");
+      const badge = card.querySelector(".hover-badge");
+      const soundBtn = card.querySelector(".sound-btn");
+      const idleLabel = badge.textContent;
+      let locked = false;
+
+      const setPlayingUI = (playing) => {
+        card.classList.toggle("is-playing", playing);
+        badge.textContent = playing ? "Playing" + (video.muted ? " (muted)" : " (audio)") : idleLabel;
+      };
+
+      box.addEventListener("mouseenter", () => {
+        if (locked) return;
+        video.muted = true;
+        const p = video.play();
+        if (p && p.then) {
+          p.then(() => setPlayingUI(true)).catch(() => {});
+        }
+      });
+
+      box.addEventListener("mouseleave", () => {
+        if (locked) return;
+        video.pause();
+        setPlayingUI(false);
+      });
+
+      const unlockWithControls = (e) => {
+        e.stopPropagation();
+        locked = true;
+        video.controls = true;
+        video.muted = !video.muted && !video.paused ? true : false;
+        soundBtn.textContent = video.muted ? "Unmute" : "Mute";
+        video.play().then(() => setPlayingUI(true)).catch(() => {});
+      };
+
+      soundBtn.addEventListener("click", unlockWithControls);
+      video.addEventListener("click", () => {
+        if (!locked) {
+          locked = true;
+          video.controls = true;
+          video.muted = false;
+          soundBtn.textContent = "Mute";
+          video.play().then(() => setPlayingUI(true)).catch(() => {});
+        }
+      });
+    });
+  </script>
+</body>
+</html>
