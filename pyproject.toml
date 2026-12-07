@@ -9,12 +9,12 @@ description = "AI-powered adaptive traffic signal control system with real-time 
 readme = "README.md"
 license = {file = "LICENSE"}
 authors = [
-    {name = "Adaptive Traffic Signal Team", email = "team@adaptivesignal.io"}
+    {name = "Kunj R Moradiya", email = "kunnj47@gmail.com"}
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -115,10 +115,10 @@ notebooks = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/your-org/adaptive-traffic-signal"
-Repository = "https://github.com/your-org/adaptive-traffic-signal"
-Issues = "https://github.com/your-org/adaptive-traffic-signal/issues"
-Documentation = "https://adaptive-traffic-signal.readthedocs.io"
+Homepage = "https://github.com/Bobbymkr/Traffic-Signal-Project"
+Repository = "https://github.com/Bobbymkr/Traffic-Signal-Project"
+Issues = "https://github.com/Bobbymkr/Traffic-Signal-Project/issues"
+Documentation = "https://github.com/Bobbymkr/Traffic-Signal-Project/tree/main/docs"
 
 [tool.setuptools.packages.find]
 where = ["src"]

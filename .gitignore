@@ -155,11 +155,16 @@ data/dryrun_*/
 .claude/
 .codex/
 .cursor/
+.impeccable/
 .kilo/
 .opencode/
 .graph-mem/
 .graphifyignore
 .jetro/
+.skillspector-baseline.json
+MEMORY.md
+sgp-ppt-handoff/
+sgp-presentation-pack/
 
 # Internal notes and vault
 vault/

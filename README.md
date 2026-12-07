@@ -7,8 +7,16 @@
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.28+-red.svg)](https://streamlit.io)
 [![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-orange.svg)](https://ultralytics.com)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![CI](https://github.com/Bobbymkr/Traffic-Signal-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bobbymkr/Traffic-Signal-Project/actions)
+
+## At a Glance
+
+- **Author:** Kunj R Moradiya (Final-year B.Tech IT, CHARUSAT)
+- **Research Paper:** *"Transponder-Free Emergency Vehicle Pre-emption and Adaptive Signal Control for Heterogeneous Indian Urban Traffic Using DQN and YOLOv8"* — first author; selected for Springer proceedings, presented online at **ICT4SD 2026** (Goa, 9–11 July 2026).
+- **What it solves:** Replaces rigid fixed-time traffic timers with camera-based 6-class Indian vehicle detection (`car, auto, motorcycle, bus, truck, bicycle`), calibrated per-approach queue estimation, and starvation-bounded signal timing.
+- **Measured today:** **0.8477 mAP50** on IISc BMD-45 10k val (`5.1–8.2 fps` CPU FP32 ONNX) and **11/11** custom synthetic simulation wins (**19.26–75.25%** lower average wait; throughput lower in 2 scenarios).
+- **Honest scope:** Lab-validated prototype with recorded/mock-controller tests (`142 passed`); **not yet field-deployed** on live municipal hardware.
 
 ## Watch the film
 
@@ -117,12 +125,15 @@ Dependency rule: `core/domain.py <- ports <- adapters`. UI/API import services a
 │   │   ├── analytics/            # queue_estimator, robustness_eval, forecaster
 │   │   ├── closed_loop.py        # estimate -> decide -> actuate bridge
 │   │   ├── pipeline.py           # staged pipeline (drop-oldest buffer)
+│   │   ├── video_runner.py       # .mp4 / rtsp:// stream runner + phase-end sampling
+│   │   ├── analytics/calibration.py # per-approach ROI polygons + 4-pt homography
 │   │   └── monitoring.py         # Prometheus phase histograms
 │   ├── adapters/                 # NTCIP STMP/SNMP, J2735 adapters + factories
 │   └── services/                 # service layer (settings only)
 ├── evals/runner.py               # scenario matrix runner (make eval)
 ├── scripts/                      # bench_sim, bench_detect, bench_decide,
-│                                 # run_closed_loop, score_queue, profile_device
+│                                 # run_closed_loop, run_video_loop, calibrate_junction,
+│                                 # score_queue, profile_device
 ├── tests/                        # unit / integration (+ performance, security)
 ├── notebooks/                    # train_bmd_finale_drive (canonical),
 │                                 # train_bmd_loop (8-loop chain),
@@ -185,7 +196,7 @@ make bench-sim   # simulation throughput (target >= 500 steps/s)
 make bench-detect# detection fps/latency against the registry model
 ```
 
-`make` targets are the only verification interface (see `AGENTS.md`). `docs/BENCHMARKS.md` is updated on every `make bench-*` run; `docs/MASTER_PLAN.md` section 7 (status board) on every phase completion.
+`Makefile` targets are the canonical verification interface. `docs/BENCHMARKS.md` is updated on every `make bench-*` run; `docs/MASTER_PLAN.md` section 7 (status board) on every phase completion.
 
 ### Production Deployment
 
@@ -248,7 +259,7 @@ Docs: `http://localhost:8000/docs`. Metrics (when `PROMETHEUS_ENABLED=true`): `h
 ### Simulations
 
 ```python
-from adaptive_traffic.config.city_profiles import get_city_profile
+from adaptive_traffic.config.city_profile import get_city_profile
 from adaptive_traffic.core.simulation.engine import create_intersection, create_simulation
 
 city = get_city_profile("mumbai")
@@ -264,11 +275,17 @@ for _ in range(1000):
         print(sim.get_network_stats())
 ```
 
-### Closed-Loop Run (mock STMP by default)
+### Closed-Loop, Video Stream, & Calibration (mock STMP by default)
 
 ```bash
 python scripts/run_closed_loop.py --help
 # aim at real hardware: python scripts/run_closed_loop.py --ntcip-ip <controller-ip>
+
+# run on recorded intersection video or RTSP stream (with optional 5s phase-end window)
+python scripts/run_video_loop.py --video path/to/clip.mp4 --city mumbai --detection-time 5 --cycle-s 30
+
+# generate 4-point pixel-to-meter homography + ROI JSON for a junction camera
+python scripts/calibrate_junction.py --camera-id cam_1 --direction north --points 420,680 860,680 740,260 540,260 --out configs/calibration_example.json
 ```
 
 ---
@@ -341,7 +358,7 @@ Marker subsets (`-m unit|integration|performance|security`) exist for focused ru
 2. Run `make loop-fast` early and `make verify` before pushing
 3. Follow code standards: Black (line length 100), isort (Black profile), flake8, mypy, Google-style docstrings
 4. Update `docs/BENCHMARKS.md` after any `make bench-*` run and `docs/MASTER_PLAN.md` section 7 after any phase
-5. Open a Pull Request against `development`
+5. Open a Pull Request against `main`
 
 Heavy ML/CV imports (`torch`, `ultralytics`, `onnxruntime`) belong only inside detection adapters. UI/API layers import services and `config.settings` only.
 
@@ -349,19 +366,19 @@ Heavy ML/CV imports (`torch`, `ultralytics`, `onnxruntime`) belong only inside d
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+Apache License 2.0 - see [LICENSE](LICENSE) for details.
 
 ---
 
 ## Acknowledgments
 
-- Ultralytics YOLOv8 for object detection
+- Upstream simulation baseline: [mihir-m-gandhi/Adaptive-Traffic-Signal-Timer](https://github.com/mihir-m-gandhi/Adaptive-Traffic-Signal-Timer) (`Copyright 2020 Mihir Gandhi`, Apache License 2.0)
+- Ultralytics YOLOv8 and ONNX Runtime for object detection and edge inference
 - FastAPI, Streamlit, PyTorch, OpenCV
-- BMD-45 and TrafficCAM dataset providers for training and evaluation data
+- IISc BMD-45 and TrafficCAM dataset providers for training and evaluation data
 
 ---
 
 ## Support
 
 - Issues: [GitHub Issues](https://github.com/Bobbymkr/Traffic-Signal-Project/issues)
-- Discussions: [GitHub Discussions](https://github.com/Bobbymkr/Traffic-Signal-Project/discussions)
