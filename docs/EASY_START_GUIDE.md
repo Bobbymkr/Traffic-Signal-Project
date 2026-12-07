@@ -40,8 +40,8 @@ PASS **15 minutes** of your time
 
 ```bash
 cd Desktop
-git clone https://github.com/Bobbymkr/SGP-IV.git
-cd SGP-IV
+git clone https://github.com/Bobbymkr/Traffic-Signal-Project.git
+cd Traffic-Signal-Project
 ```
 
 #### Step 3: Install Required Programs

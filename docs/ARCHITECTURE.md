@@ -128,16 +128,16 @@ flowchart TB
     R5 --> E1
     R4 --> S1
     R6 --> N1
-    click R1 "https://github.com/Bobbymkr/SGP-IV/tree/main/src/adaptive_traffic/config"
-    click R2 "https://github.com/Bobbymkr/SGP-IV/blob/main/src/adaptive_traffic/core/domain.py"
-    click R3 "https://github.com/Bobbymkr/SGP-IV/tree/main/src/adaptive_traffic/core/ports"
-    click R4 "https://github.com/Bobbymkr/SGP-IV/blob/main/src/adaptive_traffic/core/control/policies.py"
-    click R5 "https://github.com/Bobbymkr/SGP-IV/blob/main/src/adaptive_traffic/core/closed_loop.py"
-    click R6 "https://github.com/Bobbymkr/SGP-IV/tree/main/src/adaptive_traffic/adapters"
-    click R7 "https://github.com/Bobbymkr/SGP-IV/tree/main/src/adaptive_traffic/api"
-    click E1 "https://github.com/Bobbymkr/SGP-IV/blob/main/evals/runner.py"
-    click S1 "https://github.com/Bobbymkr/SGP-IV/tree/main/scripts"
-    click N1 "https://github.com/Bobbymkr/SGP-IV/tree/main/notebooks"
+    click R1 "https://github.com/Bobbymkr/Traffic-Signal-Project/tree/main/src/adaptive_traffic/config"
+    click R2 "https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/src/adaptive_traffic/core/domain.py"
+    click R3 "https://github.com/Bobbymkr/Traffic-Signal-Project/tree/main/src/adaptive_traffic/core/ports"
+    click R4 "https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/src/adaptive_traffic/core/control/policies.py"
+    click R5 "https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/src/adaptive_traffic/core/closed_loop.py"
+    click R6 "https://github.com/Bobbymkr/Traffic-Signal-Project/tree/main/src/adaptive_traffic/adapters"
+    click R7 "https://github.com/Bobbymkr/Traffic-Signal-Project/tree/main/src/adaptive_traffic/api"
+    click E1 "https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/evals/runner.py"
+    click S1 "https://github.com/Bobbymkr/Traffic-Signal-Project/tree/main/scripts"
+    click N1 "https://github.com/Bobbymkr/Traffic-Signal-Project/tree/main/notebooks"
 ```
 
 ## Dependency Rule
