@@ -1,8 +1,8 @@
 # The project film
 
-[![A real held-out TrafficCAM frame with FP32 detections](media/film-cctv.gif)](https://github.com/Bobbymkr/SGP-IV/releases/tag/film-v1)
+[![A real held-out TrafficCAM frame with FP32 detections](media/film-cctv.gif)](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1)
 
-[45-second trailer](https://github.com/Bobbymkr/SGP-IV/releases/tag/trailer-v1): a silent-tolerant
+[45-second trailer](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1): a silent-tolerant
 cut (music + kinetic type, no narration) that points here. Real held-out TrafficCAM frame, then
 the evidence with MEASURED / SIMULATED tags — no claims the 15-minute film doesn't back.
 
@@ -16,11 +16,11 @@ captions (the alternate cut adds a selectable subtitle track) · 37 embedded cha
 
 | Cut | Style | Link |
 |---|---|---|
-| **Primary** | Warm-paper editorial, HyperFrames 0.8.156 refinement | [Watch / download (54 MB)](https://github.com/Bobbymkr/SGP-IV/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Hyperframes.mp4) |
-| Alternate | Dark control-room cut, original render | [Watch / download (29 MB)](https://github.com/Bobbymkr/SGP-IV/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Project_Film.mp4) |
+| **Primary** | Warm-paper editorial, HyperFrames 0.8.156 refinement | [Watch / download (54 MB)](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Hyperframes.mp4) |
+| Alternate | Dark control-room cut, original render | [Watch / download (29 MB)](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Project_Film.mp4) |
 
 Both cuts carry the same narration, chapter structure and claims. The release page is
-[`film-v1`](https://github.com/Bobbymkr/SGP-IV/releases/tag/film-v1).
+[`film-v1`](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1).
 
 | Poster | Pipeline | Evaluation |
 |---|---|---|

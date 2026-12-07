@@ -8,16 +8,16 @@
 [![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-orange.svg)](https://ultralytics.com)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![CI](https://github.com/Bobbymkr/SGP-IV/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bobbymkr/SGP-IV/actions)
+[![CI](https://github.com/Bobbymkr/Traffic-Signal-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bobbymkr/Traffic-Signal-Project/actions)
 
 ## Watch the film
 
-[![A real held-out TrafficCAM frame with FP32 detections](docs/media/film-cctv.gif)](https://github.com/Bobbymkr/SGP-IV/releases/tag/film-v1)
+[![A real held-out TrafficCAM frame with FP32 detections](docs/media/film-cctv.gif)](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1)
 
 A 15-minute, 37-chapter evidence film: what was built, what the measurements say, what
 failed, and what is still missing before a field pilot. No field deployment or ROI claims.
 
-[Watch the primary cut](https://github.com/Bobbymkr/SGP-IV/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Hyperframes.mp4) · [Chapter guide and claim limits](docs/FILM.md) · [45-second trailer](https://github.com/Bobbymkr/SGP-IV/releases/tag/trailer-v1)
+[Watch the primary cut](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Hyperframes.mp4) · [Chapter guide and claim limits](docs/FILM.md) · [45-second trailer](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1)
 
 ## How it works (30 seconds)
 
@@ -149,8 +149,8 @@ Dependency rule: `core/domain.py <- ports <- adapters`. UI/API import services a
 ### Local Setup (Windows)
 
 ```powershell
-git clone https://github.com/Bobbymkr/SGP-IV.git
-cd SGP-IV
+git clone https://github.com/Bobbymkr/Traffic-Signal-Project.git
+cd Traffic-Signal-Project
 
 python -m venv .venv
 .venv\Scripts\Activate.ps1
@@ -164,8 +164,8 @@ Copy-Item .env.example .env
 ### Local Setup (Linux/macOS)
 
 ```bash
-git clone https://github.com/Bobbymkr/SGP-IV.git
-cd SGP-IV
+git clone https://github.com/Bobbymkr/Traffic-Signal-Project.git
+cd Traffic-Signal-Project
 
 python3 -m venv .venv
 source .venv/bin/activate
@@ -363,5 +363,5 @@ MIT License - see [LICENSE](LICENSE) for details.
 
 ## Support
 
-- Issues: [GitHub Issues](https://github.com/Bobbymkr/SGP-IV/issues)
-- Discussions: [GitHub Discussions](https://github.com/Bobbymkr/SGP-IV/discussions)
+- Issues: [GitHub Issues](https://github.com/Bobbymkr/Traffic-Signal-Project/issues)
+- Discussions: [GitHub Discussions](https://github.com/Bobbymkr/Traffic-Signal-Project/discussions)
