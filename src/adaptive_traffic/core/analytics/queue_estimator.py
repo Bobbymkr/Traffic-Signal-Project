@@ -8,6 +8,10 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from adaptive_traffic.config.city_profile import CityProfile
+from adaptive_traffic.core.analytics.calibration import (
+    JunctionCalibration,
+    bbox_ground_point,
+)
 from adaptive_traffic.core.control.policies import normalize_class
 from adaptive_traffic.core.domain import VehicleDetection
 from adaptive_traffic.core.monitoring import observe
@@ -46,18 +50,27 @@ class QueueEstimate:
 class QueueEstimator:
     """Estimates queue lengths from vehicle detections using city profile"""
 
-    def __init__(self, city_profile: CityProfile):
+    def __init__(
+        self,
+        city_profile: CityProfile,
+        calibration: Optional[JunctionCalibration] = None,
+    ):
         self.profile = city_profile
+        self.calibration = calibration
         self.vehicle_lengths = self._get_vehicle_lengths()
         self.class_mapping = self._get_class_mapping()
         self.detector_calibration = city_profile.detector_calibration
         self.queue_params = city_profile.queue_estimation
 
-        # Camera geometry: per-camera calibration when present, legacy 640x480 otherwise
+        # Camera geometry: per-junction calibration first, then profile, then 640x480
         self.camera_height_m = 8.0
         self.camera_fov_deg = 90.0
-        self.image_width_px = getattr(self.detector_calibration, "frame_width_px", 640) or 640
-        self.image_height_px = getattr(self.detector_calibration, "frame_height_px", 480) or 480
+        if calibration is not None:
+            self.image_width_px = calibration.image_width_px
+            self.image_height_px = calibration.image_height_px
+        else:
+            self.image_width_px = getattr(self.detector_calibration, "frame_width_px", 640) or 640
+            self.image_height_px = getattr(self.detector_calibration, "frame_height_px", 480) or 480
 
     def _get_vehicle_lengths(self) -> Dict[str, float]:
         """Get vehicle lengths from profile"""
@@ -149,12 +162,16 @@ class QueueEstimator:
         lane_groups = {}
 
         for det in detections:
-            # Get lane from detection (if available) or estimate from bbox
             lane_id = getattr(det, "lane_id", None)
+            direction = getattr(det, "direction", None)
+            if self.calibration is not None and self.calibration.approaches:
+                matched = self.calibration.match_bbox(det.bbox)
+                if matched is None:
+                    continue
+                lane_id = matched.lane_idx if lane_id is None else lane_id
+                direction = matched.direction if direction is None else direction
             if lane_id is None:
                 lane_id = self._estimate_lane_from_bbox(det.bbox)
-
-            direction = getattr(det, "direction", None)
             if direction is None:
                 direction = self._estimate_direction_from_bbox(det.bbox)
 
@@ -268,7 +285,14 @@ class QueueEstimator:
     def _estimate_distance_to_stop_line(
         self, bbox: Tuple[int, int, int, int], direction: str
     ) -> Optional[float]:
-        """Estimate distance from vehicle to stop line using camera calibration"""
+        """Estimate distance from vehicle to stop line using camera calibration."""
+        if self.calibration is not None and self.calibration.approaches:
+            matched = self.calibration.match_bbox(bbox)
+            if matched is not None and matched.homography is not None:
+                dist = matched.distance_to_stop_line_m(bbox_ground_point(bbox))
+                if dist is not None:
+                    return dist
+
         x1, y1, x2, y2 = bbox
 
         # Use bottom of bbox (closest to camera) for distance estimation

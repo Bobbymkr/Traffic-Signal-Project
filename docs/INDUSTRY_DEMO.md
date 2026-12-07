@@ -4,8 +4,8 @@
 
 ## Executive Summary
 
-The **BMD-45 Finale** delivers a production-ready, India-specific adaptive traffic signal detector with **0.8477 mAP50 on the full 10k official validation set** — a **+0.0184 improvement** over the 8-loop chain baseline (0.8293). The model is packaged as **fp32 ONNX**
-running at **5.1–8.2 fps on CPU (real frames)** on low-tier edge devices (x86 IPC, ARM SBC, legacy traffic cabinets). (The static-int8 export is void — see correction above.)
+The **BMD-45 Finale** delivers a lab-validated, India-specific traffic detector with **0.8477 mAP50 on the full 10k official validation set** — a **+0.0184 improvement** over the 8-loop chain baseline (0.8293). The canonical model is packaged as **fp32 ONNX**
+running at **5.1–8.2 fps on CPU (real frames)** on low-tier edge devices (x86 IPC, ARM SBC, legacy traffic cabinets); field deployment and live junction calibration remain pending. (The static-int8 export is void — see correction above.)
 
 ---
 
@@ -43,10 +43,10 @@ running at **5.1–8.2 fps on CPU (real frames)** on low-tier edge devices (x86 
 
 | Layer | Status | Evidence |
 |-------|--------|----------|
-| **Detector (fp32)** | PASS Production | 0.8477 mAP50 full-val; 5.1–8.2 fps CPU on real frames (TrafficCAM val: finale 0.488 / candidate 0.635 / ITD-X 0.680) |
-| **Decide Path** | PASS Production | 1.11 ms p50 / 1.83 ms p95 @300 boxes (6× under 10 ms budget) |
-| **Signals** | PASS Production | Adaptive beats fixed in 11/11 scenarios; `dec_p50/p95_ms` + regression flag |
-| **Integration** | PASS Production | 48 tests green, `device.yaml:14` → `india-yolov8n-final` |
+| **Detector (fp32)** | PASS Lab / Registry | 0.8477 mAP50 full-val; 5.1–8.2 fps CPU on real frames (TrafficCAM val: finale 0.488 / candidate 0.635 / ITD-X 0.680) |
+| **Decide Path** | PASS Lab Bench | 1.11 ms p50 / 1.83 ms p95 @300 boxes (6× under 10 ms budget) |
+| **Signals** | PASS Synthetic Sim | Adaptive beats fixed in 11/11 scenarios; `dec_p50/p95_ms` + regression flag |
+| **Integration** | PASS Unit / Loopback | Tests green, `device.yaml:14` → `india-yolov8n-final`; physical controller pending |
 | **Training** | PASS Complete | 8-loop chain (0.7949→0.8293) + 5ep polish → 0.8477 |
 | **Registry** | PASS LFS-tracked | `models/registry/india-yolov8n-final/` (fp32 + int8 + metadata) |
 
@@ -113,7 +113,7 @@ running at **5.1–8.2 fps on CPU (real frames)** on low-tier edge devices (x86 
 python scripts/bench_detect.py --backend=onnx --registry=models/registry/india-yolov8n-final --frames=20
 python scripts/bench_detect.py --backend=onnx --registry=models/registry/india-yolov8n-final --frames=20 --stages
 ```
-Shows: int8 detect latency (~200ms/frame CPU) + staged detect+estimate split
+Shows: fp32 detect latency (~123–197ms/frame CPU) + staged detect+estimate split
 
 ### 2. Adaptive Signal Demo (60s)
 ```bash
