@@ -16,7 +16,7 @@
 - **Research Paper:** *"Transponder-Free Emergency Vehicle Pre-emption and Adaptive Signal Control for Heterogeneous Indian Urban Traffic Using DQN and YOLOv8"* — first author; selected for Springer proceedings, presented online at **ICT4SD 2026** (Goa, 9–11 July 2026).
 - **What it solves:** Replaces rigid fixed-time traffic timers with camera-based 6-class Indian vehicle detection (`car, auto, motorcycle, bus, truck, bicycle`), calibrated per-approach queue estimation, and starvation-bounded signal timing.
 - **Measured today:** **0.8477 mAP50** on IISc BMD-45 10k val (`5.1–8.2 fps` CPU FP32 ONNX) and **11/11** custom synthetic simulation wins (**19.26–75.25%** lower average wait; throughput lower in 2 scenarios).
-- **Honest scope:** Lab-validated prototype with recorded/mock-controller tests (`142 passed`); **not yet field-deployed** on live municipal hardware.
+- **Honest scope:** Lab-validated prototype with unit, integration, and loopback controller tests (`0` skipped); **not yet field-deployed** on live municipal hardware.
 
 ## Watch the film
 
