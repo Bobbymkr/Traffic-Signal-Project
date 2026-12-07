@@ -205,16 +205,24 @@ def _show_run_status():
             card(
                 "Last run",
                 last["time"],
-                f"{last['city']} · {last['summary']}",
+                f"{last['city']} · {last.get('footage', 'unknown')} · {last['summary']}",
                 OK if last["ok"] else "#dc2626",
                 "pulse",
             ),
             unsafe_allow_html=True,
         )
+        if "fallback" in last.get("footage", ""):
+            st.warning(
+                f"No {last['city']} footage in the repo, so this run used the fallback pool."
+            )
     with c2:
         st.markdown("**Run history (this session)**")
+        rows = [
+            {"time": "", "city": "", "footage": "unknown", "summary": "", "ok": False, **h}
+            for h in history
+        ]
         st.dataframe(
-            pd.DataFrame(history)[["time", "city", "summary", "ok"]],
+            pd.DataFrame(rows)[["time", "city", "footage", "summary", "ok"]],
             use_container_width=True,
             hide_index=True,
         )
@@ -225,6 +233,7 @@ def _parse_run(stdout: str, city: str, ok: bool) -> dict:
     cars = re.search(r"AI result: (\d+) photos, ([\d.]+) per second, (\d+) cars found", stdout)
     loop = re.search(r"Loop: actuated=(\d+)/(\d+)", stdout)
     source = re.search(r"Frames: \d+ from (\S+)", stdout)
+    footage = re.search(r"\[city=\S+ footage=(.+?)\]", stdout)
     parts = []
     if cars:
         parts.append(f"{cars.group(3)} cars in {cars.group(1)} photos")
@@ -233,6 +242,7 @@ def _parse_run(stdout: str, city: str, ok: bool) -> dict:
     return {
         "time": time.strftime("%H:%M:%S"),
         "city": city,
+        "footage": footage.group(1) if footage else "unknown",
         "summary": ", ".join(parts) or ("completed" if ok else "failed"),
         "source": source.group(1) if source else "unknown",
         "ok": ok,
@@ -302,7 +312,8 @@ def _run_panel():
         tagline(
             "MEASURED",
             "Real detector, real queue estimator, real signal plan, on real Indian "
-            "CCTV frames (BMD-45 is the training set, not the demo footage).",
+            "CCTV frames from the selected city where footage exists (BMD-45 is the "
+            "training set, not the demo footage).",
         ),
         unsafe_allow_html=True,
     )

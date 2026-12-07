@@ -8,7 +8,7 @@
 [![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-orange.svg)](https://ultralytics.com)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![CI](https://github.com/Bobbymkr/Traffic-Signal-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bobbymkr/Traffic-Signal-Project/actions)
+[![CI](https://github.com/Bobbymkr/SGP-IV/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Bobbymkr/SGP-IV/actions)
 
 ## Watch the film
 
@@ -217,8 +217,9 @@ Live Demo, Algorithm Comparison, Impact Metrics, Settings.
 
 Every number on screen is labelled **MEASURED** (read from the registry metadata or the eval
 scorecards on disk), **ILLUSTRATION** (modelled) or **SPEC** (not built in this release).
-The Live Demo page runs the real pipeline on real Indian CCTV frames, and the Impact
-Metrics page prices its projections in rupees using dated Indian rates
+The Live Demo page runs the real pipeline on real Indian CCTV frames from the selected
+city where footage exists (Delhi and tier-2 use a labelled proxy; no Surat footage), and
+the Impact Metrics page prices its projections in rupees using dated Indian rates
 (`src/adaptive_traffic/ui/_india.py`).
 
 ### API Server

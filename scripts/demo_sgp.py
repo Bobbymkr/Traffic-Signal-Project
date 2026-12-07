@@ -27,8 +27,42 @@ CANDIDATES = [
     "data/synthetic_india_yolo/images/test",
 ]
 
+# City -> footage tag (first token of the filename, e.g. Mumbai_1650..._frame0.jpg).
+# Delhi and tier-2 have no matching footage, so they use the nearest real pool and
+# say so in the output. No Surat footage exists anywhere in the repo.
+CITY_FOOTAGE = {
+    "mumbai": "Mumbai",
+    "bangalore": "BLR",
+    "delhi": "Noida",          # proxy: Noida is Delhi NCR
+    "tier2_default": "NITK4",  # proxy: NITK Surathkal is a tier-2 town
+}
+
+FOOTAGE_LABEL = {
+    "Mumbai": "Mumbai",
+    "BLR": "Bangalore",
+    "Noida": "Noida (Delhi NCR proxy)",
+    "NITK4": "NITK Surathkal (tier-2 proxy)",
+    "none": "none (fallback pool)",
+    "explicit": "explicit dir",
+}
+
 # shortcut: weather balance is filename-tag only; untagged pools stay sorted-first,
 # upgrade to stratified sampling only if a reviewer asks for rain contrast proof.
+
+
+def pick_for_city(paths, city, n):
+    """Frames for one city. Returns (picked, footage_tag).
+
+    Exact tag first. delhi/tier2_default use a labelled proxy. A city with no
+    footage falls back to the full pool and returns "none", so the caller can
+    say it out loud instead of pretending.
+    """
+    tag = CITY_FOOTAGE.get(city)
+    if tag:
+        pool = [p for p in paths if p.name.split("_")[0] == tag]
+        if pool:
+            return pick_balanced(pool, n), tag
+    return pick_balanced(paths, n), "none"
 
 
 def pick_balanced(paths, n):
@@ -84,6 +118,7 @@ def main() -> int:
             if pth.is_file() and pth.suffix.lower() in (".jpg", ".jpeg", ".png")
         )
         src = args.frames_dir
+        picked, footage = pick_balanced(src_paths, args.max_frames), "explicit"
     else:
         src, src_paths = None, []
         for cand in CANDIDATES:
@@ -101,10 +136,18 @@ def main() -> int:
         if not src:
             say("FAIL: no source frames found in candidates")
             return 1
-    picked = pick_balanced(src_paths, args.max_frames)
+        picked, footage = pick_for_city(src_paths, args.city, args.max_frames)
+    for old in out.iterdir():  # stale frames from a previous city would win the sort
+        if old.is_file() and old.suffix.lower() in (".jpg", ".jpeg", ".png"):
+            old.unlink()
     for q in picked:
         shutil.copy2(q, out / q.name)
-    say(f"Frames: {len(picked)} from {src} -> {out} (clear+rain mix when tagged)")
+    say(
+        f"Frames: {len(picked)} from {src} -> {out} "
+        f"[city={args.city} footage={FOOTAGE_LABEL.get(footage, footage)}]"
+    )
+    if footage == "none":
+        say(f"NOTE: no {args.city} footage in this pool; the label above says fallback.")
 
     from adaptive_traffic.adapters import create_ntcip_adapter  # noqa: E402
     from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402

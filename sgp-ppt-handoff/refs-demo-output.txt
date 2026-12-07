@@ -1,12 +1,14 @@
 SGP DEMO: Smart Green Light for India (one command)
 OK: model models\registry\india-yolov8n-final\model.onnx present
-Frames: 8 from data/trafficcam/images/val -> C:\Temp\sgp-demo-frames (clear+rain mix when tagged)
+Frames: 20 from data/trafficcam/images/val -> C:\Temp\sgp-demo-frames [city=mumbai footage=Mumbai]
 --- LIVE 1: AI sees cars now. 5 to 8 photos in one second. ---
-AI result: 8 photos, 5.7 per second, 52 cars found
-det_hist={'n': 8, 'min': 6, 'p50': 7, 'p95': 7, 'max': 7, 'zeros': 0} class_counts={'bus': 8, 'auto': 14, 'motorcycle': 21, 'bicycle': 1, 'car': 7, 'truck': 1}
-Look: motorcycle 21, auto 14, bus 8 — India mix (auto/bike present).
+AI result: 20 photos, 11.4 per second, 84 cars found
+det_hist={'n': 20, 'min': 2, 'p50': 4, 'p95': 6, 'max': 6, 'zeros': 0} class_counts={'car': 71, 'truck': 6, 'motorcycle': 6, 'bus': 1}
+Look: car 71, truck 6, motorcycle 6 — India mix (auto/bike present).
 --- LIVE 2: same photos become queue, green time, signal (mumbai). ---
-frame=0 cars=7 queue=7 phase=0_yellow cycle=65s actuated=True
-frame=1 cars=6 queue=6 phase=0_green cycle=62s actuated=True
-frame=2 cars=7 queue=7 phase=0_yellow cycle=63s actuated=True
-Loop: actuated=3/3 phases=['0_green', '0_yellow'] wall=0.6s stmp=mock (same code takes --ntcip-ip for real box)
+frame=0 cars=4 queue=1 phase=0_yellow cycle=59s actuated=True
+frame=1 cars=3 queue=1 phase=1_green cycle=59s actuated=True
+frame=2 cars=3 queue=1 phase=1_yellow cycle=59s actuated=True
+frame=3 cars=3 queue=0 phase=1_green cycle=74s actuated=True
+frame=4 cars=2 queue=0 phase=1_yellow cycle=74s actuated=True
+Loop: actuated=5/5 phases=['0_yellow', '1_green', '1_yellow'] wall=0.4s stmp=mock (same code takes --ntcip-ip for real box)
