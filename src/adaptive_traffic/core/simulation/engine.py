@@ -70,6 +70,7 @@ class Intersection:
     )
     compatibility_groups: list[list[Direction]] = field(default_factory=list)
     phase_sequence: list[str] = field(default_factory=list)
+    offset_s: float = 0.0  # corridor progression offset, proposed by coordinator
 
     def __post_init__(self):
         if not self.compatibility_groups:
@@ -354,6 +355,8 @@ class TrafficSimulation:
                 bias = {}
             if "cycle_budget_s" in bias:
                 self.cycle_budget_s = float(bias["cycle_budget_s"])
+            if "offset_s" in bias:
+                intersection.offset_s = max(0.0, float(bias["offset_s"])) % self.cycle_budget_s
         if self.adaptive_scheduling:
             for idx, green in self._group_green_times(intersection, demands).items():
                 intersection.signal_timing[f"{idx}_green"] = green

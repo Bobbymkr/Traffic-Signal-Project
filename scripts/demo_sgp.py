@@ -204,25 +204,28 @@ def main() -> int:
         },
         mock=True,
     )
-    fails, phases, t1 = 0, [], time.perf_counter()
+    fails, held, phases, t1 = 0, 0, [], time.perf_counter()
     for i, f in enumerate(frames[: args.closed_frames]):
         r = run_frame(pipe, sim, ix_id, stmp, f)
-        fails += not r["actuated"]
+        fails += r["actuation"] == "failed"
+        held += r["actuation"] == "held"
         phases.append(r["phase"])
         say(
             f"frame={i} cars={r['detected']} queue={r['queued']} "
-            f"phase={r['phase']} cycle={r['cycle_length']:.0f}s actuated={r['actuated']}"
+            f"phase={r['phase']} cycle={r['cycle_length']:.0f}s "
+            f"actuation={r['actuation']} gate={r['gate_reason']}"
         )
+    n_loop = len(frames[: args.closed_frames])
     say(
-        f"Loop: actuated={len(frames[: args.closed_frames]) - fails}/"
-        f"{len(frames[: args.closed_frames])} phases={sorted(set(phases))} "
+        f"Loop: sent={n_loop - fails - held}/{n_loop} held={held} failed={fails} "
+        f"phases={sorted(set(phases))} "
         f"wall={time.perf_counter() - t1:.1f}s stmp=mock (same code takes --ntcip-ip for real box)"
     )
     Path(args.backup).parent.mkdir(parents=True, exist_ok=True)
     Path(args.backup).write_text("\n".join(log) + "\n", encoding="utf-8")
     say(f"Backup saved: {args.backup} (open if hall Wi-Fi dies)")
     if fails:
-        say("FAIL: a frame did not actuate (exit 1, do not hide).")
+        say("FAIL: a controller write failed (exit 1, do not hide).")
         return 1
     say("PASS: demo complete.")
     return 0

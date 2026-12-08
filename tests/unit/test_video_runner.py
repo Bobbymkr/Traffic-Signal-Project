@@ -75,8 +75,10 @@ def test_run_video_stream_closed_loop_and_stride(tmp_path: Path):
     )
     assert summary.frames_sampled == 4
     assert summary.total_detections == 4
-    assert summary.actuated_count == 4
+    # Change-only gate: first frame writes, the three identical plans are held.
+    assert summary.actuated_count == 1
     assert len(summary.decisions) == 4
+    assert [d["actuated"] for d in summary.decisions] == [True, False, False, False]
     d = summary.summary_dict()
     assert d["avg_detect_ms"] >= 0.0
     assert d["avg_estimate_ms"] >= 0.0

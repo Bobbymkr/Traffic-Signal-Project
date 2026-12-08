@@ -20,7 +20,7 @@ Stdlib only; duck-typed city_profile (reads ``discharge_headways`` /
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 # ---------------------------------------------------------------------------
 # Headways: per-class discharge seconds (PCE defaults; cities override via
@@ -349,3 +349,46 @@ class IndependentCoordination(CoordinationPort):
 
     def bias(self, intersection_id, demands):
         return {}
+
+
+class CorridorOffsetCoordination(CoordinationPort):
+    """Progressive offsets from link travel times (no learned policy).
+
+    The coordinator only proposes numbers; the engine may ignore a failure.
+    Offsets are modded by the common cycle so every junction rejoins the
+    green wave on the next cycle.
+    """
+
+    def __init__(self, offsets: dict[str, float], cycle_budget_s: float = 120.0):
+        self.offsets = dict(offsets)
+        self.cycle_budget_s = float(cycle_budget_s)
+
+    @classmethod
+    def from_links(
+        cls, order: Sequence[str], travel_s: Sequence[float], cycle_budget_s: float = 120.0
+    ) -> "CorridorOffsetCoordination":
+        if len(order) != len(travel_s) + 1:
+            raise ValueError("need one travel time between each ordered intersection")
+        offsets = {order[0]: 0.0}
+        cumulative = 0.0
+        for idx, seconds in enumerate(travel_s):
+            cumulative += float(seconds)
+            offsets[order[idx + 1]] = cumulative
+        return cls(offsets, cycle_budget_s)
+
+    def bias(self, intersection_id, demands):
+        if intersection_id not in self.offsets:
+            return {}
+        return {
+            "cycle_budget_s": self.cycle_budget_s,
+            "offset_s": self.offsets[intersection_id] % self.cycle_budget_s,
+        }
+
+
+def create_coordination(config: dict | None = None) -> CoordinationPort:
+    cfg = config or {}
+    if cfg.get("coordination") == "corridor":
+        return CorridorOffsetCoordination(
+            cfg.get("offsets", {}), float(cfg.get("cycle_budget_s", 120.0))
+        )
+    return IndependentCoordination()

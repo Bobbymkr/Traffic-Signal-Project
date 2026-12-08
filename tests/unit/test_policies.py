@@ -8,9 +8,11 @@ import pytest
 from adaptive_traffic.config.city_profile import get_city_profile
 from adaptive_traffic.core.analytics.queue_estimator import LaneQueue, QueueEstimate, QueueEstimator
 from adaptive_traffic.core.closed_loop import create_loop, decide, inject_estimate
+from adaptive_traffic.core.simulation.engine import create_intersection
 from adaptive_traffic.core.control.policies import (
     ArgmaxOrder,
     ClockwiseOrder,
+    CorridorOffsetCoordination,
     DemandShareCap,
     EmergencyEvent,
     HeadwayTable,
@@ -18,6 +20,7 @@ from adaptive_traffic.core.control.policies import (
     ManualRegistry,
     WeightedDischargeGreen,
     create_cap_policy,
+    create_coordination,
     create_green_policy,
     create_order_policy,
     normalize_class,
@@ -110,10 +113,11 @@ def test_manual_protocol_suppresses_evp_on_its_route():
 
 def test_estimator_reports_by_class():
     est = QueueEstimator(get_city_profile("bangalore"))
-    dets = [_det(0, "car", 50), _det(0, "car", 300), _det(1, "bus", 500)]
+    # class_id 1 is motorcycle in the registry model -> two_wheeler headway key
+    dets = [_det(0, "car", 50), _det(0, "car", 300), _det(1, "motorcycle", 500)]
     out = est.estimate_from_detections(dets)
     assert out.total_vehicles == 3
-    assert out.by_class["south"] == {"car": 2, "bus": 1}
+    assert out.by_class["south"] == {"car": 2, "two_wheeler": 1}
 
 
 def test_mixed_class_green_beats_flat_count():
@@ -147,3 +151,28 @@ def test_manual_mode_holds_and_reports():
         sim, ix_id, manual=reg, emergency=EmergencyEvent(intersection_id=ix_id, group_idx=1)
     )
     assert plan["mode"] == "manual"
+
+
+def test_corridor_offsets_are_cumulative_and_modded():
+    coord = CorridorOffsetCoordination.from_links(["a", "b", "c"], [35, 40], 120)
+    assert coord.bias("a", [1])["offset_s"] == 0
+    assert coord.bias("b", [1])["offset_s"] == 35
+    assert coord.bias("c", [1])["offset_s"] == 75
+    assert coord.bias("unknown", [1]) == {}
+    wrapped = CorridorOffsetCoordination.from_links(["a", "b"], [130], 120)
+    assert wrapped.bias("b", [1])["offset_s"] == 10
+    assert type(create_coordination({})).__name__ == "IndependentCoordination"
+    assert type(create_coordination({"coordination": "corridor"})).__name__ == (
+        "CorridorOffsetCoordination"
+    )
+
+
+def test_engine_applies_corridor_offset():
+    profile = get_city_profile("bangalore")
+    sim, ix_id = create_loop(city_profile=profile)
+    sim.add_intersection(create_intersection({"id": "loop-2"}, profile))
+    sim.coordinator = CorridorOffsetCoordination.from_links([ix_id, "loop-2"], [35.0], 120.0)
+
+    sim._refresh_green_plan(sim.intersections["loop-2"])
+
+    assert sim.intersections["loop-2"].offset_s == 35.0

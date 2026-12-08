@@ -4,7 +4,8 @@
 
 Default actuation is the Mock STMP adapter (lab-safe). Pass --ntcip-ip to aim
 the SAME loop at a real controller later — no code change, that is the
-hardware handoff. Exit 1 if any frame fails to actuate.
+hardware handoff. Writes are advisory: held frames are the safe path; exit 1
+only when a write to the controller actually fails.
 """
 
 import argparse
@@ -78,21 +79,24 @@ def main() -> int:
     }
     stmp = create_ntcip_adapter(ntcip_cfg, mock=args.ntcip_ip is None)
 
-    fails, phases, t0 = 0, [], time.perf_counter()
+    fails, held, phases, t0 = 0, 0, [], time.perf_counter()
     for i, f in enumerate(frames):
         r = run_frame(pipe, sim, ix_id, stmp, f)
-        fails += not r["actuated"]
+        fails += r["actuation"] == "failed"
+        held += r["actuation"] == "held"
         phases.append(r["phase"])
         print(
             f"frame={i:4d} det={r['detected']:3d} queue={r['queued']:3d} "
             f"demands={r['demands']} phase={r['phase']:10s} "
-            f"cycle={r['cycle_length']:.0f}s actuated={r['actuated']}"
+            f"cycle={r['cycle_length']:.0f}s actuation={r['actuation']} "
+            f"gate={r['gate_reason']}"
         )
     wall = time.perf_counter() - t0
     served = sorted(set(phases))
+    sent = len(frames) - fails - held
     print(
         f"loop frames={len(frames)} source={source} backend={args.backend} "
-        f"actuated={len(frames) - fails}/{len(frames)} phases_seen={served} "
+        f"sent={sent}/{len(frames)} held={held} failed={fails} phases_seen={served} "
         f"wall={wall:.1f}s stmp={'mock' if args.ntcip_ip is None else args.ntcip_ip}"
     )
     return 1 if fails else 0

@@ -25,6 +25,8 @@ from adaptive_traffic.core.ports.ntcip_port import (
     NTCIPCycleConfig,
     NTCIPPhaseTiming,
 )
+from adaptive_traffic.core.safety import ActuationGate, SafetyEnvelope, same_plan
+from adaptive_traffic.core.sensing import check_agreement
 
 logger = logging.getLogger(__name__)
 
@@ -161,22 +163,21 @@ def decide(
     }
 
 
-def actuate(
-    stmp, sim, intersection_id: str, yellow_s: float = YELLOW_S, all_red_s: float = ALL_RED_S
-) -> tuple[bool, NTCIPCycleConfig]:
-    """Translate the engine's group-green plan into an NTCIP cycle + SET it.
-
-    Phase number = group index + 1; red fills the remainder of the cycle —
-    the same math as ``PUT /signals/{id}/timing`` in the API layer.
-    """
+def build_cycle_config(
+    sim,
+    intersection_id: str,
+    yellow_s: float = YELLOW_S,
+    all_red_s: float = ALL_RED_S,
+) -> NTCIPCycleConfig:
+    """Group-green plan -> NTCIP cycle. Same math for live and shadow runs."""
     ix = sim.intersections[intersection_id]
     n = len(ix.compatibility_groups)
     greens = [float(ix.signal_timing.get(f"{i}_green", 30)) for i in range(n)]
     yellows = [float(ix.signal_timing.get(f"{i}_yellow", yellow_s)) for i in range(n)]
     cycle = sum(g + y + all_red_s for g, y in zip(greens, yellows))
-    cfg = NTCIPCycleConfig(
+    return NTCIPCycleConfig(
         cycle_length=cycle,
-        offset=0.0,
+        offset=float(getattr(ix, "offset_s", 0.0)),
         phases=[
             NTCIPPhaseTiming(
                 phase_number=i + 1,
@@ -187,7 +188,63 @@ def actuate(
             for i, (g, y) in enumerate(zip(greens, yellows))
         ],
     )
-    return bool(stmp.set_phase_timing(cfg)), cfg
+
+
+def _config_dict(cfg: NTCIPCycleConfig | None) -> dict[str, Any] | None:
+    if cfg is None:
+        return None
+    return {
+        "cycle_length": cfg.cycle_length,
+        "offset": cfg.offset,
+        "greens": {p.phase_number: p.green_time for p in cfg.phases},
+    }
+
+
+def _revert_to_approved(stmp, gate: ActuationGate) -> None:
+    """Instant hand-back: put the controller on its pre-adaptive plan."""
+    if gate.approved is not None:
+        stmp.set_phase_timing(gate.approved)
+
+
+def actuate(
+    stmp,
+    sim,
+    intersection_id: str,
+    yellow_s: float = YELLOW_S,
+    all_red_s: float = ALL_RED_S,
+    gate: ActuationGate | None = None,
+    deny_reason: str | None = None,
+) -> tuple[bool, NTCIPCycleConfig]:
+    """Translate the engine's group-green plan into an NTCIP cycle + SET it.
+
+    Phase number = group index + 1; red fills the remainder of the cycle —
+    the same math as ``PUT /signals/{id}/timing`` in the API layer. A gate,
+    when supplied, makes the write advisory: envelope-checked, change-only,
+    and confirmed by read-back with a revert to the approved plan on mismatch.
+    """
+    cfg = build_cycle_config(sim, intersection_id, yellow_s, all_red_s)
+
+    if gate is not None and deny_reason:
+        gate.reason = deny_reason
+        return False, cfg
+    if gate is not None:
+        gate.approve(stmp.get_phase_timing())
+        if not gate.allow(cfg):
+            return False, cfg
+
+    ok = bool(stmp.set_phase_timing(cfg))
+    if gate is not None:
+        if not ok:
+            gate.reason = "set_failed"
+        elif not same_plan(stmp.get_phase_timing(), cfg, gate.envelope.tolerance_s):
+            # Read-back disagrees: the controller is authority, put its plan back.
+            if gate.approved is not None:
+                stmp.set_phase_timing(gate.approved)
+            gate.reason = "readback_mismatch_reverted"
+            return False, cfg
+        else:
+            gate.mark_sent(cfg)
+    return ok, cfg
 
 
 def run_frame(
@@ -198,15 +255,46 @@ def run_frame(
     frame: Any,
     manual: Optional[ManualRegistry] = None,
     emergency: Optional[EmergencyEvent] = None,
+    shadow: bool = False,
 ) -> dict[str, Any]:
-    """One closed-loop iteration: detect -> estimate -> decide -> actuate."""
+    """One closed-loop iteration: detect -> estimate -> decide -> actuate.
+
+    Writes are advisory: a per-sim gate holds the plan when the camera is
+    blind or the plan is unchanged, and reverts on controller read-back
+    mismatch. ``actuation`` separates a held write from a controller failure.
+    """
     stages = pipe.process(frame)
     raw = stages.detections
     dets = raw.detections if hasattr(raw, "detections") else raw
     injected = inject_estimate(sim, intersection_id, stages.estimate)
     plan = decide(sim, intersection_id, manual=manual, emergency=emergency)
-    ok, cfg = actuate(stmp, sim, intersection_id)
-    return {
+    gate = getattr(sim, "actuation_gate", None)
+    if gate is None:
+        gate = ActuationGate(SafetyEnvelope.from_profile(getattr(sim, "city_profile", None)))
+        sim.actuation_gate = gate
+
+    # Field mode: loops/radar decide presence, camera supplies the class mix.
+    detector = getattr(sim, "detector", None)
+    if detector is None:
+        sensing = "not_configured"
+        deny = "no_detections" if not dets else None
+    else:
+        verdict = check_agreement(
+            stages.estimate,
+            detector.get_detector_status(),
+            getattr(sim, "detector_mapping", None),
+        )
+        sensing = verdict.reason
+        deny = verdict.reason if not verdict.allowed else ("no_detections" if not dets else None)
+
+    authority = getattr(sim, "authority", None)
+    authority_state = "not_configured"
+    if authority is not None:
+        allowed, authority_state = authority.authorize(intersection_id)
+        if not allowed and deny is None:
+            deny = authority_state
+
+    result: dict[str, Any] = {
         "detected": len(dets),
         "queued": stages.estimate.total_vehicles,
         "injected": injected,
@@ -214,14 +302,61 @@ def run_frame(
         "demands": plan["demands"],
         "mode": plan["mode"],
         "greens": plan["greens"],
-        "cycle_length": cfg.cycle_length,
-        "actuated": ok,
+        "sensing": sensing,
+        "authority": authority_state,
         "stage_ms": dict(stages.stage_ms),
     }
 
+    if shadow:
+        recommended = build_cycle_config(sim, intersection_id)
+        actual = stmp.get_phase_timing() if stmp is not None else None
+        result.update(
+            cycle_length=recommended.cycle_length,
+            actuated=False,
+            actuation="shadow",
+            gate_reason="shadow",
+            would_hold_reason=deny or "none",
+            recommended=_config_dict(recommended),
+            actual=_config_dict(actual),
+        )
+        return result
+
+    ok, cfg = actuate(stmp, sim, intersection_id, gate=gate, deny_reason=deny)
+    held = gate.reason not in ("set_failed", "readback_mismatch_reverted")
+    result.update(
+        cycle_length=cfg.cycle_length,
+        actuated=ok,
+        actuation="sent" if ok else ("held" if held else "failed"),
+        gate_reason=gate.reason,
+    )
+
+    if authority is not None:
+        if ok:
+            authority.record_write(intersection_id)
+        else:
+            # A controller or independent-sensor fault kills the lease at once.
+            fault = None
+            if gate.reason in ("set_failed", "readback_mismatch_reverted"):
+                fault = gate.reason
+            elif deny and (
+                deny.startswith("detector_fault")
+                or deny.startswith("sensor_disagreement")
+                or deny == "no_independent_data"
+            ):
+                fault = deny
+            if fault:
+                authority.revoke(intersection_id, fault)
+                if gate.reason != "readback_mismatch_reverted":
+                    _revert_to_approved(stmp, gate)
+    return result
+
 
 def create_loop(
-    sim_config: Optional[dict] = None, intersection_config: Optional[dict] = None, city_profile=None
+    sim_config: Optional[dict] = None,
+    intersection_config: Optional[dict] = None,
+    city_profile=None,
+    detector: Any = None,
+    authority: Any = None,
 ):
     """Fresh (sim, intersection_id) pair for loops: default 4-way, adaptive."""
     from adaptive_traffic.core.simulation.engine import create_intersection, create_simulation
@@ -229,4 +364,12 @@ def create_loop(
     sim = create_simulation({"adaptive_scheduling": True, **(sim_config or {})}, city_profile)
     ix = create_intersection({"id": "loop-1", **(intersection_config or {})}, city_profile)
     sim.add_intersection(ix)
+    sim.actuation_gate = ActuationGate(SafetyEnvelope.from_profile(city_profile))
+    if detector is not None:
+        sim.detector = detector
+        sim.detector_mapping = getattr(
+            getattr(city_profile, "ntcip_config", None), "detector_mapping", None
+        )
+    if authority is not None:
+        sim.authority = authority
     return sim, ix.id

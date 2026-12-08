@@ -50,6 +50,11 @@ class VideoRunSummary:
             "avg_detect_ms": round(sum(detect_ms) / len(detect_ms), 3) if detect_ms else 0.0,
             "avg_estimate_ms": round(sum(est_ms) / len(est_ms), 3) if est_ms else 0.0,
             "avg_decide_ms": round(sum(dec_ms) / len(dec_ms), 3) if dec_ms else 0.0,
+            "held_count": sum(1 for d in self.decisions if d.get("actuation") == "held"),
+            "failed_count": sum(1 for d in self.decisions if d.get("actuation") == "failed"),
+            "authority_states": sorted(
+                {d.get("authority", "not_configured") for d in self.decisions}
+            ),
         }
 
 
@@ -101,6 +106,7 @@ def run_video_stream(
     reconnect_attempts: int = 2,
     reconnect_delay_s: float = 0.25,
     on_frame: Optional[Callable[[int, Any, Any], None]] = None,
+    shadow: bool = False,
 ) -> VideoRunSummary:
     """Read frames from a file/RTSP source and execute the traffic pipeline."""
     if stride < 1:
@@ -145,7 +151,7 @@ def run_video_stream(
 
             summary.frames_sampled += 1
             if closed_loop_enabled:
-                outcome = run_frame(pipeline, sim, intersection_id, stmp, frame)
+                outcome = run_frame(pipeline, sim, intersection_id, stmp, frame, shadow=shadow)
                 stage_ms = outcome["stage_ms"]
                 det_count = int(outcome["detected"])
                 if outcome["actuated"]:
@@ -158,6 +164,10 @@ def run_video_stream(
                         "mode": outcome["mode"],
                         "cycle_length": outcome["cycle_length"],
                         "actuated": outcome["actuated"],
+                        "actuation": outcome.get("actuation"),
+                        "gate_reason": outcome.get("gate_reason"),
+                        "sensing": outcome.get("sensing"),
+                        "authority": outcome.get("authority", "not_configured"),
                     }
                 )
                 result_obj: Any = outcome

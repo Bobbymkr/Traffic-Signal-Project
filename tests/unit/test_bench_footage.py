@@ -80,3 +80,12 @@ def test_read_gt_csv_hand_count_format(tmp_path):
         w.writerow(["clip_0001.jpg", 7])
         w.writerow(["clip_0002.jpg", 0])
     assert read_gt_csv(p) == {"clip_0001": 7, "clip_0002": 0}
+
+
+def test_read_gt_csv_keeps_dots_in_timestamped_names(tmp_path):
+    p = tmp_path / "ground_truth.csv"
+    with open(p, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["frame", "count"])
+        w.writerow(["BLR_1651660139.868193_frame0.jpg", 7])
+    assert read_gt_csv(p) == {"BLR_1651660139.868193_frame0": 7}

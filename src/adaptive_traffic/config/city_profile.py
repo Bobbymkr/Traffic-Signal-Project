@@ -130,13 +130,14 @@ class CityProfile(BaseModel):
     # Class mapping from model output to internal classes
     class_mapping: Dict[int, str] = Field(
         default_factory=lambda: {
+            # Matches models/registry/india-yolov8n-final/metadata.json class order.
             0: "car",
-            1: "bus",
-            2: "truck",
-            3: "two_wheeler",
-            4: "autorickshaw",
-            5: "cycle",
-            6: "tractor",
+            1: "two_wheeler",  # model: motorcycle
+            2: "bus",
+            3: "truck",
+            4: "cycle",  # model: bicycle
+            5: "autorickshaw",  # model: auto
+            6: "tractor",  # legacy IDs, not in the 6-class model
             7: "bus_pedigree",
         }
     )

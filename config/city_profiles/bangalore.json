@@ -77,11 +77,11 @@
   },
   "class_mapping": {
     "0": "car",
-    "1": "bus",
-    "2": "truck",
-    "3": "two_wheeler",
-    "4": "autorickshaw",
-    "5": "cycle",
+    "1": "two_wheeler",
+    "2": "bus",
+    "3": "truck",
+    "4": "cycle",
+    "5": "autorickshaw",
     "6": "tractor",
     "7": "bus_pedigree"
   },

@@ -20,6 +20,7 @@ if str(SRC) not in sys.path:
 
 from adaptive_traffic.adapters import create_ntcip_adapter  # noqa: E402
 from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
+from adaptive_traffic.core.authority import AuthorityRegistry, load_lease  # noqa: E402
 from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
 from adaptive_traffic.core.analytics.calibration import JunctionCalibration  # noqa: E402
 from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
@@ -58,11 +59,40 @@ def main() -> int:
     )
     parser.add_argument("--out-json", default=None, help="Optional JSON summary output path")
     parser.add_argument(
+        "--lease",
+        default=None,
+        help="Operator authority lease JSON (required with --live-ntcip)",
+    )
+    parser.add_argument(
         "--calibration",
         default=None,
         help="Optional JunctionCalibration JSON path for per-lane ROI/homography",
     )
     args = parser.parse_args()
+
+    if args.live_ntcip and not args.calibration:
+        print("ERROR: field mode (--live-ntcip) requires --calibration for the camera.")
+        return 1
+    if args.live_ntcip and not args.lease:
+        print("ERROR: field mode (--live-ntcip) requires an operator --lease.")
+        return 1
+
+    authority = None
+    if args.lease:
+        lease, err = load_lease(args.lease)
+        if err:
+            print(f"ERROR: {err}")
+            return 1
+        if lease.shadow_report and Path(lease.shadow_report).exists():
+            report = json.loads(Path(lease.shadow_report).read_text(encoding="utf-8"))
+            if report.get("verdict") != "DEPLOY_CANDIDATE":
+                print("ERROR: shadow report is not DEPLOY_CANDIDATE; lease refused.")
+                return 1
+        authority = AuthorityRegistry()
+        reason = authority.activate(lease)
+        if reason != "ok":
+            print(f"ERROR: lease refused: {reason}")
+            return 1
 
     source = args.video if args.video is not None else args.rtsp
     tier, det_cfg = read_tier()
@@ -75,10 +105,15 @@ def main() -> int:
     detector = DetectorPort.create(det_cfg, city_profile=profile)
     estimator = QueueEstimator(profile, calibration=cal)
     pipeline = StagedPipeline(detector, estimator)
-    sim, ix_id = create_loop(city_profile=profile)
     stmp = create_ntcip_adapter(
         {"ntcip_controller_ip": args.ntcip_ip, "ntcip_stmp_port": args.ntcip_port},
         mock=not args.live_ntcip,
+    )
+    # Field mode attaches the SNMP loop detectors as presence authority.
+    sim, ix_id = create_loop(
+        city_profile=profile,
+        detector=stmp if args.live_ntcip else None,
+        authority=authority,
     )
 
     summary = run_video_stream(

@@ -101,9 +101,18 @@ def yolo_gt_counts(labels_dir, stems):
 
 
 def read_gt_csv(csv_path):
-    """Hand-count ground truth: CSV with `frame,count` header. Returns dict."""
+    """Hand-count ground truth: CSV with `frame,count` header. Returns dict.
+
+    Strip only a known image extension: Path.stem truncates at the last dot,
+    which mangles timestamped names like `BLR_1651660139.868193_frame0.jpg`.
+    """
     gt = {}
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
-            gt[Path(row["frame"]).stem] = int(row["count"])
+            frame = row["frame"].strip()
+            for ext in (".jpg", ".jpeg", ".png"):
+                if frame.lower().endswith(ext):
+                    frame = frame[: -len(ext)]
+                    break
+            gt[frame] = int(row["count"])
     return gt

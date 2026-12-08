@@ -17,7 +17,10 @@
 | `python scripts/score_queue.py --frames-dir <dir> --labels-dir <labels> [--conf 0.45] [--out-csv out.csv]` | Detector + queue error vs YOLO labels (PROXY — see gaps). With `--gt-csv ground_truth.csv` instead of `--labels-dir`: honest qerr vs hand counts |
 | `python scripts/bench_detect.py --stages` | Staged detect+estimate path timing |
 | `python scripts/bench_decide.py --counts 50,150,300` | Decide path ~1ms p50 @300 det (6× under 10ms budget) |
-| `python scripts/run_closed_loop.py [--frames-dir <dir>] [--max-frames N] [--ntcip-ip <ip>]` | Full loop frames→detect→estimate→decide→actuate (mock STMP by default; real controller via `--ntcip-ip`). Exit 1 on any actuation failure |
+| `python scripts/run_closed_loop.py [--frames-dir <dir>] [--max-frames N] [--ntcip-ip <ip>]` | Full loop frames→detect→estimate→decide→actuate (mock STMP by default; real controller via `--ntcip-ip`). Writes are advisory: held frames are safe; exit 1 only on controller write failure. Shows `actuation=sent/held/failed` and `gate=` reason |
+| `python scripts/run_shadow.py --frames-dir <dir> [--gt-csv <csv>] [--out-jsonl <path>] [--out-json <path>]` | Shadow run of the full loop with **no controller writes**; logs recommended-vs-actual timing and applies the promotion gate: non-blind detector, queue RMSE ≤ 0.5 vs hand counts, no starved approach. Verdict `INCONCLUSIVE` / `HOLD` / `DEPLOY_CANDIDATE` |
+| `python scripts/run_video_loop.py --video <clip> --lease <lease.json> [--live-ntcip] [--calibration <json>]` | Authorized loop. Lease is single-junction, hour-windowed, write-budgeted and activatable only from a `DEPLOY_CANDIDATE` shadow report; any controller/sensor fault revokes it and reverts to the approved plan. `--live-ntcip` requires both `--lease` and `--calibration`. Report carries `held_count`, `failed_count`, `authority_states` |
+| `python scripts/training_gate.py [--shadow-json <verdict.json>] [--queue-rmse <rmse>]` | Decides whether Colab T4 time is justified: `NO_TRAINING_NEEDED`, `FIX_SOURCE_FIRST`, `MEASURE_FIRST`, `FIX_POLICY_NOT_MODEL`, `FINE_TUNE_T4`. An explicit `--queue-rmse` is treated as coming from a hand-counted `score_queue.py` run |
 | `python scripts/profile_device.py --write` | Tier probe → writes `active_tier` in `configs/device.yaml` |
 
 ## Live test inventory
