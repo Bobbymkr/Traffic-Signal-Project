@@ -11,9 +11,7 @@ def _det(detector_id: str, *, occupied=False, fault=False, volume=0, occupancy_p
 
 
 def _estimate(directions: dict[str, int]) -> QueueEstimate:
-    lanes = [
-        LaneQueue(f"{d}_0", d, n, n * 4.5, 4.5, 0.9) for d, n in directions.items()
-    ]
+    lanes = [LaneQueue(f"{d}_0", d, n, n * 4.5, 4.5, 0.9) for d, n in directions.items()]
     return QueueEstimate(
         intersection_id="main",
         timestamp=0.0,

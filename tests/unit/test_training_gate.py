@@ -19,9 +19,7 @@ def test_missing_hand_counts_means_measure_first():
 
 
 def test_explicit_hand_counted_rmse_overrides_missing_shadow_gt():
-    out = decide_training(
-        {"verdict": "HOLD", "reasons": ["hand_counts_required"]}, queue_rmse=0.9
-    )
+    out = decide_training({"verdict": "HOLD", "reasons": ["hand_counts_required"]}, queue_rmse=0.9)
     assert out["decision"] == "FINE_TUNE_T4"
 
 
@@ -31,9 +29,7 @@ def test_starvation_is_a_policy_bug_not_a_model_bug():
 
 
 def test_non_blind_high_rmse_justifies_fine_tuning():
-    out = decide_training(
-        {"verdict": "HOLD", "reasons": ["queue_rmse=0.9>0.5"], "queue_rmse": 0.9}
-    )
+    out = decide_training({"verdict": "HOLD", "reasons": ["queue_rmse=0.9>0.5"], "queue_rmse": 0.9})
     assert out["decision"] == "FINE_TUNE_T4"
     assert any("trafficcam" in step for step in out["next_steps"])
 

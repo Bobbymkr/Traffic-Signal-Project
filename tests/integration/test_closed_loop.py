@@ -11,8 +11,8 @@ import pytest
 
 from adaptive_traffic.adapters.ntcip_stmp import MockNTCIP1202STMPAdapter
 from adaptive_traffic.config.city_profile import get_city_profile
-from adaptive_traffic.core.authority import AuthorityLease, AuthorityRegistry
 from adaptive_traffic.core.analytics.queue_estimator import LaneQueue, QueueEstimate, QueueEstimator
+from adaptive_traffic.core.authority import AuthorityLease, AuthorityRegistry
 from adaptive_traffic.core.closed_loop import build_cycle_config, create_loop, decide, run_frame
 from adaptive_traffic.core.domain import VehicleDetection
 from adaptive_traffic.core.pipeline import StagedPipeline

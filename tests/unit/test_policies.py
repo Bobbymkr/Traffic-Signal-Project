@@ -8,7 +8,6 @@ import pytest
 from adaptive_traffic.config.city_profile import get_city_profile
 from adaptive_traffic.core.analytics.queue_estimator import LaneQueue, QueueEstimate, QueueEstimator
 from adaptive_traffic.core.closed_loop import create_loop, decide, inject_estimate
-from adaptive_traffic.core.simulation.engine import create_intersection
 from adaptive_traffic.core.control.policies import (
     ArgmaxOrder,
     ClockwiseOrder,
@@ -27,6 +26,7 @@ from adaptive_traffic.core.control.policies import (
     resolve_priority,
 )
 from adaptive_traffic.core.domain import VehicleDetection
+from adaptive_traffic.core.simulation.engine import create_intersection
 
 
 def _det(class_id, class_name, x1):
