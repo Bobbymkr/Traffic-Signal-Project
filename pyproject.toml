@@ -25,7 +25,7 @@ classifiers = [
 requires-python = ">=3.10"
 dependencies = [
     # Core web framework
-    "fastapi>=0.104.0",
+    "fastapi>=0.165.0",
     # required by the detection routes (File/Form uploads)
     "python-multipart>=0.0.9",
     # SNMP monitoring (pysnmp 7 async API)
