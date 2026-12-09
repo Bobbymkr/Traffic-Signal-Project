@@ -21,6 +21,7 @@ from adaptive_traffic.core.control.policies import (
     ManualRegistry,
     resolve_priority,
 )
+from adaptive_traffic.core.monitoring import observe_actuation
 from adaptive_traffic.core.ports.ntcip_port import (
     NTCIPCycleConfig,
     NTCIPPhaseTiming,
@@ -324,6 +325,7 @@ def run_frame(
             recommended=_config_dict(recommended),
             actual=_config_dict(actual),
         )
+        observe_actuation("shadow", "shadow")
         return result
 
     ok, cfg = actuate(stmp, sim, intersection_id, gate=gate, deny_reason=deny)
@@ -353,6 +355,7 @@ def run_frame(
                 authority.revoke(intersection_id, fault)
                 if gate.reason != "readback_mismatch_reverted":
                     _revert_to_approved(stmp, gate)
+    observe_actuation(result["actuation"], result["gate_reason"])
     return result
 
 
