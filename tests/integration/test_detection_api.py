@@ -135,3 +135,23 @@ def test_detect_real_onnx_registry_smoke():
     assert isinstance(body["detections"], list)
     if frames:
         assert body["counts_by_class"]  # real TrafficCAM frame should yield detections
+
+
+def test_oversized_upload_rejected_before_decode():
+    client = TestClient(app)
+    resp = client.post(
+        "/api/v1/detection/detect",
+        files={"file": ("big.jpg", b"x" * (9 * 1024 * 1024), "image/jpeg")},
+        data={"camera_id": "limit", "frame_id": "1"},
+    )
+    assert resp.status_code == 413
+
+
+def test_batch_file_count_limit():
+    client = TestClient(app)
+    resp = client.post(
+        "/api/v1/detection/detect/batch",
+        files=[("files", (f"f{i}.png", _png_bytes(), "image/png")) for i in range(9)],
+        data={"camera_id": "limit"},
+    )
+    assert resp.status_code == 400

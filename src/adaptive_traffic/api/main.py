@@ -33,6 +33,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     app = FastAPI(
+        max_body_size=1024 * 1024,
+        form_limits={"max_fields": 10},
         title=settings.app_name,
         version=settings.app_version,
         description="AI-powered adaptive traffic signal control system API",
@@ -53,7 +55,13 @@ def create_app() -> FastAPI:
     # Include routers
     app.include_router(health.router, prefix="/api/v1", tags=["health"])
     app.include_router(signals.router, prefix="/api/v1/signals", tags=["signals"])
-    app.include_router(detection.router, prefix="/api/v1/detection", tags=["detection"])
+    app.include_router(
+        detection.router,
+        prefix="/api/v1/detection",
+        tags=["detection"],
+        max_body_size=8 * 1024 * 1024,
+        form_limits={"max_files": 8, "max_part_size": 4 * 1024 * 1024},
+    )
     app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["analytics"])
 
     @app.get("/")
