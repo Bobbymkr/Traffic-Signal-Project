@@ -28,6 +28,8 @@ dependencies = [
     "fastapi>=0.104.0",
     # required by the detection routes (File/Form uploads)
     "python-multipart>=0.0.9",
+    # SNMP monitoring (pysnmp 7 async API)
+    "pysnmp>=7.0.0",
     "uvicorn[standard]>=0.24.0",
 
     # UI / Dashboard -> pip install -e ".[ui]"
