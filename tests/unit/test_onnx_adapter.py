@@ -8,7 +8,7 @@ export emits (1, 4+nc, N); the adapter assumed (N, 4+nc) and raised
 import numpy as np
 import pytest
 
-from adaptive_traffic.core.detection.adapters_onnx import OnnxDetector
+from adaptive_traffic.core.detection.adapters_onnx import OnnxDetector, _verify_model_hash
 
 CLASSES = ["car", "motorcycle", "bus", "truck", "bicycle", "auto"]
 
@@ -81,3 +81,18 @@ def test_detect_emits_xyxy_corners_like_ultralytics():
     assert d.center == (320, 239)
     x1, y1, x2, y2 = d.bbox
     assert x2 > x1 and y2 > y1  # corners, not (x, y, w, h)
+
+
+def test_registry_hash_pin_rejects_swapped_model(tmp_path):
+    import hashlib
+
+    model = tmp_path / "model.onnx"
+    model.write_bytes(b"canonical weights")
+    pin = hashlib.sha256(b"canonical weights").hexdigest()
+    meta = {"sha256_by_file": {"model.onnx": pin}}
+
+    _verify_model_hash(model, meta)  # clean load
+
+    model.write_bytes(b"tampered weights")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        _verify_model_hash(model, meta)

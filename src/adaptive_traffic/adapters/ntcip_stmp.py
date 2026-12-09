@@ -149,6 +149,15 @@ class NTCIP1202STMPAdapter(NTCIPPort):
             try:
                 self._socket.sendto(pdu, (self.controller_ip, self.controller_port))
                 response, _ = self._socket.recvfrom(4096)
+                if (
+                    len(response) < 6
+                    or response[0] != self.STMP_VERSION
+                    or response[1] != self.STMP_RESPONSE
+                    or struct.unpack("!H", response[3:5])[0] != transaction_id
+                ):
+                    logger.warning("STMP response mismatch - ignoring unsolicited reply")
+                    self._connected = False
+                    continue
                 self._connected = True
                 return response
             except socket.timeout:
@@ -290,6 +299,9 @@ class NTCIP1202STMPAdapter(NTCIPPort):
 
             if response:
                 parsed = self._parse_stmp_response(response)
+                if not parsed:
+                    logger.warning("STMP GET parse failed - no approved plan available")
+                    return None
                 return self._build_cycle_config(parsed)
             else:
                 logger.warning("STMP GET failed - no response")

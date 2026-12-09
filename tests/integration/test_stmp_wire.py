@@ -6,7 +6,7 @@ path, and transaction-id sequencing.
 
 Response parsing IS covered: ``_parse_stmp_response`` BER-decodes the
 RESPONSE varbind list (symmetric with ``_build_varbind``); malformed bodies
-fail closed to ``{}`` so GET yields default cycle values.
+fail closed to ``{}`` so GET returns None, never a fabricated default plan.
 """
 
 import socket
@@ -181,9 +181,28 @@ def test_get_parses_varbind_response(adapter, controller):
     assert [p.red_time for p in cfg.phases] == [69, 68, 67, 66]
 
 
-def test_get_malformed_body_falls_back_to_defaults(adapter, controller):
+def test_get_malformed_body_fails_closed(adapter, controller):
     controller.canned = b"\x30\x03\x06\x01\x2b"  # truncated varbind list
-    cfg = adapter.get_phase_timing()
-    assert cfg is not None and cfg.cycle_length == 120  # documented defaults
+    assert adapter.get_phase_timing() is None  # never invent an approved plan
     assert adapter._parse_stmp_response(b"\x00\x01") == {}
     assert adapter._parse_stmp_response(b"\x01\x40\x00\x00\x00\x00") == {}  # wrong PDU
+
+
+def test_mismatched_transaction_id_is_rejected(monkeypatch):
+    a = NTCIP1202STMPAdapter(
+        {"ntcip_timeout": 0.01, "ntcip_max_retries": 1, "ntcip_controller_ip": "127.0.0.1"}
+    )
+
+    class SpoofSocket:
+        def settimeout(self, _):
+            pass
+
+        def sendto(self, *_args):
+            pass
+
+        def recvfrom(self, *_args):
+            return bytes([1, STMP_RESPONSE, 0, 0, 0, 6]) + b"public", ("127.0.0.1", 1)
+
+    monkeypatch.setattr(a, "_create_socket", lambda: SpoofSocket())
+    assert a._send_stmp_request(STMP_SET, []) is None
+    assert a.is_connected() is False

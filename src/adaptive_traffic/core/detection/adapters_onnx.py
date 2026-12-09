@@ -4,6 +4,7 @@ CPU/NPU backend — loads models from models/registry/<name>/ via metadata.json.
 Works with fp32 and int8-quantized exports from the training pipeline.
 """
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Optional
@@ -14,6 +15,20 @@ from adaptive_traffic.config.city_profile import CityProfile
 from adaptive_traffic.core.detection.base import DetectorPort
 from adaptive_traffic.core.domain import DetectionResult, VehicleDetection
 from adaptive_traffic.core.monitoring import observe
+
+
+def _verify_model_hash(model_path: Path, metadata: dict) -> None:
+    """Refuse to load a model whose bytes differ from the registry pin."""
+    expected = (metadata.get("sha256_by_file") or {}).get(model_path.name)
+    if not expected:
+        return
+    if not model_path.is_file():
+        raise FileNotFoundError(f"Model file not found: {model_path}")
+    actual = hashlib.sha256(model_path.read_bytes()).hexdigest()
+    if actual != expected:
+        raise ValueError(
+            f"model hash mismatch for {model_path.name}: expected {expected}, got {actual}"
+        )
 
 
 class OnnxDetector(DetectorPort):
@@ -35,6 +50,7 @@ class OnnxDetector(DetectorPort):
             metadata_path = str(self.model_path.parent / "metadata.json")
         with open(metadata_path, "r", encoding="utf-8") as f:
             self.metadata = json.load(f)
+        _verify_model_hash(self.model_path, self.metadata)
         self.class_names = self.metadata["classes"]
         self.imgsz = self.metadata.get("imgsz", 640)
         self.iou_threshold = iou_threshold

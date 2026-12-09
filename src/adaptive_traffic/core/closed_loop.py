@@ -294,6 +294,10 @@ def run_frame(
         if not allowed and deny is None:
             deny = authority_state
 
+    total_dets = getattr(stages.estimate, "detections_total", 0)
+    matched_dets = getattr(stages.estimate, "detections_matched", total_dets)
+    roi_miss = round((total_dets - matched_dets) / total_dets, 3) if total_dets else 0.0
+
     result: dict[str, Any] = {
         "detected": len(dets),
         "queued": stages.estimate.total_vehicles,
@@ -304,6 +308,7 @@ def run_frame(
         "greens": plan["greens"],
         "sensing": sensing,
         "authority": authority_state,
+        "roi_miss_ratio": roi_miss,
         "stage_ms": dict(stages.stage_ms),
     }
 

@@ -93,16 +93,18 @@ class NTCIPSNMPAdapter(NTCIPPort):
                 }
                 logger.info("SNMP engine initialized")
             except ImportError:
-                logger.warning("pysnmp not installed - SNMP adapter will use mock mode")
-                self._snmp_engine = "mock"
+                logger.error("pysnmp not installed - SNMP monitoring unavailable; fail closed")
+                self._snmp_engine = None
             except Exception as e:
-                logger.error(f"Failed to initialize SNMP engine: {e}")
-                self._snmp_engine = "mock"
+                logger.error(f"Failed to initialize SNMP engine: {e}; fail closed")
+                self._snmp_engine = None
         return self._snmp_engine
 
     def _snmp_get(self, oid: str) -> Optional[str]:
         """SNMP GET request"""
         engine = self._get_snmp_engine()
+        if engine is None:
+            return None
         if engine == "mock":
             return self._mock_snmp_get(oid)
 
@@ -138,6 +140,8 @@ class NTCIPSNMPAdapter(NTCIPPort):
     def _snmp_getnext(self, oid: str) -> List[tuple]:
         """SNMP GETNEXT request for table walking"""
         engine = self._get_snmp_engine()
+        if engine is None:
+            return []
         if engine == "mock":
             return self._mock_snmp_getnext(oid)
 
@@ -342,6 +346,8 @@ class NTCIPSNMPAdapter(NTCIPPort):
 
     def is_connected(self) -> bool:
         """Check if controller is reachable via SNMP"""
+        if self._snmp_engine is None:
+            return False
         if self._snmp_engine == "mock":
             return True
         status = self._snmp_get(self.OID_CONTROLLER_STATUS)

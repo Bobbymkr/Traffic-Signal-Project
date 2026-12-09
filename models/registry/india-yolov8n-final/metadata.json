@@ -24,6 +24,9 @@
     "color": "RGB"
   },
   "quantization": "fp32 (int8 export staged, not used)",
+  "sha256_by_file": {
+    "model.onnx": "44caa5332456abdc552400bebd0d054621d0675c847c428f15266fbdccdbf116"
+  },
   "source_run": "2026-09-13",
   "metrics": {
     "mAP50_overall": 0.8477,

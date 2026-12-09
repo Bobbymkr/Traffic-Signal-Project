@@ -53,6 +53,7 @@ def test_full_loop_canned_detections(loop):
     r = run_frame(pipe, sim, ix_id, stmp, object())
 
     assert r["detected"] == 3 and r["queued"] == 3
+    assert r["roi_miss_ratio"] == 0.0
     assert r["injected"] == {"south": 3} and sum(r["demands"]) == 3
     assert r["actuated"] is True
     assert set(r["stage_ms"]) >= {"detect", "estimate"}

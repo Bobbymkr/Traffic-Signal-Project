@@ -82,3 +82,4 @@ def test_queue_estimator_uses_calibrated_roi_and_ignores_outside_boxes():
     res = est.estimate_from_detections([inside, outside])
     assert res.total_vehicles == 1
     assert set(res.by_direction) == {"north"}
+    assert res.detections_total == 2 and res.detections_matched == 1

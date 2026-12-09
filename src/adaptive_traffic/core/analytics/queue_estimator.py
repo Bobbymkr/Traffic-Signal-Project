@@ -45,6 +45,9 @@ class QueueEstimate:
     # feeds the weighted green policy. Empty when estimated from BSM-only paths
     # that carry no class info (never None — callers sum it directly).
     by_class: Dict[str, Dict[str, int]] = field(default_factory=dict)
+    # ROI health: raw detector outputs vs those matched to a calibrated approach.
+    detections_total: int = 0
+    detections_matched: int = 0
 
 
 class QueueEstimator:
@@ -144,6 +147,12 @@ class QueueEstimator:
 
         total_vehicles = sum(q.vehicle_count for q in lane_queues)
         total_length = sum(q.total_length_m for q in lane_queues)
+        if self.calibration is not None and self.calibration.approaches:
+            matched = sum(
+                1 for det in detections if self.calibration.match_bbox(det.bbox) is not None
+            )
+        else:
+            matched = len(detections)
 
         return QueueEstimate(
             intersection_id=intersection_id,
@@ -153,6 +162,8 @@ class QueueEstimator:
             total_vehicles=total_vehicles,
             total_length_m=total_length,
             by_class=by_class,
+            detections_total=len(detections),
+            detections_matched=matched,
         )
 
     def _group_by_lane(

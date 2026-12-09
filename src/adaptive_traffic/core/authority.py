@@ -21,6 +21,7 @@ class AuthorityLease:
     operator: str
     shadow_verdict: str
     shadow_report: str = ""
+    shadow_sha256: str = ""  # optional integrity pin for the shadow report
     valid_hours: tuple[int, int] = (0, 24)  # [start, end), local clock
     max_writes: int = 0  # 0 = no writes until explicitly budgeted
     expires_at: Optional[str] = None  # ISO datetime, optional hard stop
@@ -123,6 +124,7 @@ def load_lease(path: str | Path) -> tuple[Optional[AuthorityLease], str]:
             operator=str(raw["operator"]),
             shadow_verdict=str(raw.get("shadow_verdict", "")),
             shadow_report=str(raw.get("shadow_report", "")),
+            shadow_sha256=str(raw.get("shadow_sha256", "")),
             valid_hours=tuple(raw.get("valid_hours", [0, 24])),
             max_writes=int(raw.get("max_writes", 0)),
             expires_at=raw.get("expires_at"),

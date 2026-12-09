@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from adaptive_traffic.api.main import create_app
 from adaptive_traffic.api.routes import signals as routes
+from adaptive_traffic.config.settings import Settings
 
 client = TestClient(create_app())
 BASE = "/api/v1/signals"
@@ -39,6 +40,31 @@ def test_out_of_bounds_green_rejected_422():
     assert r.status_code == 422
     r = client.post(f"{BASE}/demo-1/timing", json={"signal_id": "demo-1", "green_times": {}})
     assert r.status_code == 422
+
+
+def test_production_direct_timing_is_disabled(monkeypatch):
+    monkeypatch.setattr(
+        routes,
+        "get_settings",
+        lambda: Settings(environment="production", api_key="secret", allow_direct_timing=False),
+    )
+    r = client.post(
+        f"{BASE}/demo-1/timing", json={"signal_id": "demo-1", "green_times": {"NS": 30}}
+    )
+    assert r.status_code == 403
+
+
+def test_production_spat_requires_api_key(monkeypatch):
+    monkeypatch.setattr(
+        routes,
+        "get_settings",
+        lambda: Settings(environment="production", api_key="secret", allow_direct_timing=True),
+    )
+    r = client.post(
+        f"{BASE}/demo-1/v2x/spat",
+        json={"signal_id": "demo-1", "current_phase": 1, "phase_timer": 0.0},
+    )
+    assert r.status_code == 401
 
 
 def test_health_and_ntcip_timings_answer_on_fresh_box():

@@ -5,7 +5,7 @@ Signal control endpoints with NTCIP/J2735 V2X integration
 import logging
 from datetime import datetime
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from adaptive_traffic.adapters import (
@@ -129,6 +129,15 @@ signals_db: dict[str, SignalStatus] = {}
 timing_plans_db: dict[str, TimingPlan] = {}
 
 
+def _require_production_auth(x_api_key: str | None) -> None:
+    """Control endpoints are authenticated only when actually controlling hardware."""
+    settings = get_settings()
+    if settings.environment != "production":
+        return
+    if not settings.api_key or x_api_key != settings.api_key:
+        raise HTTPException(status_code=401, detail="X-API-Key required")
+
+
 def _get_or_create(signal_id: str) -> SignalStatus:
     # ponytail: lazy live default; explicit registry when city profiles land
     if signal_id not in signals_db:
@@ -162,9 +171,19 @@ async def get_signal(signal_id: str):
 
 
 @router.post("/{signal_id}/timing", response_model=SignalStatus)
-async def update_signal_timing(signal_id: str, timing: SignalTimingUpdate):
+async def update_signal_timing(
+    signal_id: str,
+    timing: SignalTimingUpdate,
+    x_api_key: str | None = Header(None, alias="X-API-Key"),
+):
     """Update signal timing plan and push to NTCIP controller via STMP"""
     settings = get_settings()
+    if settings.environment == "production" and not settings.allow_direct_timing:
+        raise HTTPException(
+            status_code=403,
+            detail="direct timing writes are disabled in production; use the leased video runner",
+        )
+    _require_production_auth(x_api_key)
     if not timing.green_times or any(
         not (settings.min_green_time <= g <= settings.max_green_time)
         for g in timing.green_times.values()
@@ -337,8 +356,13 @@ async def get_v2x_queue_refinement(signal_id: str):
 
 
 @router.post("/{signal_id}/v2x/spat")
-async def transmit_spat(signal_id: str, request: SPATTransmitRequest):
+async def transmit_spat(
+    signal_id: str,
+    request: SPATTransmitRequest,
+    x_api_key: str | None = Header(None, alias="X-API-Key"),
+):
     """Transmit SPAT message to connected vehicles"""
+    _require_production_auth(x_api_key)
     if signal_id not in signals_db:
         raise HTTPException(status_code=404, detail="Signal not found")
 

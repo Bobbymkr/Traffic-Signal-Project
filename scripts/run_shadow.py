@@ -43,6 +43,7 @@ def _row(idx: int, name: str | int, outcome: dict) -> dict:
         "queued": outcome["queued"],
         "sensing": outcome["sensing"],
         "would_hold_reason": outcome["would_hold_reason"],
+        "roi_miss_ratio": outcome.get("roi_miss_ratio", 0.0),
         "phase": outcome["phase"],
         "demands": outcome["demands"],
         "greens": outcome["greens"],

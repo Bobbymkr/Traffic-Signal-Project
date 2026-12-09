@@ -21,6 +21,15 @@
 | `python scripts/run_shadow.py --frames-dir <dir> [--gt-csv <csv>] [--out-jsonl <path>] [--out-json <path>]` | Shadow run of the full loop with **no controller writes**; logs recommended-vs-actual timing and applies the promotion gate: non-blind detector, queue RMSE ≤ 0.5 vs hand counts, no starved approach. Verdict `INCONCLUSIVE` / `HOLD` / `DEPLOY_CANDIDATE` |
 | `python scripts/run_video_loop.py --video <clip> --lease <lease.json> [--live-ntcip] [--calibration <json>]` | Authorized loop. Lease is single-junction, hour-windowed, write-budgeted and activatable only from a `DEPLOY_CANDIDATE` shadow report; any controller/sensor fault revokes it and reverts to the approved plan. `--live-ntcip` requires both `--lease` and `--calibration`. Report carries `held_count`, `failed_count`, `authority_states` |
 | `python scripts/training_gate.py [--shadow-json <verdict.json>] [--queue-rmse <rmse>]` | Decides whether Colab T4 time is justified: `NO_TRAINING_NEEDED`, `FIX_SOURCE_FIRST`, `MEASURE_FIRST`, `FIX_POLICY_NOT_MODEL`, `FINE_TUNE_T4`. An explicit `--queue-rmse` is treated as coming from a hand-counted `score_queue.py` run |
+
+## Field-hardening gates (2026-12-09)
+
+- In `production`, direct `POST /signals/{id}/timing` is refused (403) unless `ALLOW_DIRECT_TIMING=true`; use the leased `run_video_loop.py --lease` path. `X-API-Key` is required for timing and SPAT endpoints; dev/staging are unchanged.
+- RTSP userinfo is redacted from logs and JSON reports; SNMP no longer fabricates detector data when `pysnmp` is missing; STMP rejects unsolicited/mismatched UDP replies and GET returns `None` instead of a made-up plan.
+- An operator lease must now reference an existing shadow report JSON (`DEPLOY_CANDIDATE`) and may pin it with `shadow_sha256`.
+- Registry metadata pins `model.onnx` by SHA-256; the ONNX adapter refuses to load a swapped model.
+- Queue estimates carry `detections_total` / `detections_matched`; per-frame `roi_miss_ratio` exposes silent ROI drops.
+- Body-size containment currently comes from nginx `client_max_body_size 10M`. Native FastAPI `max_body_size` / `form_limits` exist only in FastAPI >= 0.165 (local venv is 0.141.1) and are a deliberate follow-up upgrade.
 | `python scripts/profile_device.py --write` | Tier probe → writes `active_tier` in `configs/device.yaml` |
 
 ## Live test inventory

@@ -68,8 +68,10 @@ def test_load_lease_rejects_malformed_json(tmp_path):
     good = tmp_path / "lease.json"
     good.write_text(
         '{"intersection_id":"loop-1","operator":"op","shadow_verdict":"DEPLOY_CANDIDATE",'
+        '"shadow_report":"shadow.json","shadow_sha256":"abc123",'
         '"max_writes":3,"valid_hours":[9,17]}',
         encoding="utf-8",
     )
     lease, err = load_lease(good)
     assert err == "" and lease.max_writes == 3 and lease.valid_hours == (9, 17)
+    assert lease.shadow_report == "shadow.json" and lease.shadow_sha256 == "abc123"

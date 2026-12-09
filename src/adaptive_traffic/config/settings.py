@@ -27,7 +27,9 @@ class Settings(BaseSettings):
     # API Server
     api_host: str = Field(default="0.0.0.0", description="API server host")
     api_port: int = Field(default=8000, description="API server port")
-    api_workers: int = Field(default=4, description="Number of API workers")
+    api_workers: int = Field(
+        default=1, description="Single worker keeps shared NTCIP adapter state deterministic"
+    )
     api_reload: bool = Field(default=False, description="Enable auto-reload in development")
 
     # Streamlit Dashboard
@@ -75,6 +77,12 @@ class Settings(BaseSettings):
 
     # Security
     secret_key: str = Field(default="change-me-in-production", description="Secret key for JWT")
+    api_key: str = Field(
+        default="", description="Required X-API-Key for control endpoints in production"
+    )
+    allow_direct_timing: bool = Field(
+        default=False, description="Allow direct timing writes in production; prefer leased CLI"
+    )
     access_token_expire_minutes: int = Field(default=30, description="Access token expiry")
     cors_origins: list[str] = Field(default=["*"], description="CORS allowed origins")
 

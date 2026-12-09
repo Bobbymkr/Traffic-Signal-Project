@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional, Union
+from urllib.parse import urlsplit, urlunsplit
 
 import cv2
 
@@ -75,6 +76,18 @@ def should_sample_frame(
     return remaining <= detection_time_s
 
 
+def _redact_source(source: Union[str, int]) -> str:
+    """Strip userinfo from RTSP/HTTP URLs before logging or reporting."""
+    text = str(source)
+    if "://" not in text:
+        return text
+    parts = urlsplit(text)
+    if "@" not in parts.netloc:
+        return text
+    host = parts.netloc.rsplit("@", 1)[1]
+    return urlunsplit((parts.scheme, host, parts.path, parts.query, parts.fragment))
+
+
 def _is_stream_url(source: str) -> bool:
     lower = source.lower()
     return lower.startswith(("rtsp://", "rtsps://", "http://", "https://"))
@@ -113,13 +126,14 @@ def run_video_stream(
         raise ValueError("stride must be >= 1")
 
     source_str = str(source)
+    report_source = _redact_source(source)
     is_stream = isinstance(source, int) or _is_stream_url(source_str)
     cap = _open_capture(source)
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     if fps <= 0:
         fps = 25.0
 
-    summary = VideoRunSummary(source=source_str)
+    summary = VideoRunSummary(source=report_source)
     closed_loop_enabled = sim is not None and intersection_id is not None and stmp is not None
     attempts_left = reconnect_attempts if is_stream else 0
 
@@ -130,7 +144,7 @@ def run_video_stream(
                 if attempts_left > 0:
                     attempts_left -= 1
                     summary.reconnects += 1
-                    logger.warning("Stream read failed for %s; reconnecting...", source_str)
+                    logger.warning("Stream read failed for %s; reconnecting...", report_source)
                     cap.release()
                     time.sleep(reconnect_delay_s)
                     try:
@@ -168,6 +182,7 @@ def run_video_stream(
                         "gate_reason": outcome.get("gate_reason"),
                         "sensing": outcome.get("sensing"),
                         "authority": outcome.get("authority", "not_configured"),
+                        "roi_miss_ratio": outcome.get("roi_miss_ratio", 0.0),
                     }
                 )
                 result_obj: Any = outcome

@@ -9,6 +9,7 @@ Example:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -83,11 +84,18 @@ def main() -> int:
         if err:
             print(f"ERROR: {err}")
             return 1
-        if lease.shadow_report and Path(lease.shadow_report).exists():
-            report = json.loads(Path(lease.shadow_report).read_text(encoding="utf-8"))
-            if report.get("verdict") != "DEPLOY_CANDIDATE":
-                print("ERROR: shadow report is not DEPLOY_CANDIDATE; lease refused.")
-                return 1
+        if not lease.shadow_report or not Path(lease.shadow_report).is_file():
+            print("ERROR: lease must reference an existing shadow report JSON.")
+            return 1
+        report_path = Path(lease.shadow_report)
+        report_bytes = report_path.read_bytes()
+        if lease.shadow_sha256 and hashlib.sha256(report_bytes).hexdigest() != lease.shadow_sha256:
+            print("ERROR: shadow report hash does not match the lease; lease refused.")
+            return 1
+        report = json.loads(report_bytes)
+        if report.get("verdict") != "DEPLOY_CANDIDATE":
+            print("ERROR: shadow report is not DEPLOY_CANDIDATE; lease refused.")
+            return 1
         authority = AuthorityRegistry()
         reason = authority.activate(lease)
         if reason != "ok":

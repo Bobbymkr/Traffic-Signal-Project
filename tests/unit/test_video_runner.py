@@ -12,7 +12,7 @@ from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator
 from adaptive_traffic.core.closed_loop import create_loop
 from adaptive_traffic.core.domain import DetectionResult, VehicleDetection
 from adaptive_traffic.core.pipeline import StagedPipeline
-from adaptive_traffic.core.video_runner import run_video_stream, should_sample_frame
+from adaptive_traffic.core.video_runner import _redact_source, run_video_stream, should_sample_frame
 
 
 class _FakeDetector:
@@ -44,6 +44,14 @@ def _write_test_video(path: Path, n_frames: int = 12, fps: float = 4.0) -> Path:
         writer.write(frame)
     writer.release()
     return path
+
+
+def test_rtsp_userinfo_is_redacted():
+    assert _redact_source("rtsp://admin:secret@192.168.1.10/stream1") == (
+        "rtsp://192.168.1.10/stream1"
+    )
+    assert _redact_source(0) == "0"
+    assert _redact_source("clip.mp4") == "clip.mp4"
 
 
 def test_should_sample_frame_phase_end_window():
