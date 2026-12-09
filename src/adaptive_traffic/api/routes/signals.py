@@ -5,7 +5,7 @@ Signal control endpoints with NTCIP/J2735 V2X integration
 import logging
 from datetime import datetime
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from adaptive_traffic.adapters import (
@@ -22,56 +22,58 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-# Global adapter instances (initialized on first use)
-_ntcip_adapter = None
-_j2735_adapter = None
+
+def _close_adapter(adapter) -> None:
+    close = getattr(adapter, "close", None)
+    if callable(close):
+        close()
 
 
 def get_ntcip_adapter():
-    """Get or create NTCIP adapter"""
-    global _ntcip_adapter
-    if _ntcip_adapter is None:
-        settings = get_settings()
-        config = {
-            "ntcip_controller_ip": settings.ntcip_controller_ip,
-            "ntcip_stmp_port": settings.ntcip_stmp_port,
-            "ntcip_snmp_port": settings.ntcip_snmp_port,
-            "ntcip_community": settings.ntcip_community,
-            "ntcip_snmp_community": settings.ntcip_snmp_community,
-            "ntcip_snmp_version": settings.ntcip_snmp_version,
-            "ntcip_snmp_user": settings.ntcip_snmp_user,
-            "ntcip_snmp_auth_key": settings.ntcip_snmp_auth_key,
-            "ntcip_snmp_priv_key": settings.ntcip_snmp_priv_key,
-            "ntcip_snmp_auth_protocol": settings.ntcip_snmp_auth_protocol,
-            "ntcip_snmp_priv_protocol": settings.ntcip_snmp_priv_protocol,
-            "ntcip_timeout": settings.ntcip_timeout,
-            "ntcip_max_retries": settings.ntcip_max_retries,
-            "ntcip_phase_mapping": settings.ntcip_phase_mapping,
-            "ntcip_detector_mapping": settings.ntcip_detector_mapping,
-            "ntcip_transport": settings.ntcip_transport,
-        }
-        _ntcip_adapter = create_ntcip_adapter(config, mock=settings.environment != "production")
-        logger.info(f"NTCIP adapter initialized (mock={settings.environment != 'production'})")
-    return _ntcip_adapter
+    """Yield a per-request NTCIP adapter; close sockets on request teardown."""
+    settings = get_settings()
+    config = {
+        "ntcip_controller_ip": settings.ntcip_controller_ip,
+        "ntcip_stmp_port": settings.ntcip_stmp_port,
+        "ntcip_snmp_port": settings.ntcip_snmp_port,
+        "ntcip_community": settings.ntcip_community,
+        "ntcip_snmp_community": settings.ntcip_snmp_community,
+        "ntcip_snmp_version": settings.ntcip_snmp_version,
+        "ntcip_snmp_user": settings.ntcip_snmp_user,
+        "ntcip_snmp_auth_key": settings.ntcip_snmp_auth_key,
+        "ntcip_snmp_priv_key": settings.ntcip_snmp_priv_key,
+        "ntcip_snmp_auth_protocol": settings.ntcip_snmp_auth_protocol,
+        "ntcip_snmp_priv_protocol": settings.ntcip_snmp_priv_protocol,
+        "ntcip_timeout": settings.ntcip_timeout,
+        "ntcip_max_retries": settings.ntcip_max_retries,
+        "ntcip_phase_mapping": settings.ntcip_phase_mapping,
+        "ntcip_detector_mapping": settings.ntcip_detector_mapping,
+        "ntcip_transport": settings.ntcip_transport,
+    }
+    adapter = create_ntcip_adapter(config, mock=settings.environment != "production")
+    try:
+        yield adapter
+    finally:
+        _close_adapter(adapter)
 
 
 def get_j2735_adapter():
-    """Get or create J2735 V2X adapter"""
-    global _j2735_adapter
-    if _j2735_adapter is None:
-        settings = get_settings()
-        config = {
-            "j2735_bsm_port": settings.j2735_bsm_port,
-            "j2735_spat_port": settings.j2735_spat_port,
-            "j2735_broadcast_ip": settings.j2735_broadcast_ip,
-            "j2735_tx_power_dbm": settings.j2735_tx_power_dbm,
-            "j2735_transmit_interval": settings.j2735_transmit_interval,
-            "j2735_max_bsm_age": settings.j2735_max_bsm_age,
-            "intersection_id": "main",
-        }
-        _j2735_adapter = create_j2735_adapter(config, mock=settings.environment != "production")
-        logger.info(f"J2735 adapter initialized (mock={settings.environment != 'production'})")
-    return _j2735_adapter
+    """Yield a per-request J2735 adapter; close sockets on request teardown."""
+    settings = get_settings()
+    config = {
+        "j2735_bsm_port": settings.j2735_bsm_port,
+        "j2735_spat_port": settings.j2735_spat_port,
+        "j2735_broadcast_ip": settings.j2735_broadcast_ip,
+        "j2735_tx_power_dbm": settings.j2735_tx_power_dbm,
+        "j2735_transmit_interval": settings.j2735_transmit_interval,
+        "j2735_max_bsm_age": settings.j2735_max_bsm_age,
+        "intersection_id": "main",
+    }
+    adapter = create_j2735_adapter(config, mock=settings.environment != "production")
+    try:
+        yield adapter
+    finally:
+        _close_adapter(adapter)
 
 
 class SignalStatus(BaseModel):
@@ -181,6 +183,7 @@ async def update_signal_timing(
     signal_id: str,
     timing: SignalTimingUpdate,
     x_api_key: str | None = Header(None, alias="X-API-Key"),
+    adapter=Depends(get_ntcip_adapter),
 ):
     """Update signal timing plan and push to NTCIP controller via STMP"""
     settings = get_settings()
@@ -222,7 +225,6 @@ async def update_signal_timing(
     ntcp_config = NTCIPCycleConfig(cycle_length=cycle_length, offset=timing.offset, phases=phases)
 
     # Push to controller via NTCIP STMP
-    adapter = get_ntcip_adapter()
     success = adapter.set_phase_timing(ntcp_config)
 
     if not success:
@@ -257,11 +259,9 @@ async def get_signal_status(signal_id: str):
 
 # NTCIP Monitoring Endpoints
 @router.get("/{signal_id}/health", response_model=NTCIPHealthResponse)
-async def get_signal_health(signal_id: str):
+async def get_signal_health(signal_id: str, adapter=Depends(get_ntcip_adapter)):
     """Get NTCIP controller health via SNMP monitoring"""
     _get_or_create(signal_id)
-
-    adapter = get_ntcip_adapter()
 
     # Get detector status
     detector_status = []
@@ -309,12 +309,11 @@ async def get_signal_health(signal_id: str):
 
 
 @router.get("/{signal_id}/ntcip/timing")
-async def get_ntcip_timing(signal_id: str):
+async def get_ntcip_timing(signal_id: str, adapter=Depends(get_ntcip_adapter)):
     """Get current phase timing from NTCIP controller via STMP GET"""
     if signal_id not in signals_db:
         raise HTTPException(status_code=404, detail="Signal not found")
 
-    adapter = get_ntcip_adapter()
     timing = adapter.get_phase_timing()
 
     if timing is None:
@@ -339,12 +338,10 @@ async def get_ntcip_timing(signal_id: str):
 
 # J2735 V2X Endpoints
 @router.get("/{signal_id}/v2x/queue-refinement", response_model=BSMQueueRefinement)
-async def get_v2x_queue_refinement(signal_id: str):
+async def get_v2x_queue_refinement(signal_id: str, adapter=Depends(get_j2735_adapter)):
     """Get queue length refinement from BSM messages"""
     if signal_id not in signals_db:
         raise HTTPException(status_code=404, detail="Signal not found")
-
-    adapter = get_j2735_adapter()
 
     # Receive latest BSMs
     adapter.receive_bsm()
@@ -366,16 +363,14 @@ async def transmit_spat(
     signal_id: str,
     request: SPATTransmitRequest,
     x_api_key: str | None = Header(None, alias="X-API-Key"),
+    adapter=Depends(get_j2735_adapter),
+    ntcp_adapter=Depends(get_ntcip_adapter),
 ):
     """Transmit SPAT message to connected vehicles"""
     _require_production_auth(x_api_key)
     if signal_id not in signals_db:
         raise HTTPException(status_code=404, detail="Signal not found")
 
-    adapter = get_j2735_adapter()
-
-    # Get current timing from NTCIP
-    ntcp_adapter = get_ntcip_adapter()
     timing = ntcp_adapter.get_phase_timing()
 
     if timing is None:

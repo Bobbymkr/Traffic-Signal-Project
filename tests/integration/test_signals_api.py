@@ -67,6 +67,33 @@ def test_production_spat_requires_api_key(monkeypatch):
     assert r.status_code == 401
 
 
+def test_ntcip_adapter_dependency_is_per_request(monkeypatch):
+    made = []
+
+    class FakeAdapter:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setattr(
+        routes,
+        "create_ntcip_adapter",
+        lambda _config, mock=False: made.append(FakeAdapter()) or made[-1],
+    )
+
+    first = routes.get_ntcip_adapter()
+    a1 = next(first)
+    second = routes.get_ntcip_adapter()
+    a2 = next(second)
+
+    assert a1 is not a2
+    first.close()
+    second.close()
+    assert a1.closed and a2.closed
+
+
 def test_health_and_ntcip_timings_answer_on_fresh_box():
     assert client.get(f"{BASE}/demo-1/health").status_code == 200
     assert client.get(f"{BASE}/demo-1/ntcip/timing").status_code == 200
