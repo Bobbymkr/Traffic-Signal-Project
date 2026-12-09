@@ -21,6 +21,7 @@ if str(SRC) not in sys.path:
 
 from adaptive_traffic.adapters import create_ntcip_adapter  # noqa: E402
 from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
+from adaptive_traffic.config.settings import get_settings  # noqa: E402
 from adaptive_traffic.core.authority import AuthorityRegistry, load_lease  # noqa: E402
 from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
 from adaptive_traffic.core.analytics.calibration import JunctionCalibration  # noqa: E402
@@ -113,8 +114,18 @@ def main() -> int:
     detector = DetectorPort.create(det_cfg, city_profile=profile)
     estimator = QueueEstimator(profile, calibration=cal)
     pipeline = StagedPipeline(detector, estimator)
+    s = get_settings()
     stmp = create_ntcip_adapter(
-        {"ntcip_controller_ip": args.ntcip_ip, "ntcip_stmp_port": args.ntcip_port},
+        {
+            "ntcip_controller_ip": args.ntcip_ip,
+            "ntcip_stmp_port": args.ntcip_port,
+            "ntcip_snmp_version": s.ntcip_snmp_version,
+            "ntcip_snmp_user": s.ntcip_snmp_user,
+            "ntcip_snmp_auth_key": s.ntcip_snmp_auth_key,
+            "ntcip_snmp_priv_key": s.ntcip_snmp_priv_key,
+            "ntcip_snmp_auth_protocol": s.ntcip_snmp_auth_protocol,
+            "ntcip_snmp_priv_protocol": s.ntcip_snmp_priv_protocol,
+        },
         mock=not args.live_ntcip,
     )
     # Field mode attaches the SNMP loop detectors as presence authority.

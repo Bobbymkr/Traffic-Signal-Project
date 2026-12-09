@@ -4,6 +4,7 @@ Monitoring via NTCIP SNMP (detector status, faults, cycle counters)
 Uses pysnmp for SNMP GET/GETNEXT operations on standard NTCIP MIBs.
 """
 
+import asyncio
 import logging
 import time
 from typing import List, Optional
@@ -75,23 +76,61 @@ class NTCIPSNMPAdapter(NTCIPPort):
             f"NTCIP SNMP adapter initialized for {self.controller_ip}:{self.controller_port}"
         )
 
+    def _snmp_auth(self):
+        """Build SNMPv3 USM credentials (or v2c community for lab use). Fail closed."""
+        try:
+            from pysnmp.hlapi.v3arch.asyncio import (
+                USM_AUTH_HMAC96_SHA,
+                USM_AUTH_HMAC192_SHA256,
+                USM_AUTH_HMAC384_SHA512,
+                USM_PRIV_CFB128_AES,
+                USM_PRIV_CFB256_AES,
+                CommunityData,
+                UsmUserData,
+            )
+        except ImportError:
+            return None
+
+        version = int(self.config.get("ntcip_snmp_version", 3))
+        if version == 3:
+            user = self.config.get("ntcip_snmp_user", "")
+            if not user:
+                return None
+            auth_map = {
+                "SHA": USM_AUTH_HMAC96_SHA,
+                "SHA256": USM_AUTH_HMAC192_SHA256,
+                "SHA512": USM_AUTH_HMAC384_SHA512,
+            }
+            priv_map = {"AES": USM_PRIV_CFB128_AES, "AES256": USM_PRIV_CFB256_AES}
+            return UsmUserData(
+                user,
+                authKey=self.config.get("ntcip_snmp_auth_key") or None,
+                privKey=self.config.get("ntcip_snmp_priv_key") or None,
+                authProtocol=auth_map.get(
+                    self.config.get("ntcip_snmp_auth_protocol", "SHA512"),
+                    USM_AUTH_HMAC384_SHA512,
+                ),
+                privProtocol=priv_map.get(
+                    self.config.get("ntcip_snmp_priv_protocol", "AES256"),
+                    USM_PRIV_CFB256_AES,
+                ),
+            )
+        return CommunityData(self.community, mpModel=1 if version == 2 else 0)
+
     def _get_snmp_engine(self):
-        """Lazy initialization of SNMP engine"""
+        """Readiness check: pysnmp 7 present and credentials usable."""
         if self._snmp_engine is None:
             try:
-                from pysnmp.hlapi import CommunityData, ContextData, SnmpEngine, UdpTransportTarget
+                from pysnmp.hlapi.v3arch.asyncio import SnmpEngine
 
-                self._snmp_engine = {
-                    "engine": SnmpEngine(),
-                    "auth": CommunityData(self.community, mpModel=1),  # SNMPv2c
-                    "target": UdpTransportTarget(
-                        (self.controller_ip, self.controller_port),
-                        timeout=self.timeout,
-                        retries=self.retries,
-                    ),
-                    "context": ContextData(),
-                }
-                logger.info("SNMP engine initialized")
+                SnmpEngine()
+                if self._snmp_auth() is None:
+                    logger.error("SNMP credentials unavailable; fail closed")
+                    return None
+                self._snmp_engine = {"ready": True}
+                logger.info(
+                    "SNMP engine ready (version=%s)", self.config.get("ntcip_snmp_version", 3)
+                )
             except ImportError:
                 logger.error("pysnmp not installed - SNMP monitoring unavailable; fail closed")
                 self._snmp_engine = None
@@ -100,86 +139,106 @@ class NTCIPSNMPAdapter(NTCIPPort):
                 self._snmp_engine = None
         return self._snmp_engine
 
+    async def _async_get(self, oid: str) -> Optional[str]:
+        from pysnmp.hlapi.v3arch.asyncio import (
+            ContextData,
+            ObjectIdentity,
+            ObjectType,
+            SnmpEngine,
+            UdpTransportTarget,
+            get_cmd,
+        )
+
+        engine = SnmpEngine()
+        try:
+            target = await UdpTransportTarget.create(
+                (self.controller_ip, self.controller_port),
+                timeout=self.timeout,
+                retries=self.retries,
+            )
+            error, status, _, binds = await get_cmd(
+                engine,
+                self._snmp_auth(),
+                target,
+                ContextData(),
+                ObjectType(ObjectIdentity(oid)),
+            )
+            if error or status:
+                logger.warning("SNMP GET error for %s: %s %s", oid, error, status)
+                self._connected = False
+                return None
+            self._connected = True
+            return str(binds[0][1]) if binds else None
+        finally:
+            engine.close_dispatcher()
+
+    async def _async_walk(self, oid: str) -> List[tuple]:
+        from pysnmp.hlapi.v3arch.asyncio import (
+            ContextData,
+            ObjectIdentity,
+            ObjectType,
+            SnmpEngine,
+            UdpTransportTarget,
+            walk_cmd,
+        )
+
+        engine = SnmpEngine()
+        results: List[tuple] = []
+        try:
+            target = await UdpTransportTarget.create(
+                (self.controller_ip, self.controller_port),
+                timeout=self.timeout,
+                retries=self.retries,
+            )
+            async for error, status, _, var_binds in walk_cmd(
+                engine,
+                self._snmp_auth(),
+                target,
+                ContextData(),
+                ObjectType(ObjectIdentity(oid)),
+                lexicographicMode=False,
+            ):
+                if error or status:
+                    logger.warning("SNMP walk error for %s: %s %s", oid, error, status)
+                    self._connected = False
+                    break
+                self._connected = True
+                for var_bind in var_binds:
+                    oid_str, val = str(var_bind[0]), str(var_bind[1])
+                    if not oid_str.startswith(oid):
+                        return results
+                    results.append((oid_str, val))
+            return results
+        finally:
+            engine.close_dispatcher()
+
     def _snmp_get(self, oid: str) -> Optional[str]:
-        """SNMP GET request"""
+        """SNMP GET request (fail closed on any error)."""
         engine = self._get_snmp_engine()
         if engine is None:
             return None
         if engine == "mock":
             return self._mock_snmp_get(oid)
-
         try:
-            from pysnmp.hlapi import ObjectIdentity, ObjectType, getCmd
-
-            iterator = getCmd(
-                engine["engine"],
-                engine["auth"],
-                engine["target"],
-                engine["context"],
-                ObjectType(ObjectIdentity(oid)),
-            )
-            error_indication, error_status, error_index, var_binds = next(iterator)
-
-            if error_indication:
-                logger.warning(f"SNMP GET error for {oid}: {error_indication}")
-                self._connected = False
-                return None
-            elif error_status:
-                logger.warning(f"SNMP GET error for {oid}: {error_status}")
-                self._connected = False
-                return None
-            else:
-                self._connected = True
-                for var_bind in var_binds:
-                    return str(var_bind[1])
+            return asyncio.run(self._async_get(oid))
         except Exception as e:
             logger.error(f"SNMP GET failed for {oid}: {e}")
             self._connected = False
-        return None
+            return None
 
     def _snmp_getnext(self, oid: str) -> List[tuple]:
-        """SNMP GETNEXT request for table walking"""
+        """SNMP GETNEXT table walk (fail closed on any error)."""
         engine = self._get_snmp_engine()
         if engine is None:
             return []
         if engine == "mock":
             return self._mock_snmp_getnext(oid)
-
         try:
-            from pysnmp.hlapi import ObjectIdentity, ObjectType, nextCmd
-
-            results = []
-            iterator = nextCmd(
-                engine["engine"],
-                engine["auth"],
-                engine["target"],
-                engine["context"],
-                ObjectType(ObjectIdentity(oid)),
-                lexicographicMode=False,
-            )
-            for error_indication, error_status, error_index, var_binds in iterator:
-                if error_indication:
-                    logger.warning(f"SNMP GETNEXT error for {oid}: {error_indication}")
-                    self._connected = False
-                    break
-                elif error_status:
-                    logger.warning(f"SNMP GETNEXT error for {oid}: {error_status}")
-                    self._connected = False
-                    break
-                else:
-                    self._connected = True
-                    for var_bind in var_binds:
-                        oid_str = str(var_bind[0])
-                        val = str(var_bind[1])
-                        if oid_str.startswith(oid):
-                            results.append((oid_str, val))
-                        else:
-                            return results  # End of table
-            return results
+            return asyncio.run(self._async_walk(oid))
         except Exception as e:
             logger.error(f"SNMP GETNEXT failed for {oid}: {e}")
             self._connected = False
-        return []
+            return []
 
     def _mock_snmp_get(self, oid: str) -> Optional[str]:
         """Mock SNMP GET for testing"""

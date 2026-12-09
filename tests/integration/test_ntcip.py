@@ -6,7 +6,7 @@ Tests for NTCIP 1202 STMP actuation, SNMP monitoring, and J2735 V2X communicatio
 import pytest
 
 from adaptive_traffic.adapters.j2735 import MockJ2735Adapter
-from adaptive_traffic.adapters.ntcip_snmp import MockNTCIPSNMPAdapter
+from adaptive_traffic.adapters.ntcip_snmp import MockNTCIPSNMPAdapter, NTCIPSNMPAdapter
 from adaptive_traffic.adapters.ntcip_stmp import MockNTCIP1202STMPAdapter
 from adaptive_traffic.core.ports.ntcip_port import (
     J2735BSM,
@@ -544,6 +544,24 @@ class TestNTCIPEncoding:
         )
         assert map_data.msg_id == 0x14
         assert len(map_data.intersections) == 1
+
+
+def test_snmpv3_requires_credentials_and_builds_usm():
+    a = NTCIPSNMPAdapter({"ntcip_snmp_version": 3})
+    assert a._snmp_auth() is None  # no user => fail closed
+    assert a._get_snmp_engine() is None
+
+    a = NTCIPSNMPAdapter(
+        {
+            "ntcip_snmp_version": 3,
+            "ntcip_snmp_user": "atst",
+            "ntcip_snmp_auth_key": "authkey123",
+            "ntcip_snmp_priv_key": "privkey123",
+        }
+    )
+    auth = a._snmp_auth()
+    assert auth is not None
+    assert a._get_snmp_engine() == {"ready": True}
 
 
 if __name__ == "__main__":

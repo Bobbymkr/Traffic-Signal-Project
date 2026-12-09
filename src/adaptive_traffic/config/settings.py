@@ -101,7 +101,15 @@ class Settings(BaseSettings):
     ntcip_stmp_port: int = Field(default=5000, description="NTCIP STMP port")
     ntcip_snmp_port: int = Field(default=161, description="NTCIP SNMP port")
     ntcip_community: str = Field(default="public", description="SNMP community string")
-    ntcip_snmp_community: str = Field(default="public", description="SNMP community string")
+    ntcip_snmp_community: str = Field(
+        default="public", description="SNMP community string (v2c only)"
+    )
+    ntcip_snmp_version: int = Field(default=3, description="SNMP version for field deployments: 3")
+    ntcip_snmp_user: str = Field(default="", description="SNMPv3 USM user")
+    ntcip_snmp_auth_key: str = Field(default="", description="SNMPv3 auth key (env only)")
+    ntcip_snmp_priv_key: str = Field(default="", description="SNMPv3 privacy key (env only)")
+    ntcip_snmp_auth_protocol: str = Field(default="SHA512", description="SHA|SHA256|SHA512")
+    ntcip_snmp_priv_protocol: str = Field(default="AES256", description="AES|AES256")
     ntcip_timeout: float = Field(default=5.0, description="NTCIP request timeout (seconds)")
     ntcip_max_retries: int = Field(default=3, description="NTCIP max retries")
     ntcip_phase_mapping: dict = Field(
