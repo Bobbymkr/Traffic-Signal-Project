@@ -24,7 +24,7 @@ import functools
 import time
 from typing import Callable, Iterator
 
-from prometheus_client import Histogram
+from prometheus_client import Counter, Histogram
 
 from adaptive_traffic.config.settings import settings
 
@@ -34,17 +34,28 @@ from adaptive_traffic.config.settings import settings
 _BUCKETS = {
     "detect": (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5),
     "estimate": (0.00025, 0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025),
-    "decide": (0.00001, 0.000025, 0.00005, 0.0001, 0.00025, 0.0005,
-               0.001, 0.005),
+    "decide": (0.00001, 0.000025, 0.00005, 0.0001, 0.00025, 0.0005, 0.001, 0.005),
     "actuate": (0.00001, 0.0001, 0.001, 0.01, 0.1, 1.0, 5.0),
 }
 
 STAGES: dict[str, Histogram] = {
-    stage: Histogram(f"traffic_{stage}_seconds",
-                     f"Latency of pipeline stage: {stage}",
-                     buckets=buckets)
+    stage: Histogram(
+        f"traffic_{stage}_seconds", f"Latency of pipeline stage: {stage}", buckets=buckets
+    )
     for stage, buckets in _BUCKETS.items()
 }
+
+OUTCOMES = Counter(
+    "traffic_actuation_outcomes_total",
+    "Actuation outcomes by result and reason (held_ratio = held / total)",
+    ["result", "reason"],
+)
+
+
+def observe_actuation(result: str, reason: str) -> None:
+    """Record a sent/held/failed write for the operator SLO dashboard."""
+    if settings.prometheus_enabled:
+        OUTCOMES.labels(result=result, reason=reason).inc()
 
 
 def observe(stage: str) -> Callable:

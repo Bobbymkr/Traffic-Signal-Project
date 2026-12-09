@@ -6,7 +6,7 @@ import re
 from prometheus_client import generate_latest
 
 from adaptive_traffic.config.settings import settings
-from adaptive_traffic.core.monitoring import observe, timed
+from adaptive_traffic.core.monitoring import observe, observe_actuation, timed
 
 
 def _count(stage: str) -> float:
@@ -55,3 +55,11 @@ def test_metrics_endpoint_exposes_histograms():
     resp = asyncio.run(prometheus_metrics())
     assert resp.status_code == 200
     assert b"traffic_detect_seconds" in resp.body
+
+
+def test_actuation_outcomes_are_exported():
+    observe_actuation("held", "no_detections")
+    text = generate_latest().decode()
+    assert "traffic_actuation_outcomes_total" in text
+    assert 'result="held"' in text
+    assert 'reason="no_detections"' in text
