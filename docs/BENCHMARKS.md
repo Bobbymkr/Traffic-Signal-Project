@@ -211,6 +211,32 @@ duplicates, harmless); 6.5% of train frames are `UCF_*`-prefixed
 degenerate a second time → dynamic fallback won (max score 0.917, recipe now
 recorded as `quant_kind` in Cell 5 metadata).
 
+## Detection Recall on BLR Flyover Frames (2026-12-09, 6 frames)
+
+Local measurement, not a formal eval: 6 BLR TrafficCAM frames, 281 labelled
+vehicles (pedestrians excluded), greedy one-to-one match at box IoU 0.5. Uses
+the shipped ONNX adapter after the letterbox fix. The clip is a flyover shot,
+not a stop-line camera, so these numbers describe that domain only.
+
+| Config | Predicted | Matched | Recall | Precision |
+|--------|----------:|--------:|-------:|----------:|
+| finale, IoU 0.45 (old default) | 48 | 46 | 0.164 | 0.958 |
+| finale, IoU 0.6 | 69 | 67 | 0.238 | 0.971 |
+| TrafficCAM candidate, IoU 0.6 | 71 | 70 | 0.249 | 0.986 |
+
+The old stretch resize at IoU 0.45 gave 51 predicted / 50 matched
+(recall 0.178) before the letterbox fix. **Letterbox alone did not improve
+recall on these frames** (46 vs 50 matched); it is kept as a correctness fix
+because a 16:9 frame was being squashed into a square. The recall gain comes
+from NMS IoU 0.45 -> 0.6, which stops deleting overlapping two-wheelers. The
+TrafficCAM candidate adds three more correct boxes with higher precision.
+Even the best config finds only 25% of labelled vehicles — detection remains
+the bottleneck, not the timing code. Decisions, rejected alternatives and the
+verification ladder: `VIDEO_TEST_DECISION_RECORD.md`.
+
+`scripts/run_video_test.py` defaults to IoU 0.6 and exposes `--registry` for
+the candidate; `configs/device.yaml` and the canonical registry are unchanged.
+
 ## Static-int8 Anchor (2026-10-11, Colab full BMD-45 val — KEEP fp32)
 
 `evals/results/anchor_bmdval_2026-10-11.txt`: v6b recipe (static MinMax-QDQ, backbone

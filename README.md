@@ -75,8 +75,11 @@ Camera frames flow through detection into queue estimation, then a policy pipeli
 | **Simulation and Eval** | Microscopic N-way sim (compatibility-graph scheduler, India behavior presets, monsoon weather states); 11-scenario adaptive-vs-fixed matrix |
 | **Monitoring** | Prometheus phase histograms (detect/estimate/decide/actuate) at `GET /api/v1/health/metrics` |
 | **Live Dashboard and REST API** | Streamlit dashboard + FastAPI; staged pipeline (drop-oldest buffer) ready for the edge runner |
+| **Video Test screen** | Pick a clip in the project folder and watch frame, counts, green seconds and mock controller write on one screen. Present and Operator views share one run. See `docs/VIDEO_TEST_DECISION_RECORD.md` for fixes, decisions and honest limits. |
 
 Legacy controllers (`Fixed`/`Webster`/`Fuzzy`/`DQN` in `src/adaptive_traffic/core/control/controllers.py`) are dormant alternatives, unwired from eval and closed-loop. Webster remains the documented fallback pattern.
+
+**Detection limits:** the canonical model has six classes and no travel-direction output; on the repo's flyover sample it finds about a quarter of labelled vehicles. Fixes already applied, decisions taken, measured results and open gaps are recorded in `docs/VIDEO_TEST_DECISION_RECORD.md`. Do not read a demo number as proof of accuracy without hand counts.
 
 ---
 
@@ -282,6 +285,10 @@ python scripts/run_closed_loop.py --help
 
 # run on recorded intersection video or RTSP stream (with optional 5s phase-end window)
 python scripts/run_video_loop.py --video path/to/clip.mp4 --city mumbai --detection-time 5 --cycle-s 30
+
+# all-in-one test: per-frame counts + greens + report, with a screen to watch it
+python scripts/run_video_test.py --video data/video_inputs/clip.mp4 --city mumbai --max-frames 50
+# the same run through the UI: pick "Video Test" in the Streamlit sidebar
 
 # generate 4-point pixel-to-meter homography + ROI JSON for a junction camera
 python scripts/calibrate_junction.py --camera-id cam_1 --direction north --points 420,680 860,680 740,260 540,260 --out configs/calibration_example.json

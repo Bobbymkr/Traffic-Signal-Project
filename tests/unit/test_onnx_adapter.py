@@ -75,12 +75,22 @@ def test_detect_emits_xyxy_corners_like_ultralytics():
     det.session = FakeSession()
     det.input_name = "images"
 
-    frame = np.zeros((480, 640, 3), dtype=np.uint8)  # scale_x=1.0, scale_y=0.75
+    frame = np.zeros((480, 640, 3), dtype=np.uint8)  # letterbox: scale=1, pad_y=80
     (d,) = det.detect(frame).detections
-    assert d.bbox == (270, 202, 370, 277)
-    assert d.center == (320, 239)
+    assert d.bbox == (270, 190, 370, 290)
+    assert d.center == (320, 240)
     x1, y1, x2, y2 = d.bbox
     assert x2 > x1 and y2 > y1  # corners, not (x, y, w, h)
+
+
+def test_preprocess_letterboxes_instead_of_stretching():
+    det = _detector()
+    blob, scale, pad_x, pad_y = det._preprocess(np.zeros((480, 640, 3), dtype=np.uint8))
+    assert blob.shape == (1, 3, 640, 640)
+    assert scale == 1.0
+    assert (pad_x, pad_y) == (0, 80)
+    # Ultralytics pads with grey 114; a stretched frame would have no grey band.
+    assert blob[0, :, 0, 320].mean() == pytest.approx(114 / 255, abs=0.01)
 
 
 def test_registry_hash_pin_rejects_swapped_model(tmp_path):

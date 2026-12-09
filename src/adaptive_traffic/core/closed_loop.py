@@ -14,6 +14,7 @@ runner calls the same function per drained frame.
 
 import itertools
 import logging
+import time
 from typing import Any, Optional
 
 from adaptive_traffic.core.control.policies import (
@@ -268,7 +269,9 @@ def run_frame(
     raw = stages.detections
     dets = raw.detections if hasattr(raw, "detections") else raw
     injected = inject_estimate(sim, intersection_id, stages.estimate)
+    t_decide = time.perf_counter()
     plan = decide(sim, intersection_id, manual=manual, emergency=emergency)
+    decide_ms = (time.perf_counter() - t_decide) * 1000
     gate = getattr(sim, "actuation_gate", None)
     if gate is None:
         gate = ActuationGate(SafetyEnvelope.from_profile(getattr(sim, "city_profile", None)))
@@ -310,7 +313,7 @@ def run_frame(
         "sensing": sensing,
         "authority": authority_state,
         "roi_miss_ratio": roi_miss,
-        "stage_ms": dict(stages.stage_ms),
+        "stage_ms": {**stages.stage_ms, "decide": round(decide_ms, 3)},
     }
 
     if shadow:

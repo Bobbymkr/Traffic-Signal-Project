@@ -1,243 +1,106 @@
-# Easy Start Guide - Adaptive Traffic Signal Timer
+# Easy Start — test your own video
 
-**Made for everyone! No technical experience needed.**
+This page shows how to run the whole system on one video.
+You do not need to change any code.
 
----
+## What the system does
 
-## What This Project Does
+1. It reads your video, one picture at a time.
+2. It finds vehicles and says what each one is (car, bike, bus, truck, cycle, auto).
+3. It counts the vehicles waiting near the stop line.
+4. It uses those counts to choose green seconds for each group of roads.
+5. It tries to send that plan to a signal controller. In a test, the controller is a fake one, so nothing real changes.
+6. It saves a report you can show.
 
-This smart traffic system:
-- Counts cars, buses, trucks, bikes at traffic signals
-- Changes traffic light timing based on traffic
-- Shows a visual simulation of traffic flow
-- Displays real-time traffic statistics
+## Step 1 — Put your video in the project
 
----
+Make this folder if it is not there:
 
-## What You'll Need (Simple Checklist)
+`data/video_inputs/`
 
-PASS **Computer** (Windows, Mac, or Linux)
-PASS **Internet connection**
-PASS **Python** (we'll help you install this)
-PASS **15 minutes** of your time
+Copy your video there. `.mp4`, `.avi`, `.mkv` and `.mov` work.
+You can also type any path to a video that is inside the project.
 
----
+## Step 2 — Start the screen
 
-## Quick Setup (Choose Your System)
+From the project folder, run:
 
-### **For Windows Users**
+`.venv\Scripts\python.exe -m streamlit run src/adaptive_traffic/ui/app.py --server.port 8503`
 
-#### Step 1: Install Python
-1. Go to https://www.python.org/downloads/
-2. Click "Download Python 3.12" button
-3. Run the downloaded file
-4. **IMPORTANT:** Check the box that says "Add Python to PATH"
-5. Click "Install Now"
+Open the address shown in the terminal (usually `http://localhost:8503`).
 
-#### Step 2: Get the Project Files
-1. Open Command Prompt (press Windows key + R, type `cmd`, press Enter)
-2. Copy and paste these commands one by one:
+If `.venv` is missing, create it first:
 
-```bash
-cd Desktop
-git clone https://github.com/Bobbymkr/Traffic-Signal-Project.git
-cd Traffic-Signal-Project
-```
-
-#### Step 3: Install Required Programs
 ```bash
 python -m venv .venv
-.venv\Scripts\activate
-pip install -e ".[dev]"
-```
+.venv\Scripts\pip install -e ".[dev]"
 ```
 
-#### Step 4: Run the Demo!
+## Step 3 — Use the Video Test screen
+
+In the left menu, choose **Video Test**.
+
+1. Pick your video from the list.
+2. Pick the city. This sets the minimum and maximum green seconds.
+3. Choose how many frames to process. 50 is a good start.
+4. Press **Run video**.
+
+The screen refreshes every second. You will see three things at once:
+
+- **Camera view** — the latest picture with blue boxes around vehicles.
+- **Green plan** — a bar showing the real green, yellow and all-red seconds.
+- **See / Count / Signal** — three numbers at the top, with the time each step took.
+
+Two views are available:
+
+- **Present** — big picture and big numbers. Use this when showing someone.
+- **Operator** — adds a table of the last 10 frames, latencies, and download buttons.
+
+If the bar looks faded, the plan was **held**. The system did not write it.
+The line under the bar says why. This is on purpose: a blind camera or a changed plan does not get written.
+
+## Step 4 — Get the results
+
+All results are in `output/video_test/ui_run/`:
+
+| File | What it is |
+|---|---|
+| `latest.jpg` | last picture with detection boxes |
+| `frames.jsonl` | one line per frame: counts, green seconds, write result |
+| `summary.json` | totals and average step times |
+| `report.md` | one-page report you can show or print |
+
+In Operator view you can download these files with buttons.
+
+## Run without the screen
+
+You can do the same thing in a terminal:
+
 ```bash
-python run_project.py --demo
+.venv\Scripts\python.exe scripts/run_video_test.py --video data/video_inputs/clip.mp4 --city mumbai --max-frames 50
 ```
 
----
+Add `--out-dir path/to/folder` to choose where results go.
 
-### **For Mac Users**
+## Hand counts and camera calibration
 
-#### Step 1: Install Python
-1. Open Terminal (press Command + Space, type `Terminal`, press Enter)
-2. Copy and paste this command:
-```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
-3. Then install Python:
-```bash
-brew install python3
-```
+Two extra inputs can be added later:
 
-#### Step 2: Get the Project Files
-```bash
-cd Desktop
-git clone https://github.com/Bobbymkr/Updated-SGP.git
-cd Updated-SGP
-```
+- **Camera calibration JSON** — tells the system the real road geometry. Without it, direction comes from the picture position (top = north, bottom = south, left = west, right = east). This can give wrong counts for an unusual camera angle.
+- **Hand-count CSV** — a file with headers `frame,count`. It lets the system check the queue counts. Without it, the report says **not checked** and makes no accuracy claim.
 
-#### Step 3: Install Required Programs
-```bash
-cd Code/YOLO/darkflow
-pip3 install tensorflow opencv-python pygame matplotlib Pillow numpy
-```
+All four boxes are under **Detection settings, calibration and hand counts** in the screen.
 
-#### Step 4: Run the Demo!
-```bash
-python3 run_project.py --demo
-```
+The **Model** choice lets you try the TrafficCAM fine-tune on flyover footage. The device default stays the canonical model. **Box overlap limit** controls how many close vehicles survive; 0.6 finds more bikes in crowded frames than the old 0.45. The report records which model and limit were used, so you never have to guess what produced a number.
 
----
+**Why some vehicles are missed:** the model knows six classes, has no travel-direction output, and on the sample flyover clip finds about a quarter of the labelled vehicles. What was fixed, what was decided, the measured before/after numbers and what is still open are in `VIDEO_TEST_DECISION_RECORD.md`. A demo number is not proof of accuracy until the authority hand counts are supplied.
 
-### **For Linux Users**
+## Common problems
 
-#### Step 1: Install Python
-1. Open Terminal (press Ctrl + Alt + T)
-2. Copy and paste these commands:
-```bash
-sudo apt update
-sudo apt install python3 python3-pip git
-```
-
-#### Step 2: Get the Project Files
-```bash
-cd Desktop
-git clone https://github.com/Bobbymkr/Updated-SGP.git
-cd Updated-SGP
-```
-
-#### Step 3: Install Required Programs
-```bash
-cd Code/YOLO/darkflow
-pip3 install tensorflow opencv-python pygame matplotlib Pillow numpy
-```
-
-#### Step 4: Run the Demo!
-```bash
-python3 run_project.py --demo
-```
-
----
-
-## What You'll See
-
-### **Part 1: Vehicle Detection**
-- The system will process 3 traffic images
-- You'll see boxes drawn around detected vehicles
-- Counts will show: cars, bikes, buses, trucks, rickshaws
-- Output images saved in `output_images/` folder
-
-### **Part 2: Traffic Simulation**
-- A colorful traffic intersection will appear
-- Vehicles will move through the intersection
-- Traffic lights will change colors automatically
-- You'll see real-time statistics on screen
-- The simulation runs for about 2 minutes
-
----
-
-## Other Things You Can Try
-
-### **Run Just Vehicle Detection**
-```bash
-# Windows
-python run_project.py --detection
-
-# Mac/Linux
-python3 run_project.py --detection
-```
-
-### **Run Just Traffic Simulation**
-```bash
-# Windows
-python run_project.py --simulation
-
-# Mac/Linux
-python3 run_project.py --simulation
-```
-
-### **See Project Information**
-```bash
-# Windows
-python run_project.py --info
-
-# Mac/Linux
-python3 run_project.py --info
-```
-
----
-
-## Troubleshooting (Common Problems)
-
-### **Problem: "python is not recognized"**
-**Solution:** Make sure you checked "Add Python to PATH" during installation. Then restart Command Prompt/Terminal.
-
-### **Problem: "pip is not recognized"**
-**Solution:** Try using `python -m pip` instead of `pip` (Windows) or `python3 -m pip` instead of `pip3` (Mac/Linux).
-
-### **Problem: "git is not recognized"**
-**Solution:** Install Git from https://git-scm.com/downloads and restart your terminal.
-
-### **Problem: "Permission denied"**
-**Solution:** Try adding `sudo` before the command (Mac/Linux only).
-
-### **Problem: "ModuleNotFoundError"**
-**Solution:** Make sure you're in the correct folder. Type `cd Code/YOLO/darkflow` before running the install command.
-
-### **Problem: Simulation window closes immediately**
-**Solution:** This is normal! The simulation runs automatically and closes when finished. Watch it while it's running.
-
----
-
-## Where to Find Your Results
-
-After running the demo:
-
-- **Vehicle Detection Results:** `Code/YOLO/darkflow/output_images/`
-- **Test Images:** `Code/YOLO/darkflow/test_images/`
-- **Main Program:** `Code/YOLO/darkflow/run_project.py`
-
----
-
-## Success!
-
-**Congratulations!** You've successfully run the Adaptive Traffic Signal Timer.
-
-You've seen:
-- PASS Smart vehicle detection
-- PASS Adaptive traffic signal timing
-- PASS Real-time traffic simulation
-- PASS Traffic statistics and analytics
-
----
-
-## Need More Help?
-
-If you run into any issues:
-1. Check the troubleshooting section above
-2. Make sure you copied commands exactly as shown
-3. Ensure you're in the correct folder (`Code/YOLO/darkflow`)
-4. Try restarting your terminal/command prompt
-
-**Remember:** This project is designed to be user-friendly. Don't worry about making mistakes - you can always start over!
-
----
-
-## What's Next?
-
-Now that you've got it running, you can:
-- Read the full documentation in `readme.md`
-- Run the comprehensive tests with `python run_tests.py`
-- Explore advanced features in the `Code/YOLO/darkflow/` folder
-- Try the Docker version for easy deployment
-
-**Happy Traffic Management!**
-
----
-
-*Last Updated: November 2025*
-*Made for Non-Technical Users*
-*Questions? Check the main project repository!*
+| Problem | What to do |
+|---|---|
+| "No video found" | Put the file in `data/video_inputs/` or type a path inside the project. |
+| "detector unavailable" | The model files are missing. Check `models/registry/india-yolov8n-final/`. |
+| "0 vehicles seen" | The model may be blind on that footage. Try real traffic video, not a rendered film. The system holds the plan instead of guessing. |
+| Screen shows old numbers | Stop the run and press Run video again. Files are cleared at the start of each run. |
+| Screen does not update | Restart the Streamlit server. The file watcher misses edits to UI files. |

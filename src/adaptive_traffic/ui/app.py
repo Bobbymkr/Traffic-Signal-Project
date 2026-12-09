@@ -19,6 +19,7 @@ from adaptive_traffic.ui.views.comparison import show_comparison
 from adaptive_traffic.ui.views.dashboard import show_dashboard
 from adaptive_traffic.ui.views.live_demo import get_run_history, show_live_demo
 from adaptive_traffic.ui.views.metrics import show_metrics
+from adaptive_traffic.ui.views.video_test import show_video_test
 
 # Import page modules
 from adaptive_traffic.ui.views.overview import show_overview
@@ -72,6 +73,7 @@ page = st.sidebar.radio(
         "System Overview",
         "Dashboard",
         "Live Demo",
+        "Video Test",
         "Algorithm Comparison",
         "Impact Metrics",
         "Settings",
@@ -85,6 +87,8 @@ elif page == "Dashboard":
     show_dashboard()
 elif page == "Live Demo":
     show_live_demo()
+elif page == "Video Test":
+    show_video_test()
 elif page == "Algorithm Comparison":
     show_comparison()
 elif page == "Impact Metrics":

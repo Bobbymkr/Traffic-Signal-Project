@@ -1,0 +1,139 @@
+# Video Test and Detection — decision record
+
+*Last updated 2026-12-09. This is the one place to answer: what was wrong,
+what we decided, what we proved, what improved, and what is still open.*
+
+## 1. Who this is for
+
+An operator running a clip, a presenter showing results, or a reviewer asking
+whether the claims are honest. Read this before quoting a number from a demo.
+
+## 2. Claim limits — read first
+
+- The system counts vehicles by **type** and by **picture position**. It does
+  not know which way a vehicle is travelling.
+- Green time is computed for the vehicles the model **found**, not for every
+  vehicle in the frame. A missed vehicle never reaches the timing maths.
+- Controller writes go to a **mock** by default. A real write needs an operator
+  lease, camera calibration, and a real controller IP.
+- The verdict is **not checked** without hand counts. Never say "validated",
+  "accurate", or "optimal" on a run that has no ground truth.
+- Every number in the UI and in reports is tagged MEASURED (read from a run),
+  ILLUSTRATION (a model), or SPEC (not built). No dollars, no gallons.
+
+## 3. What needed fixing
+
+| # | Finding | Evidence |
+|---|---|---|
+| 1 | The model knows only six classes | `models/registry/india-yolov8n-final/metadata.json`. BMD-45's 13 finer classes were merged by `MERGE_B` in `scripts/prepare_dataset.py:36`; "Other" and pedestrian were dropped. The model cannot output a name it was never taught. |
+| 2 | No travel direction | The detector runs one frame at a time and returns box + class + confidence. No tracking exists in `src/`. Direction is guessed from picture position in `core/analytics/queue_estimator.py:208-223`. Opposite approaches share one green at `core/simulation/engine.py:88`. |
+| 3 | Most vehicles were missed on flyover footage | 47 labelled vehicles in `frame0.jpg`; 10 found before the fixes. |
+| 4 | Domain mismatch | Recorded mAP50 is 0.8477 on BMD-45 validation but 0.488 on TrafficCAM (`BENCHMARKS.md`, Head-to-Head section). Same code, different weights and footage. |
+| 5 | The image was stretched, not letterboxed | `adapters_onnx.py` used `cv2.resize(frame, (640,640))`, squashing 1920x1080 into a square the model was not trained on. |
+| 6 | Overlapping boxes were deleted | 98 candidate boxes above confidence 0.45 collapsed to 10 boxes at NMS IoU 0.45. Bunched two-wheelers were treated as duplicates. |
+| 7 | Per-class thresholds could not take effect | `_decode` filtered at the global 0.45 before applying class thresholds, so bicycle 0.35 and auto 0.4 were unreachable. Known, **not fixed**. |
+| 8 | No single screen for the chain | Results lived in the `run_frame` dict, CLI text, and shadow JSONL only. |
+| 9 | `decide` time was missing | `stage_ms` carried detect and estimate but no decide timing. |
+
+## 4. Decisions taken
+
+| Decision | Why | What was rejected |
+|---|---|---|
+| Keep the timing algorithm unchanged | Evidence pointed upstream, at detection. Timing maths was not the cause. | A new algorithm; DQN / MARL / forecaster wiring |
+| CLI writes artifacts, the UI polls them | Repo dependency rule: UI must not import engine internals. Same subprocess seam as the Live Demo page. | Importing `run_frame` into Streamlit |
+| Record `decide` ms in `run_frame` | The screen claims to monitor every step; one step was invisible. | Leave the rail showing a blank number |
+| Letterbox fix in the shared ONNX adapter | Wrong geometry affects every caller; correctness comes before tuning. | Leave the stretch and only move knobs |
+| IoU default 0.6 in the video test only | Measured recall gain without changing canonical registries or `device.yaml`. | Change the global detector default |
+| TrafficCAM weights opt-in via `--registry` | Slight measured gain on flyover footage; the weights are marked candidate, not canonical. | Promote them as the default |
+| Mock STMP by default | Lab safety: no demo should write a real signal. | Real controller write in a presentation |
+| Verdict only with hand counts | Authority counts have not arrived; no fabricated accuracy. | Claim "validated" |
+| Present / Operator switch, one run | Two audiences, one truth; density changes, data does not. | Two separate dashboards |
+| Direction left unsolved in v1 | It needs tracking across frames or calibrated lane geometry, not a model tweak. | Invent direction from picture position |
+
+## 5. Steps that proved the work
+
+| Step | Command or action | Result |
+|---|---|---|
+| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 185 passed |
+| Full gate | `pytest -q` | 192 passed, 1 unrelated deprecation warning |
+| Lint on touched files | `flake8 --max-line-length=100 --extend-ignore=E203,W503` | 0 findings |
+| Page load | headless `AppTest`, switch to Video Test | no exceptions; Model and Box overlap controls present |
+| CLI smoke, before fixes | `run_video_test.py --video data/video_inputs/sample_trafficcam.mp4 --max-frames 6` | 51 detections; all four artifacts produced |
+| CLI smoke, canonical weights, IoU 0.6 | same command, new default | 67 detections |
+| CLI smoke, TrafficCAM weights, IoU 0.6 | add `--registry models/registry/india-yolov8n-trafficcam` | 70 detections; report records model and IoU |
+| Recall check | 6 BLR frames, 281 labelled vehicles, greedy one-to-one match at box IoU 0.5 | table below |
+| Graph | `graphify update .` | rebuilt, 2317 nodes |
+
+The sample clip is a six-frame repeat built from existing BLR trafficcam frames.
+It proves the pipeline runs end to end; it does not prove timing is correct.
+
+## 6. Final measured improvement
+
+| Config | Predicted boxes | Correctly matched | Recall | Precision |
+|---|---:|---:|---:|---:|
+| Old: stretch resize, IoU 0.45 | 51 | 50 | 0.178 | 0.980 |
+| Letterbox alone, IoU 0.45 | 48 | 46 | 0.164 | 0.958 |
+| Letterbox + IoU 0.6 | 69 | 67 | 0.238 | 0.971 |
+| TrafficCAM candidate + IoU 0.6 | 71 | 70 | 0.249 | 0.986 |
+
+In plain words: correctly matched vehicles went **50 → 67 → 70**. Recall went
+**17.8% → 23.8% → 24.9%**. The gain comes from NMS IoU 0.6, which stops
+deleting overlapping bikes. Letterbox alone did **not** improve recall on these
+frames; it is kept because stretching a wide road into a square was wrong.
+
+Even the best setting finds only a quarter of labelled vehicles. That is a
+measurement of one flyover clip, not a promise about your camera.
+
+## 7. Still open — do not hide these
+
+1. Recall is 25% on the flyover sample. The real authority feed has not been tested.
+2. No direction-of-travel classification. It needs tracking across frames or calibrated geometry.
+3. Calibration JSON and hand-count CSV have not arrived. Until then, direction comes from picture position and the verdict stays "not checked".
+4. No real NTCIP controller write has been tested; all demo writes are mock.
+5. No browser screenshot of the new page has been reviewed; only headless rendering was checked.
+6. Per-class confidence thresholds remain unreachable because of the global decode filter.
+7. `docs/CLAUDE.md` previously described an unrelated Jetro platform; it was replaced with project truth on 2026-12-09.
+
+## 8. How to reproduce
+
+```bash
+# Start the screen
+.venv\Scripts\python.exe -m streamlit run src/adaptive_traffic/ui/app.py --server.port 8503
+
+# Or run the command directly
+.venv\Scripts\python.exe scripts/run_video_test.py \
+  --video data/video_inputs/clip.mp4 --city mumbai --max-frames 50
+
+# Try the local TrafficCAM candidate on flyover footage
+.venv\Scripts\python.exe scripts/run_video_test.py \
+  --video data/video_inputs/clip.mp4 --city mumbai --max-frames 50 \
+  --registry models/registry/india-yolov8n-trafficcam
+
+# Add the authority hand counts when they arrive
+.venv\Scripts\python.exe scripts/run_video_test.py \
+  --video data/video_inputs/clip.mp4 --city mumbai \
+  --gt-csv data/video_inputs/hand_counts.csv \
+  --calibration configs/calibration_example.json
+```
+
+Results land in `output/video_test/ui_run/` when run from the screen, or in the
+`--out-dir` you pass to the command. `report.md` records the model and IoU used.
+
+## 9. Where the facts live
+
+| Fact | File |
+|---|---|
+| Class list, mAP, provenance | `models/registry/india-yolov8n-final/metadata.json` |
+| Class merge and dataset contract | `docs/DATASET_SPEC.md` |
+| Measured numbers and head-to-head | `docs/BENCHMARKS.md` |
+| Phase status | `docs/MASTER_PLAN.md` section 7 |
+| Day-to-day operation | `docs/EASY_START_GUIDE.md` |
+| Agent instructions and gates | `AGENTS.md`, `MEMORY.md` |
+| This decision record | `docs/VIDEO_TEST_DECISION_RECORD.md` |
+
+## 10. Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-09 | Video Test screen, streamed artifacts, Present/Operator views, shadow verdict only with hand counts. |
+| 2026-12-09 | Letterbox preprocessing, IoU 0.6 in the video test, opt-in TrafficCAM registry, `decide` timing; recall measured and recorded here. |

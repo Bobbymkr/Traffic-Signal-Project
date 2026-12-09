@@ -59,6 +59,14 @@ names:
 > Mini-bus, Van, Tempo-traveller, Other. See `scripts/prepare_dataset.py`
 > `MERGE_B` mapping. Original 13-class schema preserved in source annotations
 > for future expansion.
+>
+> **WHY OTHER VEHICLES ARE NOT RECOGNISED**: the shipped model can only output
+> these six names. A tempo or e-rickshaw has no output class, so it is forced
+> into the closest merged class or dropped. A seventh name requires appending
+> an id at the end, updating this file and `core/domain.py`, then retraining.
+> Pedestrian is deliberately absent. The detector also cannot say which way a
+> vehicle is travelling — it sees one frame at a time. Full evidence and the
+> decisions taken: `VIDEO_TEST_DECISION_RECORD.md`.
 
 ## 3. Label format
 
