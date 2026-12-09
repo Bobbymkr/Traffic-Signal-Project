@@ -290,6 +290,9 @@ python scripts/run_video_loop.py --video path/to/clip.mp4 --city mumbai --detect
 python scripts/run_video_test.py --video data/video_inputs/clip.mp4 --city mumbai --max-frames 50
 # the same run through the UI: pick "Video Test" in the Streamlit sidebar
 
+# score model registries against the 180 labelled TrafficCAM val frames
+python scripts/score_registries.py --max-frames 180 --out-json output/video_test/score_full.json
+
 # generate 4-point pixel-to-meter homography + ROI JSON for a junction camera
 python scripts/calibrate_junction.py --camera-id cam_1 --direction north --points 420,680 860,680 740,260 540,260 --out configs/calibration_example.json
 ```

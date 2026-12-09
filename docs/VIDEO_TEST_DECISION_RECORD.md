@@ -31,7 +31,7 @@ whether the claims are honest. Read this before quoting a number from a demo.
 | 4 | Domain mismatch | Recorded mAP50 is 0.8477 on BMD-45 validation but 0.488 on TrafficCAM (`BENCHMARKS.md`, Head-to-Head section). Same code, different weights and footage. |
 | 5 | The image was stretched, not letterboxed | `adapters_onnx.py` used `cv2.resize(frame, (640,640))`, squashing 1920x1080 into a square the model was not trained on. |
 | 6 | Overlapping boxes were deleted | 98 candidate boxes above confidence 0.45 collapsed to 10 boxes at NMS IoU 0.45. Bunched two-wheelers were treated as duplicates. |
-| 7 | Per-class thresholds could not take effect | `_decode` filtered at the global 0.45 before applying class thresholds, so bicycle 0.35 and auto 0.4 were unreachable. Known, **not fixed**. |
+| 7 | Per-class thresholds could not take effect | `_decode` filtered at the global 0.45 before applying class thresholds, so bicycle 0.35 and auto 0.4 were unreachable. Fixed; no measurable change on these frames. |
 | 8 | No single screen for the chain | Results lived in the `run_frame` dict, CLI text, and shadow JSONL only. |
 | 9 | `decide` time was missing | `stage_ms` carried detect and estimate but no decide timing. |
 
@@ -49,15 +49,21 @@ whether the claims are honest. Read this before quoting a number from a demo.
 | Verdict only with hand counts | Authority counts have not arrived; no fabricated accuracy. | Claim "validated" |
 | Present / Operator switch, one run | Two audiences, one truth; density changes, data does not. | Two separate dashboards |
 | Direction left unsolved in v1 | It needs tracking across frames or calibrated lane geometry, not a model tweak. | Invent direction from picture position |
+| Build a repeatable 180-frame score before tuning further | Six frames were not enough to choose weights or knobs. | Pick settings from one clip |
+| Keep tiling opt-in | It adds recall but costs precision and about 5x inference time. | Make 2x2 tiles the default |
+| Reject two-model merge | On 30 frames it gave 0.211 recall / 0.932 precision vs 0.207 / 0.974 for TrafficCAM alone. | Keep an ensemble that buys nothing |
 
 ## 5. Steps that proved the work
 
 | Step | Command or action | Result |
 |---|---|---|
-| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 185 passed |
-| Full gate | `pytest -q` | 192 passed, 1 unrelated deprecation warning |
+| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 194 passed |
+| Full gate | `pytest -q` | 201 passed, 1 unrelated deprecation warning |
 | Lint on touched files | `flake8 --max-line-length=100 --extend-ignore=E203,W503` | 0 findings |
-| Page load | headless `AppTest`, switch to Video Test | no exceptions; Model and Box overlap controls present |
+| Page load | headless `AppTest`, switch to Video Test | no exceptions; Model, Box overlap, Tile grid and second-model controls present |
+| Repeatable score | `score_registries.py` on 180 labelled frames, four configs | recall 0.174–0.267, table in `BENCHMARKS.md` |
+| Tiling score | same, 2x2 tiles, two registries | recall up to 0.320, precision down to 0.874; kept opt-in |
+| Label check in report | six-frame clip built from val frames, `--gt-labels-dir` | report shows recall 0.202 with 57 of 282 matched |
 | CLI smoke, before fixes | `run_video_test.py --video data/video_inputs/sample_trafficcam.mp4 --max-frames 6` | 51 detections; all four artifacts produced |
 | CLI smoke, canonical weights, IoU 0.6 | same command, new default | 67 detections |
 | CLI smoke, TrafficCAM weights, IoU 0.6 | add `--registry models/registry/india-yolov8n-trafficcam` | 70 detections; report records model and IoU |
@@ -84,15 +90,34 @@ frames; it is kept because stretching a wide road into a square was wrong.
 Even the best setting finds only a quarter of labelled vehicles. That is a
 measurement of one flyover clip, not a promise about your camera.
 
+The same comparison was then repeated on all 180 labelled validation frames.
+That is the authoritative table now; the six-frame numbers above remain as the
+history of the first probe.
+
+| Config | Matched | Recall | Precision |
+|---|---:|---:|---:|
+| finale, IoU 0.45 | 952 | 0.174 | 0.873 |
+| finale, IoU 0.6 | 1283 | 0.234 | 0.834 |
+| TrafficCAM, IoU 0.45 | 1123 | 0.205 | 0.969 |
+| TrafficCAM, IoU 0.6 | 1463 | 0.267 | 0.954 |
+| finale, IoU 0.6, 2x2 tiles | 1576 | 0.288 | 0.777 |
+| TrafficCAM, IoU 0.6, 2x2 tiles | 1753 | 0.320 | 0.874 |
+
+Best balanced setting: TrafficCAM weights at IoU 0.6 — 0.267 recall at 0.954
+precision. Tiles reach 0.320 recall but lose precision and take about five
+times longer, so they stay opt-in. Two-model merge gave no gain and was
+removed from the recommended path.
+
 ## 7. Still open — do not hide these
 
-1. Recall is 25% on the flyover sample. The real authority feed has not been tested.
+1. Recall is 27% on 180 labelled frames (32% with tiles). The real authority feed has not been tested.
 2. No direction-of-travel classification. It needs tracking across frames or calibrated geometry.
 3. Calibration JSON and hand-count CSV have not arrived. Until then, direction comes from picture position and the verdict stays "not checked".
 4. No real NTCIP controller write has been tested; all demo writes are mock.
 5. No browser screenshot of the new page has been reviewed; only headless rendering was checked.
-6. Per-class confidence thresholds remain unreachable because of the global decode filter.
+6. Per-class confidence thresholds are fixed but produced no measurable gain on these frames.
 7. `docs/CLAUDE.md` previously described an unrelated Jetro platform; it was replaced with project truth on 2026-12-09.
+8. The recall check is class-agnostic: a correct box of the wrong class still counts as a hit.
 
 ## 8. How to reproduce
 
@@ -109,11 +134,24 @@ measurement of one flyover clip, not a promise about your camera.
   --video data/video_inputs/clip.mp4 --city mumbai --max-frames 50 \
   --registry models/registry/india-yolov8n-trafficcam
 
+# Look at the road in 2x2 zoomed tiles (more recall, less precision, slower)
+.venv\Scripts\python.exe scripts/run_video_test.py \
+  --video data/video_inputs/clip.mp4 --city mumbai --tiles 2
+
+# Compare registries, IoU values and tiling on all 180 labelled frames
+.venv\Scripts\python.exe scripts/score_registries.py --max-frames 180 \
+  --out-json output/video_test/score_full.json
+
 # Add the authority hand counts when they arrive
 .venv\Scripts\python.exe scripts/run_video_test.py \
   --video data/video_inputs/clip.mp4 --city mumbai \
   --gt-csv data/video_inputs/hand_counts.csv \
   --calibration configs/calibration_example.json
+
+# Check detection recall against YOLO boxes (Nth label = Nth frame)
+.venv\Scripts\python.exe scripts/run_video_test.py \
+  --video data/video_inputs/clip.mp4 --city mumbai \
+  --gt-labels-dir data/trafficcam/labels/val
 ```
 
 Results land in `output/video_test/ui_run/` when run from the screen, or in the
@@ -137,3 +175,4 @@ Results land in `output/video_test/ui_run/` when run from the screen, or in the
 |---|---|
 | 2026-12-09 | Video Test screen, streamed artifacts, Present/Operator views, shadow verdict only with hand counts. |
 | 2026-12-09 | Letterbox preprocessing, IoU 0.6 in the video test, opt-in TrafficCAM registry, `decide` timing; recall measured and recorded here. |
+| 2026-12-09 | 180-frame scoring harness, per-class threshold fix, opt-in 2x2 tiling, rejected two-model merge, and detection recall in the report/UI. |

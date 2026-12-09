@@ -237,6 +237,31 @@ verification ladder: `VIDEO_TEST_DECISION_RECORD.md`.
 `scripts/run_video_test.py` defaults to IoU 0.6 and exposes `--registry` for
 the candidate; `configs/device.yaml` and the canonical registry are unchanged.
 
+## Full TrafficCAM Val Score (2026-12-09, 180 labelled frames)
+
+`scripts/score_registries.py` against `data/trafficcam/images/val` and its YOLO
+labels. One-to-one greedy matching at box IoU 0.5, class-agnostic. Queue RMSE
+is a proxy only: labels count every visible vehicle, the estimator counts the
+queue zone.
+
+| Config | Matched | Recall | Precision | Queue RMSE |
+|--------|--------:|-------:|----------:|-----------:|
+| finale, IoU 0.45 | 952 | 0.174 | 0.873 | 29.52 |
+| finale, IoU 0.6 | 1283 | 0.234 | 0.834 | 27.04 |
+| TrafficCAM, IoU 0.45 | 1123 | 0.205 | 0.969 | 29.38 |
+| TrafficCAM, IoU 0.6 | 1463 | 0.267 | 0.954 | 27.09 |
+| finale, IoU 0.6, 2x2 tiles | 1576 | 0.288 | 0.777 | 24.68 |
+| TrafficCAM, IoU 0.6, 2x2 tiles | 1753 | 0.320 | 0.874 | 24.66 |
+
+Tiling adds 5–6 recall points but costs 8–18 precision points and roughly 5x
+inference time, so it stays opt-in (`--tiles`). Two-model merge was measured
+on 30 frames (0.211 recall / 0.932 precision) — no gain over TrafficCAM alone
+at 0.207 / 0.974 — and was **rejected** rather than kept as dead code. The
+per-class confidence fix is in but made no measurable difference here.
+
+Recommended default for this footage: TrafficCAM weights at IoU 0.6;
+use tiles only when missing vehicles matters more than false ones.
+
 ## Static-int8 Anchor (2026-10-11, Colab full BMD-45 val — KEEP fp32)
 
 `evals/results/anchor_bmdval_2026-10-11.txt`: v6b recipe (static MinMax-QDQ, backbone

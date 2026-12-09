@@ -150,13 +150,20 @@ def _controls() -> None:
             key="vt_model",
         )
         iou = st.slider("Box overlap limit", 0.3, 0.8, 0.6, 0.05, key="vt_iou")
+        tiles = st.slider("Tile grid (1 = whole frame)", 1, 3, 1, 1, key="vt_tiles")
+        ensemble = st.checkbox("Merge a second model", key="vt_ensemble")
         st.caption(
             "TrafficCAM fine-tune finds more vehicles on flyover footage. "
-            "The device default stays canonical for a stop-line camera."
+            "The device default stays canonical for a stop-line camera. "
+            "Tiles give distant vehicles more pixels but take longer."
         )
         cal_raw = st.text_input("Calibration JSON path (arrives with the video)", key="vt_cal")
         gt_raw = st.text_input("Hand-count CSV path (frame,count)", key="vt_gt")
-        st.caption("Both are optional. Without hand counts the verdict stays 'not checked'.")
+        labels_raw = st.text_input("YOLO label folder for recall check", key="vt_labels")
+        st.caption(
+            "Calibration, hand counts and label boxes are optional. "
+            "Without them the verdict and detection check stay 'not checked'."
+        )
 
     state = st.session_state.get(RUN_KEY)
     if state is None or state.get("done"):
@@ -177,15 +184,22 @@ def _controls() -> None:
                     str(stride),
                     "--iou",
                     str(iou),
+                    "--tiles",
+                    str(tiles),
                     "--out-dir",
                     str(OUT_DIR),
                 ]
                 if model_choice == "TrafficCAM fine-tune":
-                    cmd += [
-                        "--registry",
-                        "models/registry/india-yolov8n-trafficcam",
-                    ]
-                for flag, raw in (("--calibration", cal_raw), ("--gt-csv", gt_raw)):
+                    cmd += ["--registry", "models/registry/india-yolov8n-trafficcam"]
+                    if ensemble:
+                        cmd += ["--ensemble", "models/registry/india-yolov8n-final"]
+                if ensemble and model_choice != "TrafficCAM fine-tune":
+                    cmd += ["--ensemble", "models/registry/india-yolov8n-trafficcam"]
+                for flag, raw in (
+                    ("--calibration", cal_raw),
+                    ("--gt-csv", gt_raw),
+                    ("--gt-labels-dir", labels_raw),
+                ):
                     resolved = _resolve_input(raw)
                     if resolved is not None:
                         cmd += [flag, str(resolved)]
@@ -205,6 +219,18 @@ def _live_panel() -> None:
     rows = _read_rows()
     last = rows[-1] if rows else None
     summary = _read_json("summary.json")
+
+    if summary and summary.get("detection_check"):
+        check = summary["detection_check"]
+        st.markdown(
+            tagline(
+                "MEASURED",
+                f"Labelled boxes: recall {check['recall']:.3f}, "
+                f"precision {check['precision']:.3f}, "
+                f"{check['tp']}/{check['gt']} vehicles matched.",
+            ),
+            unsafe_allow_html=True,
+        )
 
     stage = last.get("stage_ms", {}) if last else {}
     st.markdown(
