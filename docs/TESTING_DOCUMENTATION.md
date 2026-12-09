@@ -29,7 +29,10 @@
 - An operator lease must now reference an existing shadow report JSON (`DEPLOY_CANDIDATE`) and may pin it with `shadow_sha256`.
 - Registry metadata pins `model.onnx` by SHA-256; the ONNX adapter refuses to load a swapped model.
 - Queue estimates carry `detections_total` / `detections_matched`; per-frame `roi_miss_ratio` exposes silent ROI drops.
-- Body-size containment currently comes from nginx `client_max_body_size 10M`. Native FastAPI `max_body_size` / `form_limits` exist only in FastAPI >= 0.165 (local venv is 0.141.1) and are a deliberate follow-up upgrade.
+- Body-size containment now uses FastAPI >= 0.165 native limits (app 1 MiB, detection router 8 MiB, 8 files, 4 MiB/part); nginx `10M` remains outer defense.
+- SNMP uses pysnmp 7 async SNMPv3 USM; missing credentials mean no detector data and no writes. NTCIP adapters are per-request FastAPI yield dependencies.
+- Actuation outcomes are exported as `traffic_actuation_outcomes_total{result,reason}`; dashboard `held_ratio = held / total` is the readiness SLO signal.
+- Cosign bundle verification is wired for leases and model blobs; real keyless signing requires `cosign` + CI OIDC and is not active in this repo yet.
 | `python scripts/profile_device.py --write` | Tier probe → writes `active_tier` in `configs/device.yaml` |
 
 ## Live test inventory
