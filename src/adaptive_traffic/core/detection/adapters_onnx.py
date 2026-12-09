@@ -12,6 +12,7 @@ from typing import Optional
 import numpy as np
 
 from adaptive_traffic.config.city_profile import CityProfile
+from adaptive_traffic.core.authority import verify_cosign_bundle
 from adaptive_traffic.core.detection.base import DetectorPort
 from adaptive_traffic.core.domain import DetectionResult, VehicleDetection
 from adaptive_traffic.core.monitoring import observe
@@ -29,6 +30,19 @@ def _verify_model_hash(model_path: Path, metadata: dict) -> None:
         raise ValueError(
             f"model hash mismatch for {model_path.name}: expected {expected}, got {actual}"
         )
+    identity = metadata.get("cosign_identity")
+    if identity:
+        bundle = model_path.parent / (model_path.name + ".bundle")
+        if not bundle.is_file():
+            raise ValueError(f"cosign bundle missing for {model_path.name}")
+        ok, detail = verify_cosign_bundle(
+            model_path,
+            bundle,
+            str(identity),
+            str(metadata.get("cosign_oidc_issuer", "https://token.actions.githubusercontent.com")),
+        )
+        if not ok:
+            raise ValueError(f"model signature refused for {model_path.name}: {detail}")
 
 
 class OnnxDetector(DetectorPort):

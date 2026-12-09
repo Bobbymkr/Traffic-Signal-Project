@@ -22,7 +22,11 @@ if str(SRC) not in sys.path:
 from adaptive_traffic.adapters import create_ntcip_adapter  # noqa: E402
 from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
 from adaptive_traffic.config.settings import get_settings  # noqa: E402
-from adaptive_traffic.core.authority import AuthorityRegistry, load_lease  # noqa: E402
+from adaptive_traffic.core.authority import (  # noqa: E402
+    AuthorityRegistry,
+    load_lease,
+    verify_cosign_bundle,
+)
 from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
 from adaptive_traffic.core.analytics.calibration import JunctionCalibration  # noqa: E402
 from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
@@ -92,6 +96,23 @@ def main() -> int:
         report_bytes = report_path.read_bytes()
         if lease.shadow_sha256 and hashlib.sha256(report_bytes).hexdigest() != lease.shadow_sha256:
             print("ERROR: shadow report hash does not match the lease; lease refused.")
+            return 1
+        if lease.shadow_bundle:
+            bundle = Path(lease.shadow_bundle)
+            if not bundle.is_file():
+                print("ERROR: lease shadow_bundle file is missing.")
+                return 1
+            ok, detail = verify_cosign_bundle(
+                report_path,
+                bundle,
+                lease.expected_identity,
+                lease.expected_oidc_issuer,
+            )
+            if not ok:
+                print(f"ERROR: shadow report signature refused: {detail}")
+                return 1
+        elif get_settings().environment == "production":
+            print("ERROR: production leases require a cosign shadow_bundle.")
             return 1
         report = json.loads(report_bytes)
         if report.get("verdict") != "DEPLOY_CANDIDATE":
