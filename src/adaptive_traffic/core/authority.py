@@ -9,6 +9,8 @@ Stdlib only; no adapter imports.
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -22,6 +24,9 @@ class AuthorityLease:
     shadow_verdict: str
     shadow_report: str = ""
     shadow_sha256: str = ""  # optional integrity pin for the shadow report
+    shadow_bundle: str = ""  # optional cosign signature bundle for the report
+    expected_identity: str = ""
+    expected_oidc_issuer: str = "https://token.actions.githubusercontent.com"
     valid_hours: tuple[int, int] = (0, 24)  # [start, end), local clock
     max_writes: int = 0  # 0 = no writes until explicitly budgeted
     expires_at: Optional[str] = None  # ISO datetime, optional hard stop
@@ -62,9 +67,7 @@ class AuthorityRegistry:
         )
         return "ok"
 
-    def authorize(
-        self, intersection_id: str, now: Optional[datetime] = None
-    ) -> tuple[bool, str]:
+    def authorize(self, intersection_id: str, now: Optional[datetime] = None) -> tuple[bool, str]:
         lease = self.leases.get(intersection_id)
         if lease is None:
             return False, "no_lease"
@@ -88,20 +91,25 @@ class AuthorityRegistry:
         if lease is not None:
             lease.writes_used += 1
             self.audit.append(
-                {"event": "write", "intersection_id": intersection_id,
-                 "at": (now or datetime.now()).isoformat()}
+                {
+                    "event": "write",
+                    "intersection_id": intersection_id,
+                    "at": (now or datetime.now()).isoformat(),
+                }
             )
 
-    def revoke(
-        self, intersection_id: str, reason: str, now: Optional[datetime] = None
-    ) -> bool:
+    def revoke(self, intersection_id: str, reason: str, now: Optional[datetime] = None) -> bool:
         lease = self.leases.get(intersection_id)
         if lease is None or not lease.active:
             return False
         lease.active = False
         self.audit.append(
-            {"event": "revoke", "intersection_id": intersection_id,
-             "reason": reason, "at": (now or datetime.now()).isoformat()}
+            {
+                "event": "revoke",
+                "intersection_id": intersection_id,
+                "reason": reason,
+                "at": (now or datetime.now()).isoformat(),
+            }
         )
         return True
 
@@ -115,6 +123,35 @@ class AuthorityRegistry:
             return (now or datetime.now()).replace(microsecond=0)  # malformed => expired
 
 
+def verify_cosign_bundle(
+    artifact: Path, bundle: Path, identity: str, issuer: str
+) -> tuple[bool, str]:
+    """Verify a keyless cosign signature; fail closed if cosign is absent."""
+    if not identity:
+        return False, "missing_expected_identity"
+    exe = shutil.which("cosign")
+    if exe is None:
+        return False, "cosign_unavailable"
+    cmd = [
+        exe,
+        "verify-blob",
+        "--bundle",
+        str(bundle),
+        "--certificate-identity",
+        identity,
+        "--certificate-oidc-issuer",
+        issuer,
+        str(artifact),
+    ]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, f"cosign_error:{exc}"
+    if result.returncode != 0:
+        return False, "signature_invalid"
+    return True, ""
+
+
 def load_lease(path: str | Path) -> tuple[Optional[AuthorityLease], str]:
     """Read one lease JSON and return (lease, error). Does not activate it."""
     try:
@@ -125,6 +162,11 @@ def load_lease(path: str | Path) -> tuple[Optional[AuthorityLease], str]:
             shadow_verdict=str(raw.get("shadow_verdict", "")),
             shadow_report=str(raw.get("shadow_report", "")),
             shadow_sha256=str(raw.get("shadow_sha256", "")),
+            shadow_bundle=str(raw.get("shadow_bundle", "")),
+            expected_identity=str(raw.get("expected_identity", "")),
+            expected_oidc_issuer=str(
+                raw.get("expected_oidc_issuer", "https://token.actions.githubusercontent.com")
+            ),
             valid_hours=tuple(raw.get("valid_hours", [0, 24])),
             max_writes=int(raw.get("max_writes", 0)),
             expires_at=raw.get("expires_at"),

@@ -2,10 +2,12 @@
 
 from datetime import datetime
 
+from adaptive_traffic.core import authority as authority_module
 from adaptive_traffic.core.authority import (
     AuthorityLease,
     AuthorityRegistry,
     load_lease,
+    verify_cosign_bundle,
 )
 
 _NOW = datetime(2026, 12, 8, 11, 0)
@@ -75,3 +77,28 @@ def test_load_lease_rejects_malformed_json(tmp_path):
     lease, err = load_lease(good)
     assert err == "" and lease.max_writes == 3 and lease.valid_hours == (9, 17)
     assert lease.shadow_report == "shadow.json" and lease.shadow_sha256 == "abc123"
+
+
+def test_cosign_verification_fails_closed_without_identity(tmp_path):
+    ok, detail = verify_cosign_bundle(
+        tmp_path / "shadow.json", tmp_path / "shadow.json.bundle", "", "https://issuer"
+    )
+    assert ok is False and detail == "missing_expected_identity"
+
+
+def test_cosign_verification_uses_binary_and_rejects_bad_signature(tmp_path, monkeypatch):
+    monkeypatch.setattr(authority_module.shutil, "which", lambda _: "/usr/bin/cosign")
+
+    class Result:
+        returncode = 1
+        stdout = ""
+        stderr = "bad signature"
+
+    monkeypatch.setattr(authority_module.subprocess, "run", lambda *_a, **_k: Result())
+    ok, detail = verify_cosign_bundle(
+        tmp_path / "shadow.json",
+        tmp_path / "shadow.json.bundle",
+        "https://github.com/Bobbymkr/Traffic-Signal-Project/.github/workflows/ci.yml@refs/heads/main",
+        "https://token.actions.githubusercontent.com",
+    )
+    assert ok is False and detail == "signature_invalid"
