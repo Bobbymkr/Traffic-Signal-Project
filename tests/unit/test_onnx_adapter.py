@@ -93,6 +93,22 @@ def test_preprocess_letterboxes_instead_of_stretching():
     assert blob[0, :, 0, 320].mean() == pytest.approx(114 / 255, abs=0.01)
 
 
+def test_per_class_threshold_below_global_is_reachable():
+    """A bicycle at 0.40 must survive decode when its own threshold is 0.35."""
+    det = _detector()
+    det.confidence_threshold = 0.5
+    det.detection_thresholds = {"bicycle": 0.35}
+    row = np.zeros(10, dtype=np.float32)
+    row[:4] = [320.0, 320.0, 100.0, 100.0]
+    row[4 + 4] = 0.4  # class 4 == bicycle
+    boxes, scores, ids = det._decode(np.array([row]))
+    assert len(boxes) == 1 and int(ids[0]) == 4 and scores[0] == pytest.approx(0.4)
+
+    det.detection_thresholds = {}
+    boxes, _, _ = det._decode(np.array([row]))
+    assert len(boxes) == 0
+
+
 def test_registry_hash_pin_rejects_swapped_model(tmp_path):
     import hashlib
 

@@ -88,10 +88,11 @@ Two extra inputs can be added later:
 
 - **Camera calibration JSON** — tells the system the real road geometry. Without it, direction comes from the picture position (top = north, bottom = south, left = west, right = east). This can give wrong counts for an unusual camera angle.
 - **Hand-count CSV** — a file with headers `frame,count`. It lets the system check the queue counts. Without it, the report says **not checked** and makes no accuracy claim.
+- **YOLO label folder** — `.txt` files with `class cx cy w h` rows. The first label belongs to the first processed frame, the second to the second, and so on. The report then shows detection recall. Without it the detection check says "not checked".
 
-All four boxes are under **Detection settings, calibration and hand counts** in the screen.
+All five boxes are under **Detection settings, calibration and hand counts** in the screen.
 
-The **Model** choice lets you try the TrafficCAM fine-tune on flyover footage. The device default stays the canonical model. **Box overlap limit** controls how many close vehicles survive; 0.6 finds more bikes in crowded frames than the old 0.45. The report records which model and limit were used, so you never have to guess what produced a number.
+The **Model** choice lets you try the TrafficCAM fine-tune on flyover footage. The device default stays the canonical model. **Box overlap limit** controls how many close vehicles survive; 0.6 finds more bikes in crowded frames than the old 0.45. **Tile grid** looks at the road in smaller, zoomed pieces: it finds more vehicles but makes more mistakes and runs about five times slower, so leave it at 1 unless a normal run misses too many. **Merge a second model** runs both models together; on the labelled set it did not beat the TrafficCAM model alone, so it is off by default. The report records every setting used.
 
 **Why some vehicles are missed:** the model knows six classes, has no travel-direction output, and on the sample flyover clip finds about a quarter of the labelled vehicles. What was fixed, what was decided, the measured before/after numbers and what is still open are in `VIDEO_TEST_DECISION_RECORD.md`. A demo number is not proof of accuracy until the authority hand counts are supplied.
 

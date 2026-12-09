@@ -179,9 +179,15 @@ seam is that subprocess — the UI never imports the engine.
 
 The Video Test page uses the same seam: it starts `scripts/run_video_test.py`, which writes
 `latest.jpg` and `frames.jsonl` per frame, then `summary.json` and `report.md` at the end.
-The page polls the JSONL tail once a second. Detector settings (IoU, model registry) and
-truth tags travel with the report. Fixes, decisions and honest limits:
+The page polls the JSONL tail once a second. Detector settings (IoU, model registry, tiles,
+second model) and truth tags travel with the report. Fixes, decisions and honest limits:
 `VIDEO_TEST_DECISION_RECORD.md`.
+
+`core/detection/adapters_tiled.py` wraps any DetectorPort with optional 2x2 tiling
+and two-model merge; it returns one result in original-frame pixels.
+`scripts/detection_score.py` holds the shared label matcher, and
+`scripts/score_registries.py` uses it to score registries on the 180 labelled
+TrafficCAM validation frames. The UI never imports these — it reads their output.
 
 ## City Profile System
 

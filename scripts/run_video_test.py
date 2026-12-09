@@ -27,6 +27,7 @@ if str(SRC) not in sys.path:
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import cv2  # noqa: E402
+from detection_score import pred_boxes, read_yolo_boxes, score_frame  # noqa: E402
 from footage import read_gt_csv  # noqa: E402
 
 from adaptive_traffic.adapters import create_ntcip_adapter  # noqa: E402
@@ -34,6 +35,10 @@ from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
 from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
 from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
 from adaptive_traffic.core.closed_loop import create_loop  # noqa: E402
+from adaptive_traffic.core.detection.adapters_tiled import (  # noqa: E402
+    EnsembleDetector,
+    TiledDetector,
+)
 from adaptive_traffic.core.detection.base import DetectorPort  # noqa: E402
 from adaptive_traffic.core.pipeline import StagedPipeline  # noqa: E402
 from adaptive_traffic.core.shadow import summarize  # noqa: E402
@@ -99,7 +104,12 @@ def build_verdict(rows: list[dict], gt_csv: str | None, min_green_s: float) -> d
 
 
 def build_report(
-    rows: list[dict], summary: Mapping[str, Any], city: str, source: str, verdict: dict | None
+    rows: list[dict],
+    summary: Mapping[str, Any],
+    city: str,
+    source: str,
+    verdict: dict | None,
+    detection_check: dict | None = None,
 ) -> str:
     """Markdown report. Every number is read from the run, never invented."""
     out = [
@@ -109,6 +119,7 @@ def build_report(
         f"City: **{city}**  ",
         f"Model: `{summary.get('registry', 'unknown')}`  ",
         f"Box overlap limit: {summary.get('iou_threshold', 'unknown')}  ",
+        f"Tile grid: {summary.get('tiles', 1)}  ",
         f"Generated: {datetime.now(timezone.utc).isoformat(timespec='seconds')}",
         "",
         "> MEASURED - all values below come from the processed video frames.",
@@ -146,6 +157,24 @@ def build_report(
             f"| {row['frame']} | {row['detected']} | {row['queued']} | "
             f"{row['demands']} | {row['phase']} | {greens or '-'} | "
             f"{row['cycle_length']:.1f} | {row['actuation'] or '-'} |"
+        )
+
+    out += ["", "## Detection check", ""]
+    if detection_check is None:
+        out.append(
+            "Label boxes were not supplied. **Detection check: not checked.** "
+            "No detection accuracy claim is made."
+        )
+    else:
+        out.append(
+            f"Matched **{detection_check['tp']} of {detection_check['gt']}** labelled vehicles "
+            f"at box IoU 0.5 (recall {detection_check['recall']:.3f}, "
+            f"precision {detection_check['precision']:.3f}, "
+            f"false positives {detection_check['fp']})."
+        )
+        out.append(
+            "Label boxes count every visible vehicle, not only the queue zone, so recall "
+            "here measures detection quality, not queue accuracy."
         )
 
     out += ["", "## Gate", ""]
@@ -210,6 +239,18 @@ def _draw_frame(frame: Any, detections: list[Any], timecode: str, target: Path) 
     cv2.imwrite(str(target), img)
 
 
+def _label_list(labels_dir: Path | None) -> list[Path]:
+    """Labels in name order: label N belongs to video frame N.
+
+    Video frame indices are sequential, while label names may carry source
+    frame numbers. The explicit contract is positional, so an operator must
+    supply a folder whose Nth file matches the Nth processed frame.
+    """
+    if labels_dir is None or not labels_dir.is_dir():
+        return []
+    return sorted(labels_dir.glob("*.txt"))
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--video", required=True, help="video file (.mp4/.avi) or RTSP URL")
@@ -234,6 +275,13 @@ def main() -> int:
     p.add_argument(
         "--gt-csv", default=None, help="hand counts (frame,count) for the shadow verdict"
     )
+    p.add_argument(
+        "--gt-labels-dir",
+        default=None,
+        help="YOLO label boxes for a detection recall check (explicit, never auto-detected)",
+    )
+    p.add_argument("--tiles", type=int, default=1, help="tile grid size; 1 = whole frame only")
+    p.add_argument("--ensemble", default=None, help="second model registry to merge")
     p.add_argument("--out-dir", default=str(REPO / "output" / "video_test" / "run"))
     args = p.parse_args()
 
@@ -261,6 +309,16 @@ def main() -> int:
         det_cfg["confidence_threshold"] = args.conf
     try:
         detector = DetectorPort.create(det_cfg, city_profile=profile)
+        if args.ensemble:
+            other_dir = Path(args.ensemble)
+            if not other_dir.is_absolute():
+                other_dir = REPO / other_dir
+            other = DetectorPort.create(
+                {**det_cfg, "registry_dir": str(other_dir)}, city_profile=profile
+            )
+            detector = EnsembleDetector(detector, other, args.iou)
+        if args.tiles > 1:
+            detector = TiledDetector(detector, args.tiles, args.iou)
     except (ImportError, ValueError, FileNotFoundError) as exc:
         print(f"detector unavailable: {exc}")
         return 1
@@ -279,6 +337,12 @@ def main() -> int:
         mock=True,
     )
 
+    labels_dir = Path(args.gt_labels_dir) if args.gt_labels_dir else None
+    if labels_dir is not None and not labels_dir.is_absolute():
+        labels_dir = REPO / labels_dir
+    label_list = _label_list(labels_dir)
+    detection_totals = {"tp": 0, "fp": 0, "fn": 0, "gt": 0, "pred": 0, "frames": 0}
+
     rows: list[dict] = []
     class_totals: Counter[str] = Counter()
     with frames_path.open("w", encoding="utf-8") as handle:
@@ -287,6 +351,16 @@ def main() -> int:
             dets = recorder.last
             counts = Counter(str(getattr(d, "class_name", "vehicle")) for d in dets)
             class_totals.update(counts)
+            label_path = label_list[idx] if idx < len(label_list) else None
+            if label_path is not None:
+                labelled = read_yolo_boxes(label_path, frame.shape)
+                check = score_frame(pred_boxes(dets), labelled)
+                for key, value in check.items():
+                    if key in detection_totals:
+                        detection_totals[key] += int(value)
+                detection_totals["gt"] += len(labelled)
+                detection_totals["pred"] += len(dets)
+                detection_totals["frames"] += 1
             row = make_row(idx, outcome, counts)
             rows.append(row)
             handle.write(json.dumps(row) + "\n")
@@ -311,6 +385,16 @@ def main() -> int:
             return 1
 
     verdict = build_verdict(rows, args.gt_csv, float(profile.signal_bounds.min_green))
+    detection_check = None
+    if detection_totals["frames"] and detection_totals["gt"]:
+        detection_check = {
+            **detection_totals,
+            "recall": round(detection_totals["tp"] / detection_totals["gt"], 4),
+            "precision": round(detection_totals["tp"] / detection_totals["pred"], 4)
+            if detection_totals["pred"]
+            else 0.0,
+            "labels_dir": str(labels_dir.relative_to(REPO)) if labels_dir else "",
+        }
     report = {
         "tier": tier,
         "city": args.city,
@@ -318,7 +402,9 @@ def main() -> int:
         "calibrated": bool(calibration),
         "registry": str(registry_path.relative_to(REPO)),
         "iou_threshold": args.iou,
+        "tiles": args.tiles,
         "class_totals": dict(class_totals),
+        "detection_check": detection_check,
         **summary.summary_dict(),
     }
     if verdict is not None:
@@ -326,10 +412,12 @@ def main() -> int:
         report["shadow"] = verdict
     summary_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     report_path.write_text(
-        build_report(rows, report, args.city, args.video, verdict), encoding="utf-8"
+        build_report(rows, report, args.city, args.video, verdict, detection_check),
+        encoding="utf-8",
     )
     print(f"video test: {len(rows)} frames -> {out_dir}")
     print(f"verdict: {verdict['verdict'] if verdict else 'not checked'}")
+    print(f"detection check: {detection_check['recall'] if detection_check else 'not checked'}")
     return 1 if int(report.get("failed_count", 0)) else 0
 
 

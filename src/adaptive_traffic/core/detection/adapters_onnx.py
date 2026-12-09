@@ -217,7 +217,13 @@ class OnnxDetector(DetectorPort):
                 f"Unexpected ONNX output shape {preds.shape} for {len(self.class_names)} classes"
             )
 
-        mask = scores >= self.confidence_threshold
+        # A per-class threshold below the global one must still be reachable.
+        # The per-class check in detect() applies the exact class value later.
+        floor = min(
+            [self.confidence_threshold, *self.detection_thresholds.values()]
+            or [self.confidence_threshold]
+        )
+        mask = scores >= floor
         return boxes_xywh[mask], scores[mask], class_ids[mask]
 
     def _nms(self, boxes: np.ndarray, scores: np.ndarray) -> list:

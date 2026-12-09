@@ -61,6 +61,26 @@ def test_build_report_reports_not_checked_without_ground_truth():
     assert "clip.mp4" in text
 
 
+def test_build_report_shows_detection_check_when_labels_supplied():
+    rows = [rvt.make_row(0, OUTCOME, {"car": 3})]
+    summary = {"frames_sampled": 1, "total_detections": 4}
+    check = {
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "gt": 3,
+        "pred": 4,
+        "frames": 1,
+        "recall": 1.0,
+        "precision": 0.75,
+        "labels_dir": "data/trafficcam/labels/val",
+    }
+    text = rvt.build_report(rows, summary, "mumbai", "clip.mp4", None, check)
+    assert "Matched **3 of 3**" in text
+    assert "recall 1.000" in text
+    assert "not only the queue zone" in text
+
+
 def test_cycle_strip_shows_held_state_and_escapes_text():
     html = cycle_strip({0: 12.0, 1: 30.0}, 54.0, 5.0, 2.0, "<script>", accepted=False)
     assert "P1" in html
