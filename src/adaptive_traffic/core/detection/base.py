@@ -44,7 +44,12 @@ class DetectorPort(ABC):
                     city_profile=city_profile,
                     **{
                         k: config[k]
-                        for k in ("prefer_int8", "confidence_threshold", "providers")
+                        for k in (
+                            "prefer_int8",
+                            "confidence_threshold",
+                            "iou_threshold",
+                            "providers",
+                        )
                         if k in config
                     },
                 )

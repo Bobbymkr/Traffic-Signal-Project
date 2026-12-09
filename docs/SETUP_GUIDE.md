@@ -133,12 +133,13 @@ The demo is specifically designed to be accessible to all users:
 
 ## Navigation Tips
 
-1. Use the sidebar to switch between the six pages
+1. Use the sidebar to switch between the seven pages
 2. Start with "System Overview" for context
 3. "Live Demo" runs the real pipeline - press the button and watch the output
-4. Compare approaches in "Algorithm Comparison" (this is the measured proof)
-5. "Impact Metrics" shows what the impact could be worth, in rupees, with today's rates
-6. "Settings" shows what is actually configurable
+4. "Video Test" runs one video and shows frame, counts, green time and mock write on one screen
+5. Compare approaches in "Algorithm Comparison" (this is the measured proof)
+6. "Impact Metrics" shows what the impact could be worth, in rupees, with today's rates
+7. "Settings" shows what is actually configurable
 
 ## Troubleshooting
 

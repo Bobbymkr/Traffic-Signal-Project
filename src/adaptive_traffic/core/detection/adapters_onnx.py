@@ -116,19 +116,38 @@ class OnnxDetector(DetectorPort):
         """Get confidence threshold for a class"""
         return self.detection_thresholds.get(class_name, self.confidence_threshold)
 
-    def _preprocess(self, frame: np.ndarray) -> np.ndarray:
+    def _preprocess(self, frame: np.ndarray) -> tuple[np.ndarray, float, int, int]:
+        """Letterbox to the model's square input, matching Ultralytics training.
+
+        Returns (blob, scale, pad_x, pad_y) so detect() can map boxes back to
+        original-frame pixels. Stretching a 16:9 frame into a square distorts
+        every vehicle and loses detections.
+        """
         import cv2
 
-        img = cv2.resize(frame, (self.imgsz, self.imgsz))
-        img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-        return np.ascontiguousarray(img.transpose(2, 0, 1)[None])
+        h, w = frame.shape[:2]
+        scale = min(self.imgsz / w, self.imgsz / h)
+        new_w, new_h = int(round(w * scale)), int(round(h * scale))
+        img = cv2.resize(frame, (new_w, new_h))
+        pad_x, pad_y = (self.imgsz - new_w) // 2, (self.imgsz - new_h) // 2
+        img = cv2.copyMakeBorder(
+            img,
+            pad_y,
+            self.imgsz - new_h - pad_y,
+            pad_x,
+            self.imgsz - new_w - pad_x,
+            cv2.BORDER_CONSTANT,
+            value=(114, 114, 114),
+        )
+        rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+        return np.ascontiguousarray(rgb.transpose(2, 0, 1)[None]), scale, pad_x, pad_y
 
     @observe("detect")
     def detect(self, frame: np.ndarray) -> DetectionResult:
         import time
 
         t0 = time.perf_counter()
-        blob = self._preprocess(frame)
+        blob, scale, pad_x, pad_y = self._preprocess(frame)
         preds = self.session.run(None, {self.input_name: blob})[0][0]
         nc = len(self.class_names)
         if preds.shape[0] == 4 + nc and preds.shape[1] != 4 + nc:
@@ -139,7 +158,6 @@ class OnnxDetector(DetectorPort):
 
         detections = []
         h, w = frame.shape[:2]
-        scale_x, scale_y = w / self.imgsz, h / self.imgsz
         for i in keep:
             cx, cy, bw, bh = boxes_raw[i]
             class_id = int(class_ids[i])
@@ -159,10 +177,10 @@ class OnnxDetector(DetectorPort):
             # Contract: bbox is (x1, y1, x2, y2) in original-frame pixels
             # (same as UltralyticsDetector) — the estimator unpacks corners,
             # so (x, y, w, h) here silently empties every queue downstream.
-            x1 = int((cx - bw / 2) * scale_x)
-            y1 = int((cy - bh / 2) * scale_y)
-            x2 = int((cx + bw / 2) * scale_x)
-            y2 = int((cy + bh / 2) * scale_y)
+            x1 = int((cx - bw / 2 - pad_x) / scale)
+            y1 = int((cy - bh / 2 - pad_y) / scale)
+            x2 = int((cx + bw / 2 - pad_x) / scale)
+            y2 = int((cy + bh / 2 - pad_y) / scale)
             detections.append(
                 VehicleDetection(
                     class_id=class_id,

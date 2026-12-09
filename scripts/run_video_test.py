@@ -1,0 +1,337 @@
+"""One-command video test: video -> counts -> green time -> report.
+
+Writes four artifacts into --out-dir while the run is in progress:
+
+  latest.jpg    last processed frame, with detection boxes and a timecode
+  frames.jsonl  one outcome per frame, flushed immediately (the UI polls this)
+  summary.json  final counts / timing / actuation summary
+  report.md     presentable one-page report
+
+No new signal logic: every number comes from core.closed_loop.run_frame.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Mapping
+
+REPO = Path(__file__).resolve().parents[1]
+SRC = REPO / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import cv2  # noqa: E402
+from footage import read_gt_csv  # noqa: E402
+
+from adaptive_traffic.adapters import create_ntcip_adapter  # noqa: E402
+from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
+from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
+from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
+from adaptive_traffic.core.closed_loop import create_loop  # noqa: E402
+from adaptive_traffic.core.detection.base import DetectorPort  # noqa: E402
+from adaptive_traffic.core.pipeline import StagedPipeline  # noqa: E402
+from adaptive_traffic.core.shadow import summarize  # noqa: E402
+from adaptive_traffic.core.video_runner import run_video_stream  # noqa: E402
+
+
+def make_row(idx: int, outcome: Mapping[str, Any], class_counts: Mapping[str, int]) -> dict:
+    """One JSONL row. Keys match the shadow gate's expected shape."""
+    return {
+        "frame": int(idx),
+        "detected": int(outcome.get("detected", 0)),
+        "queued": int(outcome.get("queued", 0)),
+        "injected": outcome.get("injected", {}),
+        "demands": list(outcome.get("demands", [])),
+        "phase": outcome.get("phase", ""),
+        "mode": outcome.get("mode", ""),
+        "greens": {str(k): float(v) for k, v in (outcome.get("greens") or {}).items()},
+        "cycle_length": float(outcome.get("cycle_length", 0.0)),
+        "actuation": outcome.get("actuation", ""),
+        "gate_reason": outcome.get("gate_reason", ""),
+        "sensing": outcome.get("sensing", ""),
+        "authority": outcome.get("authority", ""),
+        "roi_miss_ratio": float(outcome.get("roi_miss_ratio", 0.0)),
+        "counts_by_class": dict(class_counts),
+        "stage_ms": dict(outcome.get("stage_ms") or {}),
+        "recommended": outcome.get("recommended"),
+        "actual": outcome.get("actual"),
+        "would_hold_reason": outcome.get("would_hold_reason", "none"),
+    }
+
+
+def build_verdict(rows: list[dict], gt_csv: str | None, min_green_s: float) -> dict | None:
+    """Shadow verdict only when hand counts genuinely cover the run."""
+    if not gt_csv or not rows:
+        return None
+    gt_map = read_gt_csv(gt_csv)
+    # Ground-truth names vary: "0", "frame0", or "BLR_<ts>_frame0.jpg".
+    # Index by the trailing frame number so all three resolve the same way.
+    by_number: dict[int, int] = {}
+    for name, count in gt_map.items():
+        stem = name
+        for ext in (".jpg", ".jpeg", ".png"):
+            if stem.lower().endswith(ext):
+                stem = stem[: -len(ext)]
+                break
+        tail = stem.rsplit("frame", 1)[-1] if "frame" in stem else stem
+        try:
+            by_number[int(tail)] = int(count)
+        except ValueError:
+            continue
+    gt: list[int] = []
+    matched = 0
+    for row in rows:
+        value = by_number.get(int(row["frame"]))
+        if value is None:
+            gt.append(0)
+        else:
+            gt.append(value)
+            matched += 1
+    if matched < max(1, len(rows) // 2):
+        return None
+    return summarize(rows, gt, min_green_s=min_green_s)
+
+
+def build_report(
+    rows: list[dict], summary: Mapping[str, Any], city: str, source: str, verdict: dict | None
+) -> str:
+    """Markdown report. Every number is read from the run, never invented."""
+    out = [
+        "# Video test report",
+        "",
+        f"Source: `{source}`  ",
+        f"City: **{city}**  ",
+        f"Model: `{summary.get('registry', 'unknown')}`  ",
+        f"Box overlap limit: {summary.get('iou_threshold', 'unknown')}  ",
+        f"Generated: {datetime.now(timezone.utc).isoformat(timespec='seconds')}",
+        "",
+        "> MEASURED - all values below come from the processed video frames.",
+        "",
+        "## Run",
+        "",
+        "| Item | Value |",
+        "|---|---:|",
+    ]
+    for key, label in (
+        ("frames_read", "Frames read"),
+        ("frames_sampled", "Frames processed"),
+        ("frames_dropped", "Frames dropped"),
+        ("total_detections", "Vehicles detected"),
+        ("actuated_count", "Frames with a write"),
+        ("reconnects", "Reconnects"),
+        ("avg_detect_ms", "Avg detect (ms)"),
+        ("avg_estimate_ms", "Avg estimate (ms)"),
+        ("avg_decide_ms", "Avg decide (ms)"),
+        ("held_count", "Writes held"),
+        ("failed_count", "Write failures"),
+    ):
+        out.append(f"| {label} | {summary.get(key, 0)} |")
+
+    out += [
+        "",
+        "## Per frame",
+        "",
+        "| Frame | Detected | Queued | Demands | Phase | Greens (s) | Cycle (s) | Write |",
+        "|---:|---:|---:|---|---|---|---:|---|",
+    ]
+    for row in rows:
+        greens = ", ".join(f"P{int(k) + 1}={float(v):.1f}" for k, v in row["greens"].items())
+        out.append(
+            f"| {row['frame']} | {row['detected']} | {row['queued']} | "
+            f"{row['demands']} | {row['phase']} | {greens or '-'} | "
+            f"{row['cycle_length']:.1f} | {row['actuation'] or '-'} |"
+        )
+
+    out += ["", "## Gate", ""]
+    if verdict is None:
+        out.append(
+            "Hand counts were not supplied. **Verdict: not checked.** No accuracy claim is made."
+        )
+    else:
+        out.append(
+            f"Verdict: **{verdict['verdict']}**. Queue RMSE {verdict['queue_rmse']}, "
+            f"starved approaches {verdict['starvation_violations']}, "
+            f"would have held {verdict['would_have_held']}."
+        )
+        if verdict.get("reasons"):
+            out.append("Reasons: " + ", ".join(verdict["reasons"]))
+    return "\n".join(out) + "\n"
+
+
+class _RecordingDetector:
+    """Keep the last detections so the frame image can show boxes."""
+
+    def __init__(self, inner: Any):
+        self.inner = inner
+        self.last: list[Any] = []
+
+    def detect(self, frame: Any) -> Any:
+        result = self.inner.detect(frame)
+        raw = getattr(result, "detections", result)
+        self.last = list(raw or [])
+        return result
+
+
+def _draw_frame(frame: Any, detections: list[Any], timecode: str, target: Path) -> None:
+    img = frame.copy()
+    h, w = img.shape[:2]
+    if w > 960:
+        scale = 960 / w
+        img = cv2.resize(img, (960, int(h * scale)))
+        sx, sy = scale, scale
+    else:
+        sx, sy = 1.0, 1.0
+    for det in detections:
+        box = getattr(det, "bbox", None)
+        if not box or len(box) != 4:
+            continue
+        x1, y1, x2, y2 = (int(round(float(v) * s)) for v, s in zip(box, (sx, sy, sx, sy)))
+        cv2.rectangle(img, (x1, y1), (x2, y2), (37, 99, 235), 2)
+        label = str(getattr(det, "class_name", "vehicle"))
+        cv2.putText(
+            img,
+            label,
+            (x1, max(16, y1 - 6)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (255, 255, 255),
+            1,
+            cv2.LINE_AA,
+        )
+    cv2.putText(
+        img, timecode, (12, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA
+    )
+    cv2.imwrite(str(target), img)
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--video", required=True, help="video file (.mp4/.avi) or RTSP URL")
+    p.add_argument("--city", default="tier2_default")
+    p.add_argument("--calibration", default=None, help="camera calibration JSON (optional)")
+    p.add_argument("--max-frames", type=int, default=50)
+    p.add_argument("--stride", type=int, default=1)
+    p.add_argument("--detection-time", type=float, default=None)
+    p.add_argument("--cycle-s", type=float, default=None)
+    p.add_argument("--conf", type=float, default=None)
+    p.add_argument(
+        "--iou",
+        type=float,
+        default=0.6,
+        help="box overlap limit for removing duplicates (0.45 was too strict in crowds)",
+    )
+    p.add_argument(
+        "--registry",
+        default=None,
+        help="model registry folder (default: device.yaml tier; trafficcam candidate available)",
+    )
+    p.add_argument(
+        "--gt-csv", default=None, help="hand counts (frame,count) for the shadow verdict"
+    )
+    p.add_argument("--out-dir", default=str(REPO / "output" / "video_test" / "run"))
+    args = p.parse_args()
+
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    frames_path = out_dir / "frames.jsonl"
+    summary_path = out_dir / "summary.json"
+    report_path = out_dir / "report.md"
+    latest_path = out_dir / "latest.jpg"
+    for path in (frames_path, summary_path, report_path, latest_path):
+        path.unlink(missing_ok=True)
+
+    profile = get_city_profile(args.city)
+    tier, det_cfg = read_tier()
+    chosen_registry = args.registry or det_cfg.get("registry_dir")
+    registry_path = Path(chosen_registry)
+    if not registry_path.is_absolute():
+        registry_path = REPO / registry_path
+    if not registry_path.is_dir():
+        print(f"model registry not found: {registry_path}")
+        return 1
+    det_cfg["registry_dir"] = str(registry_path)
+    det_cfg["iou_threshold"] = args.iou
+    if args.conf is not None:
+        det_cfg["confidence_threshold"] = args.conf
+    try:
+        detector = DetectorPort.create(det_cfg, city_profile=profile)
+    except (ImportError, ValueError, FileNotFoundError) as exc:
+        print(f"detector unavailable: {exc}")
+        return 1
+
+    calibration = None
+    if args.calibration:
+        from adaptive_traffic.core.analytics.calibration import JunctionCalibration
+
+        calibration = JunctionCalibration.from_json(args.calibration)
+
+    recorder = _RecordingDetector(detector)
+    pipe = StagedPipeline(recorder, QueueEstimator(profile, calibration=calibration))
+    sim, ix_id = create_loop(city_profile=profile)
+    stmp = create_ntcip_adapter(
+        {"ntcip_controller_ip": "127.0.0.1", "ntcip_stmp_port": 5000},
+        mock=True,
+    )
+
+    rows: list[dict] = []
+    class_totals: Counter[str] = Counter()
+    with frames_path.open("w", encoding="utf-8") as handle:
+
+        def collect(idx: int, frame: Any, outcome: dict) -> None:
+            dets = recorder.last
+            counts = Counter(str(getattr(d, "class_name", "vehicle")) for d in dets)
+            class_totals.update(counts)
+            row = make_row(idx, outcome, counts)
+            rows.append(row)
+            handle.write(json.dumps(row) + "\n")
+            handle.flush()
+            _draw_frame(frame, dets, f"frame {idx} | {profile.name}", latest_path)
+
+        try:
+            summary = run_video_stream(
+                args.video,
+                pipe,
+                sim=sim,
+                intersection_id=ix_id,
+                stmp=stmp,
+                max_frames=args.max_frames,
+                stride=args.stride,
+                detection_time_s=args.detection_time,
+                cycle_s=args.cycle_s,
+                on_frame=collect,
+            )
+        except (FileNotFoundError, RuntimeError) as exc:
+            print(f"video source unavailable: {exc}")
+            return 1
+
+    verdict = build_verdict(rows, args.gt_csv, float(profile.signal_bounds.min_green))
+    report = {
+        "tier": tier,
+        "city": args.city,
+        "source": args.video,
+        "calibrated": bool(calibration),
+        "registry": str(registry_path.relative_to(REPO)),
+        "iou_threshold": args.iou,
+        "class_totals": dict(class_totals),
+        **summary.summary_dict(),
+    }
+    if verdict is not None:
+        report["verdict"] = verdict["verdict"]
+        report["shadow"] = verdict
+    summary_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    report_path.write_text(
+        build_report(rows, report, args.city, args.video, verdict), encoding="utf-8"
+    )
+    print(f"video test: {len(rows)} frames -> {out_dir}")
+    print(f"verdict: {verdict['verdict'] if verdict else 'not checked'}")
+    return 1 if int(report.get("failed_count", 0)) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

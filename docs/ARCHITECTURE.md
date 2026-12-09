@@ -163,7 +163,9 @@ core/domain.py ← ports ← adapters
 | `theme.py` | Design system: palette, SVG icons, `card()`, `chip()`, `tagline()`, `banner()`, BASE_CSS |
 | `_facts.py` | Measured truth read from disk: registry `metadata.json` + eval scorecards (no hand-typed numbers) |
 | `_india.py` | Indian rates, dated and attributed: per-city petrol/diesel, USD/INR, carbon value, value of time, Indian number formatting |
-| `views/` | The six pages (System Overview, Dashboard, Live Demo, Comparison, Impact Metrics, Settings) |
+| `views/` | The seven pages (System Overview, Dashboard, Live Demo, Video Test, Comparison, Impact Metrics, Settings) |
+| `views/video_test.py` | Video Test page: file picker, Present/Operator switch, See/Count/Signal rail, cycle strip, downloads |
+| `_cycle.py` | Pure HTML for the cycle strip: segment widths are the real green/yellow/all-red seconds; ghosted when the write was held |
 
 **Truth grammar** — every block is tagged, and the tag is the contract:
 `MEASURED` (read from disk) · `ILLUSTRATION` (modelled) · `SPEC` (not built in this release).
@@ -174,6 +176,12 @@ core/domain.py ← ports ← adapters
 **The real run**: the Live Demo page shells out to `scripts/demo_sgp.py` in a worker thread
 (cancellable, per-second refresh, frame source parsed from its own output). The only engine
 seam is that subprocess — the UI never imports the engine.
+
+The Video Test page uses the same seam: it starts `scripts/run_video_test.py`, which writes
+`latest.jpg` and `frames.jsonl` per frame, then `summary.json` and `report.md` at the end.
+The page polls the JSONL tail once a second. Detector settings (IoU, model registry) and
+truth tags travel with the report. Fixes, decisions and honest limits:
+`VIDEO_TEST_DECISION_RECORD.md`.
 
 ## City Profile System
 
