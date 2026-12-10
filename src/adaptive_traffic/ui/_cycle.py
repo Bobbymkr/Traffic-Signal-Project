@@ -29,6 +29,8 @@ def cycle_strip(
     all_red: float,
     phase: str = "",
     accepted: bool = True,
+    approved: Mapping[Any, Any] | None = None,
+    group_names: Mapping[Any, Any] | None = None,
 ) -> str:
     """One horizontal signal cycle. Widths are proportional to real seconds."""
     rows = _greens(greens)
@@ -46,7 +48,8 @@ def cycle_strip(
         total = green + yellow + all_red
         active = phase_idx == str(idx)
         ring = "box-shadow:inset 0 -4px 0 #2563eb;" if active else ""
-        label = escape(f"P{idx + 1}  {green:.1f}s")
+        name = str((group_names or {}).get(idx, (group_names or {}).get(str(idx), "")))
+        label = escape(f"{name or 'P' + str(idx + 1)}  {green:.1f}s")
         parts.append(
             f"<div style='flex:{total:.4f} 1 0;display:flex;min-width:0;{ring}' "
             f"title='Phase {idx + 1}: green {green:.1f}s, yellow {yellow:.1f}s, "
@@ -65,11 +68,32 @@ def cycle_strip(
     border = "1px solid #cbd5e1" if accepted else "1px dashed #94a3b8"
     opacity = "1" if accepted else ".5"
     bar = "".join(parts)
+
+    approved_html = ""
+    approved_rows = _greens(approved or {})
+    if approved_rows:
+        segments = []
+        for idx, green in approved_rows:
+            name = str((group_names or {}).get(idx, (group_names or {}).get(str(idx), "")))
+            segments.append(
+                f"<div style='flex:{max(green, .01):.4f} 1 0;border-top:3px dashed #2563eb;"
+                f"text-align:center;font-size:.7rem;color:#475569;overflow:hidden;"
+                f"white-space:nowrap;{_TABULAR}' title='approved green {green:.1f}s'>"
+                f"{escape(name)} {green:.0f}s</div>"
+            )
+        approved_html = (
+            "<div style='margin-top:.45rem;color:#475569;font-size:.75rem'>"
+            "Approved plan still on the controller</div>"
+            "<div style='display:flex;gap:3px;height:22px;border:1px dashed #94a3b8;"
+            "border-radius:4px;overflow:hidden'>" + "".join(segments) + "</div>"
+        )
+
     return (
         f"<div style='border:{border};border-radius:10px;padding:.7rem;background:#fff;"
         f"opacity:{opacity}'>"
         f"<div style='display:flex;gap:3px;height:44px;border-radius:6px;"
         f"overflow:hidden'>{bar}</div>"
+        f"{approved_html}"
         f"<div style='display:flex;justify-content:space-between;margin-top:.45rem;"
         f"color:#475569;font-size:.8rem;{_TABULAR}'>"
         f"<span>cycle {cycle:.1f}s</span><span>{escape(state)}</span></div></div>"
