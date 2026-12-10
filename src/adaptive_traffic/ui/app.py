@@ -19,10 +19,10 @@ from adaptive_traffic.ui.views.comparison import show_comparison
 from adaptive_traffic.ui.views.dashboard import show_dashboard
 from adaptive_traffic.ui.views.live_demo import get_run_history, show_live_demo
 from adaptive_traffic.ui.views.metrics import show_metrics
-from adaptive_traffic.ui.views.video_test import show_video_test
 
 # Import page modules
 from adaptive_traffic.ui.views.overview import show_overview
+from adaptive_traffic.ui.views.video_test import show_video_test
 
 # Page configuration (theme colours live in .streamlit/config.toml)
 st.set_page_config(
