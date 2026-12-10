@@ -52,18 +52,22 @@ whether the claims are honest. Read this before quoting a number from a demo.
 | Build a repeatable 180-frame score before tuning further | Six frames were not enough to choose weights or knobs. | Pick settings from one clip |
 | Keep tiling opt-in | It adds recall but costs precision and about 5x inference time. | Make 2x2 tiles the default |
 | Reject two-model merge | On 30 frames it gave 0.211 recall / 0.932 precision vs 0.207 / 0.974 for TrafficCAM alone. | Keep an ensemble that buys nothing |
+| Move advanced detection settings into the Operator layer | NN/g progressive disclosure: show frequent essentials first, advanced only on request. Present stays clean. | Showing tile and ensemble controls to a presenter |
+| Use native Streamlit patterns (segmented control, horizontal wrapping bar, bordered metric cards with deltas, row dialog) | Streamlit 1.62 best practices and advanced-dashboard guidance; native elements inherit theme, accessibility and upgrades. | Custom HTML cards and a horizontal radio |
+| Show the approved plan under the proposed plan and explain the green arithmetic | WhatIfDesign: every KPI needs context; a number without a reference point is hard to trust. | A faded strip with no stated reason |
 
 ## 5. Steps that proved the work
 
 | Step | Command or action | Result |
 |---|---|---|
-| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 194 passed |
-| Full gate | `pytest -q` | 201 passed, 1 unrelated deprecation warning |
+| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 196 passed |
+| Full gate | `pytest -q` | 203 passed, 1 unrelated deprecation warning |
 | Lint on touched files | `flake8 --max-line-length=100 --extend-ignore=E203,W503` | 0 findings |
 | Page load | headless `AppTest`, switch to Video Test | no exceptions; Model, Box overlap, Tile grid and second-model controls present |
 | Repeatable score | `score_registries.py` on 180 labelled frames, four configs | recall 0.174–0.267, table in `BENCHMARKS.md` |
 | Tiling score | same, 2x2 tiles, two registries | recall up to 0.320, precision down to 0.874; kept opt-in |
 | Label check in report | six-frame clip built from val frames, `--gt-labels-dir` | report shows recall 0.202 with 57 of 282 matched |
+| Real browser check | Streamlit on port 8503, Chrome at 1422 px and 1000 px, Present and Operator | no page exceptions; run bar stays on one row; Present hides advanced settings; results show phase names, approved plan and frame cards |
 | CLI smoke, before fixes | `run_video_test.py --video data/video_inputs/sample_trafficcam.mp4 --max-frames 6` | 51 detections; all four artifacts produced |
 | CLI smoke, canonical weights, IoU 0.6 | same command, new default | 67 detections |
 | CLI smoke, TrafficCAM weights, IoU 0.6 | add `--registry models/registry/india-yolov8n-trafficcam` | 70 detections; report records model and IoU |
@@ -114,7 +118,7 @@ removed from the recommended path.
 2. No direction-of-travel classification. It needs tracking across frames or calibrated geometry.
 3. Calibration JSON and hand-count CSV have not arrived. Until then, direction comes from picture position and the verdict stays "not checked".
 4. No real NTCIP controller write has been tested; all demo writes are mock.
-5. No browser screenshot of the new page has been reviewed; only headless rendering was checked.
+5. The browser check used 1422 px and 1000 px; narrower phone layouts have not been reviewed.
 6. Per-class confidence thresholds are fixed but produced no measurable gain on these frames.
 7. `docs/CLAUDE.md` previously described an unrelated Jetro platform; it was replaced with project truth on 2026-12-09.
 8. The recall check is class-agnostic: a correct box of the wrong class still counts as a hit.
@@ -176,3 +180,4 @@ Results land in `output/video_test/ui_run/` when run from the screen, or in the
 | 2026-12-09 | Video Test screen, streamed artifacts, Present/Operator views, shadow verdict only with hand counts. |
 | 2026-12-09 | Letterbox preprocessing, IoU 0.6 in the video test, opt-in TrafficCAM registry, `decide` timing; recall measured and recorded here. |
 | 2026-12-09 | 180-frame scoring harness, per-class threshold fix, opt-in 2x2 tiling, rejected two-model merge, and detection recall in the report/UI. |
+| 2026-12-10 | Screen redesign from current research: Present/Operator segmented control, operator-only advanced layer, wrapping run bar, KPI cards with deltas and sparklines, class legend and picture-zone overlay, approved-plan band, green-time derivation, progress/skeleton, frame-details dialog and last-five-run history. |

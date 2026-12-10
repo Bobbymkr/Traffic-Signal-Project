@@ -81,6 +81,33 @@ def test_build_report_shows_detection_check_when_labels_supplied():
     assert "not only the queue zone" in text
 
 
+def test_explain_green_uses_class_headways():
+    from adaptive_traffic.core.control.policies import HeadwayTable
+
+    text = rvt.explain_green({"car": 3, "two_wheeler": 2}, HeadwayTable(), 2.0)
+    assert "2s startup" in text
+    assert "3 car x 2s" in text
+    assert "2 two_wheeler x 1s" in text
+    assert "10.0s before cap" in text
+
+
+def test_cycle_strip_names_phases_and_shows_approved_plan():
+    html = cycle_strip(
+        {0: 12.0, 1: 30.0},
+        54.0,
+        5.0,
+        2.0,
+        "0_green",
+        accepted=False,
+        approved={0: 20.0, 1: 25.0},
+        group_names={0: "NS", 1: "EW"},
+    )
+    assert "NS  12.0s" in html
+    assert "EW  30.0s" in html
+    assert "Approved plan still on the controller" in html
+    assert "held" in html
+
+
 def test_cycle_strip_shows_held_state_and_escapes_text():
     html = cycle_strip({0: 12.0, 1: 30.0}, 54.0, 5.0, 2.0, "<script>", accepted=False)
     assert "P1" in html

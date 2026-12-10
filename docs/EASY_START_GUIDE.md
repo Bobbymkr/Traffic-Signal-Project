@@ -56,6 +56,12 @@ Two views are available:
 - **Present** — big picture and big numbers. Use this when showing someone.
 - **Operator** — adds a table of the last 10 frames, latencies, and download buttons.
 
+The boxes are coloured by vehicle type, and a small legend shows the count for each type.
+The letters N, S, W and E on the picture mark the four zones the estimator used; without
+calibration they are an illustration, not real road geometry. The green bar names the road
+groups (for example `N+S`) and shows the approved plan as a dashed band underneath. Open
+**How this green was made** to see the arithmetic behind the seconds.
+
 If the bar looks faded, the plan was **held**. The system did not write it.
 The line under the bar says why. This is on purpose: a blind camera or a changed plan does not get written.
 
@@ -70,7 +76,9 @@ All results are in `output/video_test/ui_run/`:
 | `summary.json` | totals and average step times |
 | `report.md` | one-page report you can show or print |
 
-In Operator view you can download these files with buttons.
+In Operator view you can download these files with buttons, click a frame row to open that
+frame's details, and review the last five runs. Advanced detection settings live in the
+**Detection settings (operator layer)** panel; Present hides them.
 
 ## Run without the screen
 

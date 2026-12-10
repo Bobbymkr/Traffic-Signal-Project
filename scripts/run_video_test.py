@@ -15,6 +15,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+
+import numpy as np
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,6 +37,7 @@ from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
 from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
 from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
 from adaptive_traffic.core.closed_loop import create_loop  # noqa: E402
+from adaptive_traffic.core.control.policies import HeadwayTable  # noqa: E402
 from adaptive_traffic.core.detection.adapters_tiled import (  # noqa: E402
     EnsembleDetector,
     TiledDetector,
@@ -43,6 +46,35 @@ from adaptive_traffic.core.detection.base import DetectorPort  # noqa: E402
 from adaptive_traffic.core.pipeline import StagedPipeline  # noqa: E402
 from adaptive_traffic.core.shadow import summarize  # noqa: E402
 from adaptive_traffic.core.video_runner import run_video_stream  # noqa: E402
+
+# One colour per class, shared with the UI through summary.json.
+CLASS_COLORS: dict[str, str] = {
+    "car": "#2563eb",
+    "two_wheeler": "#10b981",
+    "auto": "#f59e0b",
+    "bus": "#7c3aed",
+    "truck": "#dc2626",
+    "cycle": "#0ea5e9",
+}
+
+_BGR_COLORS = {
+    "car": (37, 99, 235),
+    "two_wheeler": (16, 185, 129),
+    "auto": (245, 158, 11),
+    "bus": (147, 51, 234),
+    "truck": (220, 38, 38),
+    "cycle": (14, 165, 233),
+}
+
+
+def explain_green(class_counts: Mapping[str, int], headways: HeadwayTable, startup_s: float) -> str:
+    """Plain-English derivation of the unclamped green for one frame."""
+    parts = []
+    for name, count in sorted(class_counts.items()):
+        seconds = headways.get(name)
+        parts.append(f"{count} {name} x {seconds:g}s")
+    total = startup_s + sum(int(n) * headways.get(name) for name, n in class_counts.items())
+    return f"{startup_s:g}s startup + " + " + ".join(parts) + f" = {total:.1f}s before cap"
 
 
 def make_row(idx: int, outcome: Mapping[str, Any], class_counts: Mapping[str, int]) -> dict:
@@ -120,6 +152,9 @@ def build_report(
         f"Model: `{summary.get('registry', 'unknown')}`  ",
         f"Box overlap limit: {summary.get('iou_threshold', 'unknown')}  ",
         f"Tile grid: {summary.get('tiles', 1)}  ",
+        "Phases: "
+        + ", ".join(f"P{int(k) + 1}={v}" for k, v in sorted(summary.get("group_names", {}).items()))
+        + "  ",
         f"Generated: {datetime.now(timezone.utc).isoformat(timespec='seconds')}",
         "",
         "> MEASURED - all values below come from the processed video frames.",
@@ -148,15 +183,17 @@ def build_report(
         "",
         "## Per frame",
         "",
-        "| Frame | Detected | Queued | Demands | Phase | Greens (s) | Cycle (s) | Write |",
-        "|---:|---:|---:|---|---|---|---:|---|",
+        "| Frame | Detected | Queued | Demands | Phase | Greens (s) | Cycle (s) "
+        "| Write | Green build |",
+        "|---:|---:|---:|---|---|---|---:|---|---|",
     ]
     for row in rows:
         greens = ", ".join(f"P{int(k) + 1}={float(v):.1f}" for k, v in row["greens"].items())
         out.append(
             f"| {row['frame']} | {row['detected']} | {row['queued']} | "
             f"{row['demands']} | {row['phase']} | {greens or '-'} | "
-            f"{row['cycle_length']:.1f} | {row['actuation'] or '-'} |"
+            f"{row['cycle_length']:.1f} | {row['actuation'] or '-'} | "
+            f"{row.get('green_explanation', '-')} |"
         )
 
     out += ["", "## Detection check", ""]
@@ -207,25 +244,51 @@ class _RecordingDetector:
         return result
 
 
-def _draw_frame(frame: Any, detections: list[Any], timecode: str, target: Path) -> None:
+def _draw_frame(
+    frame: Any, detections: list[Any], timecode: str, target: Path, show_zones: bool = True
+) -> None:
     img = frame.copy()
-    h, w = img.shape[:2]
-    if w > 960:
-        scale = 960 / w
-        img = cv2.resize(img, (960, int(h * scale)))
+    oh, ow = img.shape[:2]
+    if ow > 960:
+        scale = 960 / ow
+        img = cv2.resize(img, (960, int(oh * scale)))
         sx, sy = scale, scale
     else:
         sx, sy = 1.0, 1.0
+    h, w = img.shape[:2]
+
+    if show_zones:
+        # These are the estimator's picture-position buckets, not calibration.
+        overlay = np.zeros_like(img)
+        third = h // 3
+        zones = {
+            "N": (0, 0, w, third),
+            "S": (0, 2 * third, w, h),
+            "W": (0, third, w // 2, 2 * third),
+            "E": (w // 2, third, w, 2 * third),
+        }
+        for x1, y1, x2, y2 in zones.values():
+            cv2.rectangle(overlay, (x1, y1), (x2, y2), (90, 90, 90), 1)
+        img = cv2.addWeighted(overlay, 0.8, img, 1.0, 0)
+        for name, (x1, y1, _, _) in zones.items():
+            tx, ty = x1 + 8, max(20, y1 + 22)
+            cv2.putText(
+                img, name, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 3, cv2.LINE_AA
+            )
+            cv2.putText(
+                img, name, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA
+            )
+
     for det in detections:
         box = getattr(det, "bbox", None)
         if not box or len(box) != 4:
             continue
         x1, y1, x2, y2 = (int(round(float(v) * s)) for v, s in zip(box, (sx, sy, sx, sy)))
-        cv2.rectangle(img, (x1, y1), (x2, y2), (37, 99, 235), 2)
-        label = str(getattr(det, "class_name", "vehicle"))
+        name = str(getattr(det, "class_name", "vehicle"))
+        cv2.rectangle(img, (x1, y1), (x2, y2), _BGR_COLORS.get(name, (37, 99, 235)), 2)
         cv2.putText(
             img,
-            label,
+            name,
             (x1, max(16, y1 - 6)),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.5,
@@ -282,6 +345,12 @@ def main() -> int:
     )
     p.add_argument("--tiles", type=int, default=1, help="tile grid size; 1 = whole frame only")
     p.add_argument("--ensemble", default=None, help="second model registry to merge")
+    p.add_argument(
+        "--save-frames",
+        type=int,
+        default=0,
+        help="also save every Nth annotated frame for the frame-details dialog",
+    )
     p.add_argument("--out-dir", default=str(REPO / "output" / "video_test" / "run"))
     args = p.parse_args()
 
@@ -332,6 +401,12 @@ def main() -> int:
     recorder = _RecordingDetector(detector)
     pipe = StagedPipeline(recorder, QueueEstimator(profile, calibration=calibration))
     sim, ix_id = create_loop(city_profile=profile)
+    headways = HeadwayTable.from_city_profile(profile)
+    intersection = sim.intersections[ix_id]
+    group_names = {
+        i: "+".join(d.value[:2].upper() for d in group)
+        for i, group in enumerate(intersection.compatibility_groups)
+    }
     stmp = create_ntcip_adapter(
         {"ntcip_controller_ip": "127.0.0.1", "ntcip_stmp_port": 5000},
         mock=True,
@@ -362,10 +437,34 @@ def main() -> int:
                 detection_totals["pred"] += len(dets)
                 detection_totals["frames"] += 1
             row = make_row(idx, outcome, counts)
+            row["green_explanation"] = explain_green(counts, headways, 2.0)
+            gate = getattr(sim, "actuation_gate", None)
+            approved = getattr(gate, "approved", None) if gate else None
+            row["approved_greens"] = (
+                {str(p.phase_number - 1): float(p.green_time) for p in approved.phases}
+                if approved is not None
+                else {}
+            )
+            if args.save_frames and idx % args.save_frames == 0:
+                name = f"frame_{idx}.jpg"
+                _draw_frame(
+                    frame,
+                    dets,
+                    f"frame {idx} | {profile.name}",
+                    out_dir / name,
+                    show_zones=calibration is None,
+                )
+                row["thumbnail"] = name
             rows.append(row)
             handle.write(json.dumps(row) + "\n")
             handle.flush()
-            _draw_frame(frame, dets, f"frame {idx} | {profile.name}", latest_path)
+            _draw_frame(
+                frame,
+                dets,
+                f"frame {idx} | {profile.name}",
+                latest_path,
+                show_zones=calibration is None,
+            )
 
         try:
             summary = run_video_stream(
@@ -390,9 +489,11 @@ def main() -> int:
         detection_check = {
             **detection_totals,
             "recall": round(detection_totals["tp"] / detection_totals["gt"], 4),
-            "precision": round(detection_totals["tp"] / detection_totals["pred"], 4)
-            if detection_totals["pred"]
-            else 0.0,
+            "precision": (
+                round(detection_totals["tp"] / detection_totals["pred"], 4)
+                if detection_totals["pred"]
+                else 0.0
+            ),
             "labels_dir": str(labels_dir.relative_to(REPO)) if labels_dir else "",
         }
     report = {
@@ -403,6 +504,9 @@ def main() -> int:
         "registry": str(registry_path.relative_to(REPO)),
         "iou_threshold": args.iou,
         "tiles": args.tiles,
+        "class_colors": CLASS_COLORS,
+        "group_names": group_names,
+        "save_frames": args.save_frames,
         "class_totals": dict(class_totals),
         "detection_check": detection_check,
         **summary.summary_dict(),
