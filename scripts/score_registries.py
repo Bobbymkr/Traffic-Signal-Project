@@ -18,7 +18,6 @@ if str(SRC) not in sys.path:
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import cv2  # noqa: E402
-
 from detection_score import pred_boxes, read_yolo_boxes, score_frame  # noqa: E402
 from footage import err_stats  # noqa: E402
 

@@ -15,12 +15,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-
-import numpy as np
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
+
+import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
 SRC = REPO / "src"
