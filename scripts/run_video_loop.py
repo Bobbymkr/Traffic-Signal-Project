@@ -99,13 +99,13 @@ def main() -> int:
             if problems:
                 print("ERROR: unsafe production profile: " + "; ".join(problems))
                 return 1
-            trusted_ok, trusted_detail = lease_identity_trusted(
+            trusted_ok, _ = lease_identity_trusted(
                 lease,
                 runtime_settings.trusted_cosign_identities,
                 runtime_settings.cosign_oidc_issuer,
             )
             if not trusted_ok:
-                print(f"ERROR: lease trust refused: {trusted_detail}")
+                print("ERROR: lease trust refused.")
                 return 1
         report_path = Path(lease.shadow_report)
         report_bytes = report_path.read_bytes()
