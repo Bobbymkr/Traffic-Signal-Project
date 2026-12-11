@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Playground experiment result row",
+  "type": "object",
+  "required": ["frame", "source"],
+  "properties": {
+    "frame": {"type": "integer", "minimum": 0},
+    "source": {"type": "string"},
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "bbox_1000", "score"],
+        "properties": {
+          "name": {"type": "string"},
+          "key": {"type": ["string", "null"]},
+          "in_contract": {"type": "boolean"},
+          "score": {"type": "number", "minimum": 0, "maximum": 1},
+          "bbox_1000": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {"type": "number"}
+          },
+          "id": {"type": ["integer", "null"]}
+        }
+      }
+    },
+    "describe_ms": {"type": "number", "minimum": 0},
+    "extract_ms": {"type": "number", "minimum": 0},
+    "extract": {"type": "object"}
+  }
+}

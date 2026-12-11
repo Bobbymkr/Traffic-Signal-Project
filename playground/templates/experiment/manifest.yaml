@@ -1,0 +1,18 @@
+id: my-approach
+title: My approach
+status: probe
+baseline_snapshot: REPLACE_WITH_SYSTEM_SOURCE_SHA
+dataset_id: trafficcam-val-180
+matcher_version: 1
+dependencies: []
+commands:
+  - python playground/experiments/my-approach/probe.py --out-dir output/my-approach
+gate: recall >= baseline + 0.05 and precision >= 0.90
+result_files:
+  summary: results/summary.json
+  score: results/score.json
+  decision: results/decision.json
+raw:
+  frames_jsonl: raw/frames.jsonl
+  sha256: REPLACE_WITH_SHA256
+promotion_pr: ""

@@ -37,6 +37,10 @@ env:
     scripts/score_queue.py
     scripts/run_closed_loop.py
     scripts/bench_detect.py
+    playground/refresh.py
+    playground/shared/
+    playground/tools/
+    playground/experiments/mirage/probe.py
 
 jobs:
   lint:
@@ -70,7 +74,7 @@ jobs:
         run: isort --check-only --profile=black --line-length=100 ${{ env.LINT_PATHS }}
 
       - name: Run flake8 (errors + pyflakes)
-        run: flake8 --select=E9,F --max-line-length=100 --extend-ignore=E203,W503 src/ tests/ scripts/prepare_dataset.py scripts/footage.py scripts/score_queue.py scripts/run_closed_loop.py scripts/bench_detect.py scripts/bench_decide.py
+        run: flake8 --select=E9,F --max-line-length=100 --extend-ignore=E203,W503 src/ tests/ playground/ scripts/prepare_dataset.py scripts/footage.py scripts/score_queue.py scripts/run_closed_loop.py scripts/bench_detect.py scripts/bench_decide.py
 
   test:
     name: Tests (loop-fast scope)
@@ -97,6 +101,9 @@ jobs:
 
       - name: Run full verification suite (make verify scope)
         run: python -m pytest -q --no-header -p no:cacheprovider
+
+      - name: Check playground experiments
+        run: python playground/tools/validate.py
 
   eval:
     name: Eval matrix (adaptive vs fixed)

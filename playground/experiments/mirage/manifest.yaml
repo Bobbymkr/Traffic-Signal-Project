@@ -1,0 +1,20 @@
+id: mirage
+title: Cactus Compute Mirage VLM
+status: rejected
+baseline_snapshot: fee699d89ca4b8272cf8918e46b42f285dea557d
+dataset_id: trafficcam-val-180
+matcher_version: 1
+dependencies:
+  - cactus-compute==4.3.1
+commands:
+  - CACTUS_TELEMETRY=0 python playground/experiments/mirage/probe.py --max-frames 180 --mode both --out-dir output/mirage
+  - python scripts/score_registries.py --candidate-jsonl output/mirage/frames.jsonl --candidate-label mirage-describe --ious 0.5 0.6 --out-json output/mirage/score.json
+gate: recall >= baseline + 0.05 and precision >= 0.90
+result_files:
+  summary: results/summary.json
+  score: results/score.json
+  decision: results/decision.json
+raw:
+  frames_jsonl: raw/frames.jsonl
+  sha256: 52085c44abdc1c913300550cf9eb895ce391db60c18ee5c9f4713e833c93aae1
+promotion_pr: https://github.com/Bobbymkr/Traffic-Signal-Project/pull/10

@@ -16,43 +16,10 @@ import time
 from pathlib import Path
 from typing import Any
 
-REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO / "scripts"))
+REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO / "playground" / "shared"))
 
-# Open-vocabulary names -> the project's six-class contract.
-VEHICLE_ALIASES: dict[str, str] = {
-    "car": "car",
-    "sedan": "car",
-    "hatchback": "car",
-    "suv": "car",
-    "van": "car",
-    "motorcycle": "two_wheeler",
-    "motorbike": "two_wheeler",
-    "moto": "two_wheeler",
-    "bike": "two_wheeler",
-    "two_wheeler": "two_wheeler",
-    "scooter": "two_wheeler",
-    "cyclist": "cycle",
-    "taxi": "car",
-    "race car": "car",
-    "white car": "car",
-    "yellow car": "car",
-    "bus": "bus",
-    "minibus": "bus",
-    "mini_bus": "bus",
-    "truck": "truck",
-    "lcv": "truck",
-    "tractor": "truck",
-    "bicycle": "cycle",
-    "cycle": "cycle",
-    "auto": "autorickshaw",
-    "autorickshaw": "autorickshaw",
-    "auto rickshaw": "autorickshaw",
-    "e_rickshaw": "autorickshaw",
-    "e-rickshaw": "autorickshaw",
-    "tempo": "autorickshaw",
-}
-SIX = {"car", "two_wheeler", "bus", "truck", "cycle", "autorickshaw"}
+from aliases import SIX, VEHICLE_ALIASES  # noqa: E402
 
 FORM = {
     "vehicle_class": {

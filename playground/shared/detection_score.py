@@ -2,13 +2,15 @@
 
 Class-agnostic by design: a correct box of the wrong class still counts as a
 hit. That is a deliberate first pass — it measures whether the model *found*
-the vehicle. Class-aware scoring is a later refinement.
+the vehicle. Class-aware scoring is reported separately.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any, Iterable, Sequence
+
+MATCHER_VERSION = 1
 
 # (class_id, x1, y1, x2, y2)
 Box = tuple[int, int, int, int, int]

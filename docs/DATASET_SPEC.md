@@ -73,7 +73,7 @@ names:
 > Unknown names must never silently become `car`, because that would invent a
 > discharge rate. Cactus Mirage was tested on 180 labelled frames and rejected
 > for promotion; its names, mapping table and measured recall are in
-> `MIRAGE_EVAL.md`.
+> `playground/experiments/mirage/README.md`.
 
 ## 3. Label format
 

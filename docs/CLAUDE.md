@@ -45,7 +45,7 @@ From `AGENTS.md`, run from the project root on Windows:
 graphify update .
 ```
 
-Current full-suite count: 205 passed, 1 unrelated deprecation warning.
+Current full-suite count: 209 passed, 1 unrelated deprecation warning.
 
 ## Pointers
 

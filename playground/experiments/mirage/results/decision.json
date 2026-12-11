@@ -1,0 +1,9 @@
+{
+  "status": "FAIL",
+  "gate": "recall >= baseline + 0.05 and precision >= 0.90",
+  "baseline": {"recall": 0.267, "precision": 0.954},
+  "measured": {"recall": 0.18, "precision": 0.4814, "iou": 0.5},
+  "reason": "Recall did not improve; precision is far below 0.90; 2202 non-contract objects and ~5 s/frame latency.",
+  "pr": "https://github.com/Bobbymkr/Traffic-Signal-Project/pull/10",
+  "decided_at": "2026-12-11"
+}

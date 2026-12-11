@@ -72,6 +72,12 @@ repos:
   #   pre-commit run skillspector-scan --all-files   or   make scan-skills)
   - repo: local
     hooks:
+      - id: playground-refresh
+        name: refresh playground snapshot and generated docs
+        entry: python playground/refresh.py
+        language: system
+        pass_filenames: false
+        files: ^(models/registry/.*/metadata\.json|configs/device\.yaml|src/adaptive_traffic/core/control/policies\.py|docs/BENCHMARKS\.md|docs/DATASET_SPEC\.md|pyproject\.toml)$
       - id: skillspector-scan
         name: skillspector (agent-skills supply-chain scan)
         entry: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/scan_skills.ps1

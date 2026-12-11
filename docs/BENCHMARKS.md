@@ -276,7 +276,7 @@ numbers (74 ms NPU / 107 ms CPU) are not local measurements.
 It also produced 2202 non-contract objects (trees, fences, road, signs) and
 `extract()` agreed with the labelled majority class on only 17.2% of frames.
 Gate was +0.05 recall at precision ≥ 0.90 — not met. Rejected; full evidence
-in `MIRAGE_EVAL.md`.
+in `playground/experiments/mirage/README.md`.
 
 ## Static-int8 Anchor (2026-10-11, Colab full BMD-45 val — KEEP fp32)
 

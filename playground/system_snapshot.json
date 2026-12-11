@@ -1,0 +1,55 @@
+{
+  "generated_at": "2026-12-11T03:43:01+00:00",
+  "system_source_sha": "fee699d89ca4b8272cf8918e46b42f285dea557d",
+  "python": "3.11.15",
+  "model": {
+    "name": "india-yolov8n-final",
+    "classes": [
+      "car",
+      "motorcycle",
+      "bus",
+      "truck",
+      "bicycle",
+      "auto"
+    ],
+    "mAP50": 0.8477,
+    "per_class_mAP50": {
+      "car": 0.9189,
+      "motorcycle": 0.8887,
+      "bus": 0.846,
+      "truck": 0.8294,
+      "bicycle": 0.6859,
+      "auto": 0.9171
+    },
+    "sha256": "44caa5332456abdc552400bebd0d054621d0675c847c428f15266fbdccdbf116"
+  },
+  "device_tier": {
+    "active_tier": "low",
+    "registry": "models/registry/india-yolov8n-final"
+  },
+  "timing": {
+    "default_headways": {
+      "two_wheeler": 1.0,
+      "car": 2.0,
+      "autorickshaw": 2.0,
+      "cycle": 1.0,
+      "tractor": 2.5,
+      "bus": 3.2,
+      "truck": 3.2,
+      "bus_pedigree": 3.2
+    },
+    "cycle_budget_s": 120.0
+  },
+  "baseline_metrics": {
+    "recall": 0.267,
+    "precision": 0.954
+  },
+  "dataset_contract": {
+    "classes": [],
+    "source": "docs/DATASET_SPEC.md"
+  },
+  "shared_file_hashes": {
+    "detection_score": "9db3ec64e52833172004c6a4752786aff1b2d423371cc87c473cd4f56087ed03",
+    "aliases": "0f24413b505f22c13216cda27b0fafb5d3b58484563e411fb88ba42e456bd39e"
+  }
+}

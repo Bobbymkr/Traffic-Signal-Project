@@ -53,7 +53,7 @@ whether the claims are honest. Read this before quoting a number from a demo.
 | Keep tiling opt-in | It adds recall but costs precision and about 5x inference time. | Make 2x2 tiles the default |
 | Reject two-model merge | On 30 frames it gave 0.211 recall / 0.932 precision vs 0.207 / 0.974 for TrafficCAM alone. | Keep an ensemble that buys nothing |
 | Test Mirage as an open-vocabulary detector | It can name vehicles outside six classes; worth measuring before accepting the class ceiling as permanent. | Assume open vocabulary alone solves the problem |
-| Reject Mirage for promotion | On 180 frames it scored 0.180 recall / 0.481 precision at IoU 0.5, with 2202 non-vehicle objects and ~5 s/frame latency. Gate required +0.05 recall at precision ≥ 0.90. Full evidence: `MIRAGE_EVAL.md`. | Change the canonical detector on a vendor demo claim |
+| Reject Mirage for promotion | On 180 frames it scored 0.180 recall / 0.481 precision at IoU 0.5, with 2202 non-vehicle objects and ~5 s/frame latency. Gate required +0.05 recall at precision ≥ 0.90. Full evidence: `playground/experiments/mirage/README.md`. | Change the canonical detector on a vendor demo claim |
 | Move advanced detection settings into the Operator layer | NN/g progressive disclosure: show frequent essentials first, advanced only on request. Present stays clean. | Showing tile and ensemble controls to a presenter |
 | Use native Streamlit patterns (segmented control, horizontal wrapping bar, bordered metric cards with deltas, row dialog) | Streamlit 1.62 best practices and advanced-dashboard guidance; native elements inherit theme, accessibility and upgrades. | Custom HTML cards and a horizontal radio |
 | Show the approved plan under the proposed plan and explain the green arithmetic | WhatIfDesign: every KPI needs context; a number without a reference point is hard to trust. | A faded strip with no stated reason |
@@ -62,8 +62,8 @@ whether the claims are honest. Read this before quoting a number from a demo.
 
 | Step | Command or action | Result |
 |---|---|---|
-| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 198 passed |
-| Full gate | `pytest -q` | 205 passed, 1 unrelated deprecation warning |
+| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 202 passed |
+| Full gate | `pytest -q` | 209 passed, 1 unrelated deprecation warning |
 | Lint on touched files | `flake8 --max-line-length=100 --extend-ignore=E203,W503` | 0 findings |
 | Page load | headless `AppTest`, switch to Video Test | no exceptions; Model, Box overlap, Tile grid and second-model controls present |
 | Repeatable score | `score_registries.py` on 180 labelled frames, four configs | recall 0.174–0.267, table in `BENCHMARKS.md` |
@@ -177,7 +177,7 @@ Results land in `output/video_test/ui_run/` when run from the screen, or in the
 | Day-to-day operation | `docs/EASY_START_GUIDE.md` |
 | Agent instructions and gates | `AGENTS.md`, `MEMORY.md` |
 | This decision record | `docs/VIDEO_TEST_DECISION_RECORD.md` |
-| Mirage A/B evidence | `docs/MIRAGE_EVAL.md` |
+| Mirage A/B evidence | `playground/experiments/mirage/README.md` |
 
 ## 10. Change log
 
@@ -187,4 +187,4 @@ Results land in `output/video_test/ui_run/` when run from the screen, or in the
 | 2026-12-09 | Letterbox preprocessing, IoU 0.6 in the video test, opt-in TrafficCAM registry, `decide` timing; recall measured and recorded here. |
 | 2026-12-09 | 180-frame scoring harness, per-class threshold fix, opt-in 2x2 tiling, rejected two-model merge, and detection recall in the report/UI. |
 | 2026-12-10 | Screen redesign from current research: Present/Operator segmented control, operator-only advanced layer, wrapping run bar, KPI cards with deltas and sparklines, class legend and picture-zone overlay, approved-plan band, green-time derivation, progress/skeleton, frame-details dialog and last-five-run history. |
-| 2026-12-11 | Mirage A/B probe on all 180 labelled frames; gate not met; rejected for promotion. Evidence and mapping rules in `MIRAGE_EVAL.md`. |
+| 2026-12-11 | Mirage A/B probe on all 180 labelled frames; gate not met; rejected for promotion. Evidence and mapping rules in `playground/experiments/mirage/README.md`. |

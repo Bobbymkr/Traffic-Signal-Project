@@ -133,6 +133,12 @@ verify:
 	pytest -q
 	flake8 src/adaptive_traffic --count
 
+playground-refresh:
+	python playground/refresh.py
+
+playground-check:
+	python playground/tools/validate.py
+
 eval:
 	python evals/runner.py
 

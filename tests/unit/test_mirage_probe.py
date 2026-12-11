@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "playground" / "shared"))
 
-from mirage_probe import SIX, VEHICLE_ALIASES  # noqa: E402
+from aliases import SIX, VEHICLE_ALIASES  # noqa: E402
 
 
 def test_vehicle_synonyms_map_to_headway_keys():
