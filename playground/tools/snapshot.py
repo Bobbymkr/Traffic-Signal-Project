@@ -15,7 +15,6 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "playground" / "shared"))
 
 from canonical import (  # noqa: E402
-    CANONICAL_PATHS,
     canonical_file_hashes,
     canonical_source_sha,
     fingerprint_hashes,
