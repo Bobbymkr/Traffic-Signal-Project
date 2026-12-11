@@ -2,6 +2,6 @@
 #   pip install -r requirements-lint.txt
 # (pyproject carries floor-pins only, which lets CI and local drift apart and
 # fail identical code on formatting rules.)
-black==26.5.1
+black==26.10.1
 isort==8.0.1
 flake8==7.3.0
