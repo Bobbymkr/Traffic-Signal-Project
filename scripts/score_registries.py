@@ -13,13 +13,15 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SRC = REPO / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+PLAYGROUND = REPO / "playground" / "shared"
+for path in (SRC, PLAYGROUND, Path(__file__).resolve().parent):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
 
 import cv2  # noqa: E402
 from detection_score import pred_boxes, read_yolo_boxes, score_frame  # noqa: E402
 from footage import err_stats  # noqa: E402
+from score_candidates import score_candidate_jsonl  # noqa: E402
 
 from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
 from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
@@ -90,6 +92,8 @@ def main() -> int:
     p.add_argument("--ious", nargs="+", type=float, default=[0.45, 0.6])
     p.add_argument("--tiles", type=int, default=1)
     p.add_argument("--ensemble", default=None)
+    p.add_argument("--candidate-jsonl", default=None, help="Mirage probe frames.jsonl")
+    p.add_argument("--candidate-label", default="mirage")
     p.add_argument("--city", default="mumbai")
     p.add_argument("--conf", type=float, default=0.45)
     p.add_argument("--max-frames", type=int, default=0)
@@ -105,6 +109,31 @@ def main() -> int:
     profile = get_city_profile(args.city)
     estimator = QueueEstimator(profile)
     results = []
+    if args.candidate_jsonl:
+        candidate = REPO / args.candidate_jsonl
+        for iou in args.ious:
+            row = score_candidate_jsonl(
+                candidate,
+                frames_dir,
+                labels_dir,
+                args.max_frames,
+                iou,
+                args.candidate_label,
+            )
+            results.append(row)
+            print(
+                f"{row['registry']:42s} iou={iou:.2f} tp={row['tp']:4d} "
+                f"recall={row['recall']:.3f} precision={row['precision']:.3f} "
+                f"class_acc={row['class_accuracy']:.3f} extra={row['extra_objects']} "
+                f"frames={row['frames']}"
+            )
+        if args.out_json:
+            out = REPO / args.out_json
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(results, indent=2), encoding="utf-8")
+            print(f"saved {out}")
+        return 0
+
     for registry in args.registries:
         for iou in args.ious:
             det = build_detector(

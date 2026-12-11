@@ -247,3 +247,24 @@ class OnnxDetector(DetectorPort):
             nms_threshold=self.iou_threshold,
         )
         return np.array(indices).flatten().tolist()
+
+
+def create_detector(config: dict, city_profile: Optional[CityProfile] = None) -> OnnxDetector:
+    """Build an ONNX detector from device-tier config."""
+    if "registry_dir" in config:
+        return OnnxDetector.from_registry(
+            config["registry_dir"],
+            city_profile=city_profile,
+            **{
+                k: config[k]
+                for k in ("prefer_int8", "confidence_threshold", "iou_threshold", "providers")
+                if k in config
+            },
+        )
+    return OnnxDetector(
+        model_path=config.get("model_path", "models/registry/india-yolov8n-final/model.onnx"),
+        confidence_threshold=config.get("confidence_threshold", 0.5),
+        iou_threshold=config.get("iou_threshold", 0.45),
+        providers=config.get("providers"),
+        city_profile=city_profile,
+    )

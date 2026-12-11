@@ -18,53 +18,48 @@ Stdlib only; duck-typed city_profile (reads ``discharge_headways`` /
 ``cycle_budget_s`` when present, else built-in defaults).
 """
 
+import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Dict, List, Optional, Sequence
+
+from adaptive_traffic.config.class_catalog import load_catalog
+
+logger = logging.getLogger(__name__)
+
+UNKNOWN_KEY = "unknown"
+
+_CATALOG = load_catalog()
 
 # ---------------------------------------------------------------------------
 # Headways: per-class discharge seconds (PCE defaults; cities override via
 # CityProfile.discharge_headways after trial-and-error calibration).
 # ---------------------------------------------------------------------------
 
-DEFAULT_HEADWAYS: Dict[str, float] = {
-    "two_wheeler": 1.0,
-    "car": 2.0,
-    "autorickshaw": 2.0,
-    "cycle": 1.0,
-    "tractor": 2.5,
-    "bus": 3.2,
-    "truck": 3.2,
-    "bus_pedigree": 3.2,
-}
+# Source: configs/classes.yaml. Fallback literals live in the catalog loader.
+DEFAULT_HEADWAYS: Dict[str, float] = dict(_CATALOG["headways"])
 
 # Detector/model class names -> headway keys (6-class contract + legacy names).
-CLASS_ALIASES: Dict[str, str] = {
-    "car": "car",
-    "motorcycle": "two_wheeler",
-    "moto": "two_wheeler",
-    "two_wheeler": "two_wheeler",
-    "bus": "bus",
-    "truck": "truck",
-    "bicycle": "cycle",
-    "cycle": "cycle",
-    "auto": "autorickshaw",
-    "autorickshaw": "autorickshaw",
-    "three-wheeler": "autorickshaw",
-    "tractor": "tractor",
-    "bus_pedigree": "bus_pedigree",
-    "van": "car",
-    "lcv": "truck",
-    "muv": "car",
-    "suv": "car",
-    "sedan": "car",
-    "hatchback": "car",
-}
+CLASS_ALIASES: Dict[str, str] = dict(_CATALOG["aliases"])
+
+
+@lru_cache(maxsize=256)
+def _warn_unknown(name: str) -> None:
+    logger.warning("unknown vehicle class %r -> %s bucket (no headway assigned)", name, UNKNOWN_KEY)
 
 
 def normalize_class(name: str) -> str:
-    """Map any detector/estimator class name to a headway-table key."""
-    return CLASS_ALIASES.get((name or "").lower(), "car")
+    """Map a class name to a headway key; unknown names get their own bucket.
+
+    Never fall back to ``car``: that would invent a 2 s discharge rate for a
+    vehicle type the policy layer does not understand.
+    """
+    key = CLASS_ALIASES.get((name or "").lower())
+    if key is None:
+        _warn_unknown(name or "")
+        return UNKNOWN_KEY
+    return key
 
 
 class HeadwayTable:
@@ -73,7 +68,10 @@ class HeadwayTable:
     def __init__(self, overrides: Optional[Dict[str, float]] = None):
         table = dict(DEFAULT_HEADWAYS)
         for k, v in (overrides or {}).items():
-            table[normalize_class(k)] = float(v)
+            key = normalize_class(k)
+            if key == UNKNOWN_KEY:
+                continue
+            table[key] = float(v)
         self.table = table
 
     @classmethod
@@ -82,7 +80,10 @@ class HeadwayTable:
         return cls(dict(overrides))
 
     def get(self, class_name: str) -> float:
-        return self.table.get(normalize_class(class_name), 2.0)
+        key = normalize_class(class_name)
+        if key == UNKNOWN_KEY:
+            return 0.0
+        return self.table.get(key, 2.0)
 
 
 # ---------------------------------------------------------------------------
@@ -107,7 +108,7 @@ class WeightedDischargeGreen(GreenPolicyPort):
     """startup + sum(n_class * h_class): a bus costs more than a bike."""
 
     def compute(self, class_counts, headways, startup_s):
-        total = sum(int(n) * headways.get(c) for c, n in class_counts.items())
+        total = sum(int(n) * headways.get(c) for c, n in class_counts.items() if c != UNKNOWN_KEY)
         return startup_s + total
 
 
@@ -118,7 +119,8 @@ class FlatHeadwayGreen(GreenPolicyPort):
         self.headway_s = headway_s
 
     def compute(self, class_counts, headways, startup_s):
-        return startup_s + sum(int(n) for n in class_counts.values()) * self.headway_s
+        known = sum(int(n) for c, n in class_counts.items() if c != UNKNOWN_KEY)
+        return startup_s + known * self.headway_s
 
 
 # ---------------------------------------------------------------------------

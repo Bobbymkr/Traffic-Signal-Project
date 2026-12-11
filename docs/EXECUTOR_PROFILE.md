@@ -75,7 +75,7 @@ You said Makefile targets are the ONLY check. No other way.
 Proof: `AGENTS.md:14-23` lists loop-fast, verify, bench-sim, eval, graph-update, scan-skills, and gives the exact Windows commands.
 
 Your gates are fixed numbers (current; history in BENCHMARKS.md):
-- make verify: 203 passed, 1 unrelated deprecation warning
+- make verify: 221 passed, 1 unrelated deprecation warning
 - make eval: 11 out of 11 adaptive wins
 - bench_detect: 5.1-8.2 fps CPU fp32 (real frames)
 - bench_decide: ~1.2ms p50 and ~1.7ms p95 at 300 boxes

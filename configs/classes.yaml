@@ -1,0 +1,54 @@
+# Single source for vehicle class identity across detection, policies and UI.
+# Two namespaces are intentional:
+#   model names  = what a detector emits (car, motorcycle, auto, ...)
+#   headway keys = what the timing policy discharges (car, two_wheeler, ...)
+# Unknown names are NOT aliased: they go to the `unknown` bucket and get no
+# invented headway. See core/control/policies.py::normalize_class.
+version: 1
+
+model_classes:
+  - car
+  - motorcycle
+  - bus
+  - truck
+  - bicycle
+  - auto
+
+headways:
+  two_wheeler: 1.0
+  car: 2.0
+  autorickshaw: 2.0
+  cycle: 1.0
+  tractor: 2.5
+  bus: 3.2
+  truck: 3.2
+  bus_pedigree: 3.2
+
+aliases:
+  car: car
+  motorcycle: two_wheeler
+  moto: two_wheeler
+  two_wheeler: two_wheeler
+  bus: bus
+  truck: truck
+  bicycle: cycle
+  cycle: cycle
+  auto: autorickshaw
+  autorickshaw: autorickshaw
+  three-wheeler: autorickshaw
+  tractor: tractor
+  bus_pedigree: bus_pedigree
+  van: car
+  lcv: truck
+  muv: car
+  suv: car
+  sedan: car
+  hatchback: car
+
+colors:
+  car: "#2563eb"
+  two_wheeler: "#10b981"
+  autorickshaw: "#f59e0b"
+  bus: "#7c3aed"
+  truck: "#dc2626"
+  cycle: "#0ea5e9"

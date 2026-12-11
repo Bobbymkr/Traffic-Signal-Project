@@ -1,0 +1,32 @@
+[
+  {
+    "tp": 985,
+    "fp": 1061,
+    "fn": 4486,
+    "frames": 180,
+    "gt": 5471,
+    "pred": 2046,
+    "class_correct": 620,
+    "extra_objects": 2202,
+    "recall": 0.18,
+    "precision": 0.4814,
+    "class_accuracy": 0.6294,
+    "registry": "mirage-describe",
+    "iou": 0.5
+  },
+  {
+    "tp": 791,
+    "fp": 1255,
+    "fn": 4680,
+    "frames": 180,
+    "gt": 5471,
+    "pred": 2046,
+    "class_correct": 543,
+    "extra_objects": 2202,
+    "recall": 0.1446,
+    "precision": 0.3866,
+    "class_accuracy": 0.6865,
+    "registry": "mirage-describe",
+    "iou": 0.6
+  }
+]

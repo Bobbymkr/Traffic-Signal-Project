@@ -1,0 +1,56 @@
+{
+  "generated_at": "2026-12-11T15:27:54+00:00",
+  "system_source_sha": "369d79cf6abec99e0cf0f3497f2ef37cee273649",
+  "source_fingerprint": "3826d17f52255ae834444f1616b0b20d567bd2292b3a80201662026e235a5611",
+  "canonical_file_hashes": {
+    "models/registry/india-yolov8n-final/metadata.json": "47310c991bb06bca32c6ff402fe8346b338be7c8db5a295779a63cbb2c01f9d2",
+    "configs/device.yaml": "f30de480c85a312e9d3770aa3e24b541fb65d00d9bb47c7b93874c893d562cae",
+    "configs/classes.yaml": "675be119153706345d4d69640991681783264a847eb1f98137421ab1be8190c7",
+    "src/adaptive_traffic/core/control/policies.py": "b9a54369872709a5ce16d92142c5200547504688e0259e4e1c30408aa99da3c9",
+    "docs/BENCHMARKS.md": "891540eb612e738e9a361284d1e8155eed6fac43d02f56e26a0f22f0d6c07641",
+    "docs/DATASET_SPEC.md": "4ff12f7d9f991c1674edea9264467ff25e572cff33f1a09a3c9149cd6733d55b",
+    "pyproject.toml": "51d8890e48f971b6f0057c7cf92647020d7d7d697396b4a654e25b3a29f59ca5"
+  },
+  "python": "3.11.15",
+  "model": {
+    "name": "india-yolov8n-final",
+    "classes": [
+      "car",
+      "motorcycle",
+      "bus",
+      "truck",
+      "bicycle",
+      "auto"
+    ],
+    "mAP50": 0.8477,
+    "per_class_mAP50": {
+      "car": 0.9189,
+      "motorcycle": 0.8887,
+      "bus": 0.846,
+      "truck": 0.8294,
+      "bicycle": 0.6859,
+      "auto": 0.9171
+    },
+    "sha256": "44caa5332456abdc552400bebd0d054621d0675c847c428f15266fbdccdbf116"
+  },
+  "device_tier": {
+    "active_tier": "low",
+    "registry": "models/registry/india-yolov8n-final"
+  },
+  "timing": {
+    "default_headways": {},
+    "cycle_budget_s": 120.0
+  },
+  "baseline_metrics": {
+    "recall": 0.267,
+    "precision": 0.954
+  },
+  "dataset_contract": {
+    "classes": [],
+    "source": "docs/DATASET_SPEC.md"
+  },
+  "shared_file_hashes": {
+    "detection_score": "9db3ec64e52833172004c6a4752786aff1b2d423371cc87c473cd4f56087ed03",
+    "aliases": "0f24413b505f22c13216cda27b0fafb5d3b58484563e411fb88ba42e456bd39e"
+  }
+}

@@ -1,0 +1,5 @@
+version: 1
+description: Experimental approaches tested against the canonical system.
+experiments:
+  - id: mirage
+    path: experiments/mirage

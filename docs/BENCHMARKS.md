@@ -262,6 +262,30 @@ per-class confidence fix is in but made no measurable difference here.
 Recommended default for this footage: TrafficCAM weights at IoU 0.6;
 use tiles only when missing vehicles matters more than false ones.
 
+### Mirage VLM probe (2026-12-11, same 180 frames)
+
+Not an ONNX registry — `cactus-compute` 4.3.1, `describe()` with objects only,
+boxes mapped from 0–1000 to pixels, contract classes only. The vendor's phone
+numbers (74 ms NPU / 107 ms CPU) are not local measurements.
+
+| Config | tp | Recall | Precision | Class accuracy | p50 local |
+|--------|---:|-------:|----------:|---------------:|----------:|
+| Mirage, IoU 0.5 | 985 | 0.180 | 0.481 | 0.629 | 4970 ms |
+| Mirage, IoU 0.6 | 791 | 0.145 | 0.387 | 0.686 | 4970 ms |
+
+It also produced 2202 non-contract objects (trees, fences, road, signs) and
+`extract()` agreed with the labelled majority class on only 17.2% of frames.
+Gate was +0.05 recall at precision ≥ 0.90 — not met. Rejected; full evidence
+in `playground/experiments/mirage/README.md`.
+
+After this probe, `normalize_class` stopped mapping unknown names to `car`.
+Unknown names now get an `unknown` bucket and no headway, so these Mirage
+numbers describe the old policy and are stamped STALE in the playground.
+
+Playground freshness is now based on a content fingerprint of the canonical
+files, not on `git log`. GitHub's shallow PR merge checkout previously made the
+validator compare against the synthetic merge commit and fail spuriously.
+
 ## Static-int8 Anchor (2026-10-11, Colab full BMD-45 val — KEEP fp32)
 
 `evals/results/anchor_bmdval_2026-10-11.txt`: v6b recipe (static MinMax-QDQ, backbone

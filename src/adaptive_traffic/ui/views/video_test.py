@@ -24,6 +24,7 @@ import streamlit as st
 
 from adaptive_traffic.config.city_profiles import list_city_profiles
 from adaptive_traffic.ui._cycle import cycle_strip, state_sentence, step
+from adaptive_traffic.ui._facts import get_default_registry, list_registry_models
 from adaptive_traffic.ui.theme import ACCENT, heading, tagline
 
 REPO = Path(__file__).resolve().parents[4]
@@ -197,19 +198,31 @@ def _controls() -> None:
     if video is not None:
         st.caption(f"Using: `{video.relative_to(REPO) if video.is_relative_to(REPO) else video}`")
 
-    model_choice, iou, tiles, ensemble = "Device default", 0.6, 1, False
+    choices = list_registry_models()
+    default_registry = get_default_registry()
+    default_label = next(
+        (label for label, path in choices.items() if path == default_registry),
+        next(iter(choices), "Device default"),
+    )
+    model_choice = default_label
+    iou, tiles, ensemble = 0.6, 1, False
+    merge_with = model_choice
     cal_raw, gt_raw, labels_raw, save_frames = "", "", "", 0
     if advanced:
         with st.expander("Detection settings (operator layer)"):
-            model_choice = (
-                st.segmented_control(
-                    "Model", ("Device default", "TrafficCAM fine-tune"), key="vt_model"
+            if choices:
+                model_choice = st.selectbox(
+                    "Model", list(choices), index=list(choices).index(default_label), key="vt_model"
                 )
-                or "Device default"
-            )
+            else:
+                st.info("No model registry with metadata.json was found.")
             iou = st.slider("Box overlap limit", 0.3, 0.8, 0.6, 0.05, key="vt_iou")
             tiles = st.slider("Tile grid (1 = whole frame)", 1, 3, 1, 1, key="vt_tiles")
             ensemble = st.checkbox("Merge a second model", key="vt_ensemble")
+            merge_with = model_choice
+            if ensemble and len(choices) > 1:
+                others = [name for name in choices if name != model_choice]
+                merge_with = st.selectbox("Merge with", others, key="vt_merge")
             save_frames = st.slider("Save every Nth frame", 0, 20, 10, 5, key="vt_save")
             st.caption(
                 "Tiles and a second model find more vehicles but cost time and precision. "
@@ -254,12 +267,9 @@ def _controls() -> None:
     ]
     if save_frames:
         cmd += ["--save-frames", str(save_frames)]
-    if model_choice == "TrafficCAM fine-tune":
-        cmd += ["--registry", "models/registry/india-yolov8n-trafficcam"]
-        if ensemble:
-            cmd += ["--ensemble", "models/registry/india-yolov8n-final"]
-    if ensemble and model_choice != "TrafficCAM fine-tune":
-        cmd += ["--ensemble", "models/registry/india-yolov8n-trafficcam"]
+    cmd += ["--registry", choices.get(model_choice, default_registry)]
+    if ensemble and merge_with in choices and merge_with != model_choice:
+        cmd += ["--ensemble", choices[merge_with]]
     for flag, raw in (
         ("--calibration", cal_raw),
         ("--gt-csv", gt_raw),

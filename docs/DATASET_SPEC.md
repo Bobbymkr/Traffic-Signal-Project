@@ -67,6 +67,18 @@ names:
 > Pedestrian is deliberately absent. The detector also cannot say which way a
 > vehicle is travelling — it sees one frame at a time. Full evidence and the
 > decisions taken: `VIDEO_TEST_DECISION_RECORD.md`.
+>
+> **SINGLE SOURCE**: `configs/classes.yaml` now holds model names, headway
+> keys, aliases and display colours. `core/control/policies.py` and
+> `scripts/run_video_test.py` load it; a CI test asserts it agrees with the
+> registry metadata. Keep the two namespaces distinct.
+>
+> **OPEN VOCABULARY RULE**: a model that can name vehicles beyond these six
+> must still map each name to a headway key explicitly, with an `other` bucket.
+> Unknown names must never silently become `car`, because that would invent a
+> discharge rate. Cactus Mirage was tested on 180 labelled frames and rejected
+> for promotion; its names, mapping table and measured recall are in
+> `playground/experiments/mirage/README.md`.
 
 ## 3. Label format
 
