@@ -41,7 +41,15 @@ npm run build   # tsc --noEmit && vite build — the spike gate
   (downloads), GlassPopover ("how this green was made") are built in.
 - The ensemble Checkbox is UI-only in this spike (second registry not wired) — labelled in the UI.
 
-## Gate checks still outstanding (before any promotion decision)
+## Decision: PARKED (2026-12-11)
+
+Manual pass by the user on both servers (spike + Streamlit): nothing looked off, all
+working. Promotion to a React shell is **not** proceeding; Streamlit remains the
+canonical dashboard with the Phase-0 glass-informed theme. This spike stays in
+`playground/` as proof. Reopen only via a fresh decision — the migration order
+would be Live Demo → Dashboard → Overview → Comparison → Metrics → Settings.
+
+## Gate checks still outstanding (only if this is ever promoted)
 
 - No-WebGL2 fallback screenshot, reduced-motion pass, keyboard-only run flow,
   interaction fps on the target machine — not yet run by hand (components are native

@@ -32,6 +32,17 @@ def test_numbers_tabular_and_panels_rounded_16():
     assert "border-radius:16px" in card("T", "1", tone="#2563eb")
 
 
+def test_no_deprecated_use_container_width():
+    roots = [SRC / "adaptive_traffic" / "ui", SRC / "ui"]
+    offenders = [
+        str(p)
+        for root in roots
+        for p in root.rglob("*.py")
+        if "use_container_width" in p.read_text(encoding="utf-8")
+    ]
+    assert offenders == []
+
+
 def test_truth_chip_stays_plain_static():
     # Vendor law: status text must be readable at a glance, never flowing glass (GlassBadge).
     html = chip("MEASURED")
