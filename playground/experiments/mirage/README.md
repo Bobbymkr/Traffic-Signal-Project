@@ -27,7 +27,7 @@ Recall 0.267 · Precision 0.954 · model
 
 Model `india-yolov8n-final` · mAP50 0.8477 · device tier
 `low` · cycle budget 120.0 s · system source
-`d0ea4b11`.
+`369d79cf`.
 
 If the freshness badge says STALE, the canonical system changed after this
 experiment. The numbers above remain historical; re-run the experiment to
