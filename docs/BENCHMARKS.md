@@ -286,6 +286,11 @@ Playground freshness is now based on a content fingerprint of the canonical
 files, not on `git log`. GitHub's shallow PR merge checkout previously made the
 validator compare against the synthetic merge commit and fail spuriously.
 
+Security hardening (2026-12-11) added a Bandit medium+ CI gate (clean after
+fixing the unsafe `torch.load` and SHA1 cache key), a fail-closed production
+profile, authenticated API routes, STMP sender validation, and pinned cosign
+trust for field leases. See `VIDEO_TEST_DECISION_RECORD.md`.
+
 ## Static-int8 Anchor (2026-10-11, Colab full BMD-45 val — KEEP fp32)
 
 `evals/results/anchor_bmdval_2026-10-11.txt`: v6b recipe (static MinMax-QDQ, backbone

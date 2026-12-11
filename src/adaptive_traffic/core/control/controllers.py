@@ -314,7 +314,9 @@ class DQNController(BaseController):
             # Load pretrained weights if available
             model_path = config.get("model_path")
             if model_path:
-                self.model.load_state_dict(torch.load(model_path, map_location="cpu"))
+                self.model.load_state_dict(
+                    torch.load(model_path, map_location="cpu", weights_only=True)
+                )
                 logger.info(f"Loaded DQN model from {model_path}")
 
             self.model.eval()

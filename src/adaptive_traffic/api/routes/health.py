@@ -6,8 +6,9 @@ from datetime import datetime
 from pathlib import Path
 
 import yaml
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 
+from adaptive_traffic.api.auth import require_api_key
 from adaptive_traffic.config.settings import get_settings
 
 router = APIRouter()
@@ -35,8 +36,11 @@ async def readiness_check():
         tier = str(device.get("active_tier", "low"))
         if tier == "auto":
             tier = "low"  # CPU-only box default until auto-detect lands
-        reg = str(((device.get("detection") or {}).get("low") or {}).get(
-            "registry_dir", "models/registry/india-yolov8n-final"))
+        reg = str(
+            ((device.get("detection") or {}).get("low") or {}).get(
+                "registry_dir", "models/registry/india-yolov8n-final"
+            )
+        )
         registry_ok = (repo / reg).is_dir()
     except OSError:
         registry_ok = False
@@ -64,7 +68,7 @@ async def version():
     }
 
 
-@router.get("/metrics")
+@router.get("/metrics", dependencies=[Depends(require_api_key)])
 async def prometheus_metrics():
     """Prometheus scrape endpoint for phase-boundary histograms"""
     if not get_settings().prometheus_enabled:

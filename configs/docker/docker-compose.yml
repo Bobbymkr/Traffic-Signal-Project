@@ -11,8 +11,8 @@ services:
     restart: unless-stopped
     environment:
       - PYTHONUNBUFFERED=1
-      - REDIS_URL=redis://redis:6379/0
-      - DATABASE_URL=postgresql://trafficuser:${POSTGRES_PASSWORD:-securepassword123}@postgres:5432/trafficdb
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      - DATABASE_URL=postgresql://trafficuser:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/trafficdb
       - LOG_LEVEL=INFO
       - ENVIRONMENT=production
       - YOLO_MODEL_PATH=/app/models/yolov8n.pt
@@ -50,8 +50,8 @@ services:
     command: ["streamlit", "run", "src/adaptive_traffic/ui/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
     environment:
       - PYTHONUNBUFFERED=1
-      - REDIS_URL=redis://redis:6379/0
-      - DATABASE_URL=postgresql://trafficuser:${POSTGRES_PASSWORD:-securepassword123}@postgres:5432/trafficdb
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
+      - DATABASE_URL=postgresql://trafficuser:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/trafficdb
       - LOG_LEVEL=INFO
       - ENVIRONMENT=production
     ports:
@@ -70,10 +70,10 @@ services:
     container_name: traffic-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
     networks:
       - traffic-network
     healthcheck:
@@ -91,10 +91,10 @@ services:
     environment:
       - POSTGRES_DB=trafficdb
       - POSTGRES_USER=trafficuser
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-securepassword123}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       - POSTGRES_INITDB_ARGS=--encoding=UTF-8
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - postgres_logs:/var/log/postgresql
@@ -136,7 +136,7 @@ services:
     container_name: traffic-prometheus
     restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -156,9 +156,9 @@ services:
     container_name: traffic-grafana
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin123}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:?GRAFANA_PASSWORD is required}
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
     volumes:
@@ -176,7 +176,7 @@ services:
     container_name: traffic-loki
     restart: unless-stopped
     ports:
-      - "3100:3100"
+      - "127.0.0.1:3100:3100"
     volumes:
       - loki_data:/loki
       - ../../logs:/loki/logs

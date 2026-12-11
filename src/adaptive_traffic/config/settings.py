@@ -63,7 +63,8 @@ class Settings(BaseSettings):
 
     # Signal Control
     controller_type: str = Field(
-        default="dqn", description="Controller type: dqn, fixed, webster, fuzzy"
+        default="fixed",
+        description="Legacy dormant controller only; live path uses policy ports (fixed/webster)",
     )
     min_green_time: int = Field(default=10, description="Minimum green time (seconds)")
     max_green_time: int = Field(default=60, description="Maximum green time (seconds)")
@@ -82,6 +83,14 @@ class Settings(BaseSettings):
     )
     allow_direct_timing: bool = Field(
         default=False, description="Allow direct timing writes in production; prefer leased CLI"
+    )
+    trusted_cosign_identities: list[str] = Field(
+        default_factory=list,
+        description="Allowlisted cosign certificate identities for field leases (production)",
+    )
+    cosign_oidc_issuer: str = Field(
+        default="https://token.actions.githubusercontent.com",
+        description="Pinned OIDC issuer for keyless cosign verification (production)",
     )
     access_token_expire_minutes: int = Field(default=30, description="Access token expiry")
     cors_origins: list[str] = Field(default=["*"], description="CORS allowed origins")
@@ -138,6 +147,36 @@ class Settings(BaseSettings):
     city_profile: str = Field(
         default="tier2_default", description="City profile: mumbai, delhi, bangalore, tier2_default"
     )
+
+
+def validate_production_profile(settings: Settings) -> list[str]:
+    """Fail-closed checks for a production profile. Empty list means safe to run."""
+    if settings.environment != "production":
+        return []
+    problems: list[str] = []
+    if not settings.secret_key or settings.secret_key == "change-me-in-production":
+        problems.append("secret_key must be set to a unique value")
+    elif len(settings.secret_key) < 32:
+        problems.append("secret_key must be at least 32 characters")
+    if not settings.api_key or len(settings.api_key) < 16:
+        problems.append("api_key must be at least 16 characters")
+    if not settings.cors_origins or "*" in settings.cors_origins:
+        problems.append("cors_origins must list explicit origins in production")
+    if settings.allow_direct_timing:
+        problems.append("allow_direct_timing must be false in production; use the leased CLI")
+    if settings.controller_type.lower() in {"dqn", "fuzzy"}:
+        problems.append("dormant dqn/fuzzy controllers are not approved for production")
+    transport = (settings.ntcip_transport or "").lower()
+    if transport in ("both", "snmp"):
+        if settings.ntcip_snmp_version != 3:
+            problems.append("ntcip_snmp_version must be 3 in production")
+        elif not (
+            settings.ntcip_snmp_user
+            and settings.ntcip_snmp_auth_key
+            and settings.ntcip_snmp_priv_key
+        ):
+            problems.append("SNMPv3 user/auth/priv keys are required in production")
+    return problems
 
 
 def get_settings() -> Settings:

@@ -46,7 +46,7 @@ def device_tag() -> str:
 
 def trt_cache_dir_for(model_path: str, root: str = DEFAULT_TRT_CACHE_ROOT) -> Path:
     """Cache dir keyed by device + model hash, per MASTER_PLAN Phase 1.5."""
-    digest = hashlib.sha1(Path(model_path).read_bytes()).hexdigest()[:12]
+    digest = hashlib.sha256(Path(model_path).read_bytes()).hexdigest()[:12]
     return Path(root) / f"{device_tag()}_{digest}"
 
 

@@ -2,13 +2,14 @@
 Vehicle detection endpoints
 """
 
+import io
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 from adaptive_traffic.config.device_tier import REPO, read_tier
@@ -49,6 +50,30 @@ cameras_db: dict[str, CameraConfig] = {}
 detection_history: list[DetectionResponse] = []
 _detector_instance: DetectorPort | None = None
 
+MAX_IMAGE_PIXELS = 20_000_000
+_RATE_LIMIT = 180
+_RATE_WINDOW_S = 60.0
+_rate_buckets: dict[str, tuple[float, int]] = {}
+
+
+def _rate_allow(key: str, cost: int = 1, now: float | None = None) -> bool:
+    """Fixed-window per-client limiter for expensive inference endpoints."""
+    current = time.monotonic() if now is None else now
+    start, count = _rate_buckets.get(key, (current, 0))
+    if current - start >= _RATE_WINDOW_S:
+        start, count = current, 0
+    if count + cost > _RATE_LIMIT:
+        _rate_buckets[key] = (start, count)
+        return False
+    _rate_buckets[key] = (start, count + cost)
+    return True
+
+
+def _client_key(request: Request | None) -> str:
+    if request is not None and request.client is not None:
+        return request.client.host
+    return "unknown"
+
 
 def _resolve_detector_config() -> dict:
     _, cfg = read_tier()
@@ -79,10 +104,27 @@ def get_detector() -> DetectorPort:
 def _decode_image(raw_bytes: bytes) -> np.ndarray:
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded image file is empty")
+    # Reject decompression bombs by header dimensions before full decode.
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(raw_bytes)) as probe:
+            width, height = probe.size
+        if width * height > MAX_IMAGE_PIXELS:
+            raise HTTPException(status_code=413, detail="Uploaded image dimensions exceed limit")
+    except HTTPException:
+        raise
+    except Exception:
+        pass  # fall through to cv2, which reports undecodable input below
     arr = np.frombuffer(raw_bytes, dtype=np.uint8)
-    frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    try:
+        frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    except cv2.error as exc:
+        raise HTTPException(status_code=400, detail="Could not decode uploaded image") from exc
     if frame is None:
         raise HTTPException(status_code=400, detail="Could not decode uploaded image")
+    if frame.shape[0] * frame.shape[1] > MAX_IMAGE_PIXELS:
+        raise HTTPException(status_code=413, detail="Uploaded image dimensions exceed limit")
     return frame
 
 
@@ -131,6 +173,7 @@ def _run_single_detection(
 
 @router.post("/detect", response_model=DetectionResponse)
 async def detect_vehicles(
+    request: Request,
     file: UploadFile = File(...),
     camera_id: str = Form(...),
     frame_id: int = Form(...),
@@ -138,6 +181,8 @@ async def detect_vehicles(
 ):
     """Detect vehicles in uploaded image using configured DetectorPort."""
     _ = roi_config
+    if not _rate_allow(_client_key(request)):
+        raise HTTPException(status_code=429, detail="Detection rate limit exceeded")
     detector = get_detector()
     raw_bytes = await file.read()
     return _run_single_detection(
@@ -146,8 +191,12 @@ async def detect_vehicles(
 
 
 @router.post("/detect/batch", response_model=list[DetectionResponse])
-async def detect_batch(files: list[UploadFile] = File(...), camera_id: str = Form(...)):
+async def detect_batch(
+    request: Request, files: list[UploadFile] = File(...), camera_id: str = Form(...)
+):
     """Detect vehicles in batch of images using configured DetectorPort."""
+    if not _rate_allow(_client_key(request), cost=len(files)):
+        raise HTTPException(status_code=429, detail="Detection rate limit exceeded")
     detector = get_detector()
     results = []
     for i, file in enumerate(files):

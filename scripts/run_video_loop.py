@@ -21,15 +21,16 @@ if str(SRC) not in sys.path:
 
 from adaptive_traffic.adapters import create_ntcip_adapter  # noqa: E402
 from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
-from adaptive_traffic.config.settings import get_settings  # noqa: E402
+from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
+from adaptive_traffic.config.settings import get_settings, validate_production_profile  # noqa: E402
+from adaptive_traffic.core.analytics.calibration import JunctionCalibration  # noqa: E402
+from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
 from adaptive_traffic.core.authority import (  # noqa: E402
     AuthorityRegistry,
+    lease_identity_trusted,
     load_lease,
     verify_cosign_bundle,
 )
-from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
-from adaptive_traffic.core.analytics.calibration import JunctionCalibration  # noqa: E402
-from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
 from adaptive_traffic.core.closed_loop import create_loop  # noqa: E402
 from adaptive_traffic.core.detection.base import DetectorPort  # noqa: E402
 from adaptive_traffic.core.pipeline import StagedPipeline  # noqa: E402
@@ -92,6 +93,20 @@ def main() -> int:
         if not lease.shadow_report or not Path(lease.shadow_report).is_file():
             print("ERROR: lease must reference an existing shadow report JSON.")
             return 1
+        runtime_settings = get_settings()
+        if runtime_settings.environment == "production":
+            problems = validate_production_profile(runtime_settings)
+            if problems:
+                print("ERROR: unsafe production profile: " + "; ".join(problems))
+                return 1
+            trusted_ok, _ = lease_identity_trusted(
+                lease,
+                runtime_settings.trusted_cosign_identities,
+                runtime_settings.cosign_oidc_issuer,
+            )
+            if not trusted_ok:
+                print("ERROR: lease trust refused.")
+                return 1
         report_path = Path(lease.shadow_report)
         report_bytes = report_path.read_bytes()
         if lease.shadow_sha256 and hashlib.sha256(report_bytes).hexdigest() != lease.shadow_sha256:

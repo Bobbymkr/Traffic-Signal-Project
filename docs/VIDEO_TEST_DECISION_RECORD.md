@@ -58,6 +58,11 @@ whether the claims are honest. Read this before quoting a number from a demo.
 | Move class identity into `configs/classes.yaml` | Model names, headway keys, aliases and colours load from one file. Two namespaces stay separate; a CI test asserts agreement with registry metadata. | Codegen from metadata; collapsing names into one namespace |
 | Make unknown classes fail closed | `normalize_class` returns an `unknown` bucket, never `car`; unknown objects get no headway and the warning is logged once per name. | Inventing a 2 s discharge rate for a vehicle the policy does not know |
 | Discover UI models from registry metadata | `_facts.py` lists registries and `video_test.py` builds options from them; ensemble pairing is path-driven. | Hard-coded "Device default" / "TrafficCAM fine-tune" labels |
+| Fail closed on unsafe production profiles | `validate_production_profile` rejects default/short secrets, wildcard CORS, direct timing, dormant controllers and missing SNMPv3 credentials; API lifespan and the leased runner enforce it. | Warn-only config checks that still start actuation |
+| Authenticate every non-health API route in production | Shared constant-time API-key dependency covers signals, detection uploads, analytics and metrics; timing plans are no longer anonymous writes. | Protecting only the timing POST while leaving adjacent writes open |
+| Bound STMP replies and validate the sender | Responses must come from the configured controller address; at most three invalid replies are tolerated per attempt so a spoof flood cannot spin the receiver. | Trusting any UDP packet with a guessed transaction ID |
+| Pin cosign trust in deployment config, not in the lease | Production leases require an allowlisted identity and the pinned OIDC issuer from settings; expiry comparisons are timezone-safe. | A lease file choosing its own trust root |
+| Gate supply chain in CI | Dependabot and CodeQL enabled; Bandit medium+ is a CI step; Docker build context excludes local data/artifacts; Compose requires operator-supplied passwords and binds data services to localhost. | Manual-only scans and shipped default credentials |
 | Base playground freshness on content fingerprints, not git history | GitHub's shallow PR checkout made `git log` return the synthetic merge commit, failing CI spuriously. The validator now hashes canonical file contents (line-ending normalised); git SHA is provenance only, and a merely stale experiment warns instead of failing. | `fetch-depth: 0` workaround that keeps a fragile history dependency |
 | Move advanced detection settings into the Operator layer | NN/g progressive disclosure: show frequent essentials first, advanced only on request. Present stays clean. | Showing tile and ensemble controls to a presenter |
 | Use native Streamlit patterns (segmented control, horizontal wrapping bar, bordered metric cards with deltas, row dialog) | Streamlit 1.62 best practices and advanced-dashboard guidance; native elements inherit theme, accessibility and upgrades. | Custom HTML cards and a horizontal radio |
@@ -67,8 +72,9 @@ whether the claims are honest. Read this before quoting a number from a demo.
 
 | Step | Command or action | Result |
 |---|---|---|
-| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 214 passed |
-| Full gate | `pytest -q` | 221 passed, 1 unrelated deprecation warning |
+| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 227 passed |
+| Full gate | `pytest -q` | 234 passed, 1 unrelated deprecation warning |
+| Security scan | `bandit -r src/adaptive_traffic/api src/adaptive_traffic/adapters src/adaptive_traffic/core -ll --skip B104,B106` | clean (exit 0); also a CI step |
 | Lint on touched files | `flake8 --max-line-length=100 --extend-ignore=E203,W503` | 0 findings |
 | Page load | headless `AppTest`, switch to Video Test | no exceptions; Model, Box overlap, Tile grid and second-model controls present |
 | Repeatable score | `score_registries.py` on 180 labelled frames, four configs | recall 0.174–0.267, table in `BENCHMARKS.md` |
@@ -195,3 +201,4 @@ Results land in `output/video_test/ui_run/` when run from the screen, or in the
 | 2026-12-11 | Mirage A/B probe on all 180 labelled frames; gate not met; rejected for promotion. Evidence and mapping rules in `playground/experiments/mirage/README.md`. |
 | 2026-12-11 | Modularity fixes: fixed `model_path` typo, generic backend loader, `configs/classes.yaml` single source, unknown-class `unknown` bucket, UI model discovery. Mirage result now stamped STALE because the class policy changed. |
 | 2026-12-11 | Playground fingerprint fix: freshness is a content hash of canonical files, so shallow PR merge checkouts validate correctly. |
+| 2026-12-11 | Security hardening: production-profile validation, authenticated API routes, bounded timing/image inputs, STMP sender validation, pinned cosign trust, timezone-safe leases, Bandit CI gate, Dependabot/CodeQL, required Compose secrets, broken `run_production.py` removed. |
