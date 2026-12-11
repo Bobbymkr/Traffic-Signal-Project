@@ -79,7 +79,7 @@ Camera frames flow through detection into queue estimation, then a policy pipeli
 
 Legacy controllers (`Fixed`/`Webster`/`Fuzzy`/`DQN` in `src/adaptive_traffic/core/control/controllers.py`) are dormant alternatives, unwired from eval and closed-loop. Webster remains the documented fallback pattern.
 
-**Detection limits:** the canonical model has six classes and no travel-direction output; on the repo's flyover sample it finds about a quarter of labelled vehicles. Fixes already applied, decisions taken, measured results and open gaps are recorded in `docs/VIDEO_TEST_DECISION_RECORD.md`. Do not read a demo number as proof of accuracy without hand counts.
+**Detection limits:** the canonical model has six classes and no travel-direction output; on the repo's flyover sample it finds about a quarter of labelled vehicles. An open-vocabulary VLM (Cactus Mirage) was tested and rejected on the same 180 frames — see `docs/MIRAGE_EVAL.md`. Fixes already applied, decisions taken, measured results and open gaps are recorded in `docs/VIDEO_TEST_DECISION_RECORD.md`. Do not read a demo number as proof of accuracy without hand counts.
 
 ---
 

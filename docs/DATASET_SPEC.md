@@ -67,6 +67,13 @@ names:
 > Pedestrian is deliberately absent. The detector also cannot say which way a
 > vehicle is travelling — it sees one frame at a time. Full evidence and the
 > decisions taken: `VIDEO_TEST_DECISION_RECORD.md`.
+>
+> **OPEN VOCABULARY RULE**: a model that can name vehicles beyond these six
+> must still map each name to a headway key explicitly, with an `other` bucket.
+> Unknown names must never silently become `car`, because that would invent a
+> discharge rate. Cactus Mirage was tested on 180 labelled frames and rejected
+> for promotion; its names, mapping table and measured recall are in
+> `MIRAGE_EVAL.md`.
 
 ## 3. Label format
 
