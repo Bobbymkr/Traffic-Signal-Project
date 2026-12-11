@@ -12,7 +12,7 @@ from adaptive_traffic.core.analytics.calibration import (
     JunctionCalibration,
     bbox_ground_point,
 )
-from adaptive_traffic.core.control.policies import normalize_class
+from adaptive_traffic.core.control.policies import UNKNOWN_KEY, normalize_class
 from adaptive_traffic.core.domain import VehicleDetection
 from adaptive_traffic.core.monitoring import observe
 
@@ -236,7 +236,7 @@ class QueueEstimator:
         # Filter detections in queue zone
         queue_detections = []
         for det in detections:
-            class_name = self.class_mapping.get(det.class_id, "car")
+            class_name = self.class_mapping.get(det.class_id, UNKNOWN_KEY)
             distance = self._estimate_distance_to_stop_line(det.bbox, direction)
 
             if distance is not None and distance <= self.queue_params["queue_zone_distance"]:
@@ -353,7 +353,7 @@ class QueueEstimator:
             total_length = 0.0
             for v in vehicles:
                 if v.get("distance_to_stop_line", 100) <= self.queue_params["queue_zone_distance"]:
-                    vtype = v.get("vehicle_type", "car")
+                    vtype = v.get("vehicle_type", UNKNOWN_KEY)
                     vehicle_len = self.vehicle_lengths.get(vtype, 4.5)
                     total_length += vehicle_len + self.queue_params["vehicle_length_buffer"]
                     key = normalize_class(vtype)

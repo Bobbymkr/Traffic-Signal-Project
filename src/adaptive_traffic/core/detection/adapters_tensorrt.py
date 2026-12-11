@@ -44,8 +44,7 @@ def device_tag() -> str:
     return platform.machine().lower()
 
 
-def trt_cache_dir_for(model_path: str,
-                      root: str = DEFAULT_TRT_CACHE_ROOT) -> Path:
+def trt_cache_dir_for(model_path: str, root: str = DEFAULT_TRT_CACHE_ROOT) -> Path:
     """Cache dir keyed by device + model hash, per MASTER_PLAN Phase 1.5."""
     digest = hashlib.sha1(Path(model_path).read_bytes()).hexdigest()[:12]
     return Path(root) / f"{device_tag()}_{digest}"
@@ -69,15 +68,17 @@ class TensorRTDetector(OnnxDetector):
                 "use the onnx backend instead."
             )
         if providers is None:
-            cache = (Path(trt_cache_dir) if trt_cache_dir
-                     else trt_cache_dir_for(model_path))
+            cache = Path(trt_cache_dir) if trt_cache_dir else trt_cache_dir_for(model_path)
             cache.mkdir(parents=True, exist_ok=True)
             providers = [
-                ("TensorrtExecutionProvider", {
-                    "trt_fp16_enable": "1",
-                    "trt_engine_cache_enable": "1",
-                    "trt_engine_cache_path": str(cache),
-                }),
+                (
+                    "TensorrtExecutionProvider",
+                    {
+                        "trt_fp16_enable": "1",
+                        "trt_engine_cache_enable": "1",
+                        "trt_engine_cache_path": str(cache),
+                    },
+                ),
                 "CUDAExecutionProvider",
                 "CPUExecutionProvider",
             ]
@@ -101,8 +102,7 @@ class TensorRTDetector(OnnxDetector):
         # fp16 needs the fp32 source; an int8 file with fp16 enabled is a
         # wrong combo, so fp32 wins unless it is missing from the registry.
         d = Path(registry_dir)
-        model = (d / "model.onnx" if (d / "model.onnx").exists()
-                 else d / "model-int8.onnx")
+        model = d / "model.onnx" if (d / "model.onnx").exists() else d / "model-int8.onnx"
         if prefer_int8 and (d / "model-int8.onnx").exists():
             model = d / "model-int8.onnx"
         return cls(
@@ -112,3 +112,31 @@ class TensorRTDetector(OnnxDetector):
             city_profile=city_profile,
             **kwargs,
         )
+
+
+def create_detector(config: dict, city_profile: Optional[CityProfile] = None) -> TensorRTDetector:
+    """Build a TensorRT detector from device-tier config."""
+    if "registry_dir" in config:
+        return TensorRTDetector.from_registry(
+            config["registry_dir"],
+            city_profile=city_profile,
+            **{
+                k: config[k]
+                for k in (
+                    "prefer_int8",
+                    "confidence_threshold",
+                    "iou_threshold",
+                    "providers",
+                    "trt_cache_dir",
+                )
+                if k in config
+            },
+        )
+    return TensorRTDetector(
+        model_path=config.get("model_path", "models/registry/india-yolov8n-final/model.onnx"),
+        confidence_threshold=config.get("confidence_threshold", 0.5),
+        iou_threshold=config.get("iou_threshold", 0.45),
+        providers=config.get("providers"),
+        trt_cache_dir=config.get("trt_cache_dir"),
+        city_profile=city_profile,
+    )

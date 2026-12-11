@@ -33,6 +33,15 @@ def test_mirage_manifest_records_evidence():
     assert manifest["promotion_pr"].startswith("https://")
 
 
+def test_rejected_experiment_has_fail_decision():
+    import json
+
+    exp = ROOT / "playground" / "experiments" / "mirage"
+    decision = json.loads((exp / "results" / "decision.json").read_text())
+    assert decision["status"] == "FAIL"
+    assert decision["pr"].startswith("https://")
+
+
 def test_production_never_imports_playground():
     pattern = re.compile(r"^\s*(from|import)\s+playground\b", re.MULTILINE)
     for path in (ROOT / "src").rglob("*.py"):

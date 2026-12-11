@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-11T03:43:01+00:00",
-  "system_source_sha": "fee699d89ca4b8272cf8918e46b42f285dea557d",
+  "generated_at": "2026-12-11T04:24:08+00:00",
+  "system_source_sha": "d0ea4b11d215eab90d989daac98ce633120d528a",
   "python": "3.11.15",
   "model": {
     "name": "india-yolov8n-final",
@@ -28,16 +28,7 @@
     "registry": "models/registry/india-yolov8n-final"
   },
   "timing": {
-    "default_headways": {
-      "two_wheeler": 1.0,
-      "car": 2.0,
-      "autorickshaw": 2.0,
-      "cycle": 1.0,
-      "tractor": 2.5,
-      "bus": 3.2,
-      "truck": 3.2,
-      "bus_pedigree": 3.2
-    },
+    "default_headways": {},
     "cycle_budget_s": 120.0
   },
   "baseline_metrics": {

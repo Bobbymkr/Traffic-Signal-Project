@@ -76,6 +76,7 @@ def main() -> int:
         if exp.get("matcher_version") != MATCHER_VERSION:
             problems.append(f"{entry['path']}: matcher version differs from shared matcher")
         freshness = "FRESH" if exp.get("baseline_snapshot") == current_sha else "STALE"
+        decision_path = exp_dir / "results" / "decision.json"
         for name, rel in (exp.get("result_files") or {}).items():
             path = exp_dir / rel
             if not path.is_file():
@@ -85,6 +86,13 @@ def main() -> int:
                     json.loads(path.read_text(encoding="utf-8"))
                 except json.JSONDecodeError:
                     problems.append(f"{entry['path']}: invalid JSON in {rel}")
+        if decision_path.is_file():
+            decision = json.loads(decision_path.read_text(encoding="utf-8"))
+            status, verdict = exp.get("status"), decision.get("status")
+            if status == "promoted" and verdict != "PASS":
+                problems.append(f"{entry['path']}: promoted but decision is {verdict}")
+            if status == "rejected" and verdict != "FAIL":
+                problems.append(f"{entry['path']}: rejected but decision is {verdict}")
         raw = exp.get("raw") or {}
         raw_rel = raw.get("frames_jsonl")
         if raw_rel:

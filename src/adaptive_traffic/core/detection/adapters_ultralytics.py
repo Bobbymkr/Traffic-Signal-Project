@@ -177,7 +177,7 @@ class MultiCameraDetector:
         return results
 
 
-def create_detector(config: Dict) -> UltralyticsDetector:
+def create_detector(config: Dict, city_profile=None) -> UltralyticsDetector:
     """Factory function to create vehicle detector"""
     return UltralyticsDetector(
         model_path=config.get("model_path", "yolov8n.pt"),
@@ -185,4 +185,5 @@ def create_detector(config: Dict) -> UltralyticsDetector:
         iou_threshold=config.get("iou_threshold", 0.45),
         device=config.get("device", "auto"),
         image_size=config.get("image_size", 640),
+        city_profile=city_profile,
     )

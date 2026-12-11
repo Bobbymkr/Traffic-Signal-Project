@@ -54,6 +54,10 @@ whether the claims are honest. Read this before quoting a number from a demo.
 | Reject two-model merge | On 30 frames it gave 0.211 recall / 0.932 precision vs 0.207 / 0.974 for TrafficCAM alone. | Keep an ensemble that buys nothing |
 | Test Mirage as an open-vocabulary detector | It can name vehicles outside six classes; worth measuring before accepting the class ceiling as permanent. | Assume open vocabulary alone solves the problem |
 | Reject Mirage for promotion | On 180 frames it scored 0.180 recall / 0.481 precision at IoU 0.5, with 2202 non-vehicle objects and ~5 s/frame latency. Gate required +0.05 recall at precision ≥ 0.90. Full evidence: `playground/experiments/mirage/README.md`. | Change the canonical detector on a vendor demo claim |
+| Replace the closed detection factory with a generic loader | `DetectorPort.create` imports `adapters_<backend>.create_detector` with a strict name allowlist. A new backend needs an adapter file plus a `device.yaml` entry, no core edit. | Editing core per model; entry points (new dependency) |
+| Move class identity into `configs/classes.yaml` | Model names, headway keys, aliases and colours load from one file. Two namespaces stay separate; a CI test asserts agreement with registry metadata. | Codegen from metadata; collapsing names into one namespace |
+| Make unknown classes fail closed | `normalize_class` returns an `unknown` bucket, never `car`; unknown objects get no headway and the warning is logged once per name. | Inventing a 2 s discharge rate for a vehicle the policy does not know |
+| Discover UI models from registry metadata | `_facts.py` lists registries and `video_test.py` builds options from them; ensemble pairing is path-driven. | Hard-coded "Device default" / "TrafficCAM fine-tune" labels |
 | Move advanced detection settings into the Operator layer | NN/g progressive disclosure: show frequent essentials first, advanced only on request. Present stays clean. | Showing tile and ensemble controls to a presenter |
 | Use native Streamlit patterns (segmented control, horizontal wrapping bar, bordered metric cards with deltas, row dialog) | Streamlit 1.62 best practices and advanced-dashboard guidance; native elements inherit theme, accessibility and upgrades. | Custom HTML cards and a horizontal radio |
 | Show the approved plan under the proposed plan and explain the green arithmetic | WhatIfDesign: every KPI needs context; a number without a reference point is hard to trust. | A faded strip with no stated reason |
@@ -62,8 +66,8 @@ whether the claims are honest. Read this before quoting a number from a demo.
 
 | Step | Command or action | Result |
 |---|---|---|
-| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 202 passed |
-| Full gate | `pytest -q` | 209 passed, 1 unrelated deprecation warning |
+| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 214 passed |
+| Full gate | `pytest -q` | 221 passed, 1 unrelated deprecation warning |
 | Lint on touched files | `flake8 --max-line-length=100 --extend-ignore=E203,W503` | 0 findings |
 | Page load | headless `AppTest`, switch to Video Test | no exceptions; Model, Box overlap, Tile grid and second-model controls present |
 | Repeatable score | `score_registries.py` on 180 labelled frames, four configs | recall 0.174–0.267, table in `BENCHMARKS.md` |
@@ -188,3 +192,4 @@ Results land in `output/video_test/ui_run/` when run from the screen, or in the
 | 2026-12-09 | 180-frame scoring harness, per-class threshold fix, opt-in 2x2 tiling, rejected two-model merge, and detection recall in the report/UI. |
 | 2026-12-10 | Screen redesign from current research: Present/Operator segmented control, operator-only advanced layer, wrapping run bar, KPI cards with deltas and sparklines, class legend and picture-zone overlay, approved-plan band, green-time derivation, progress/skeleton, frame-details dialog and last-five-run history. |
 | 2026-12-11 | Mirage A/B probe on all 180 labelled frames; gate not met; rejected for promotion. Evidence and mapping rules in `playground/experiments/mirage/README.md`. |
+| 2026-12-11 | Modularity fixes: fixed `model_path` typo, generic backend loader, `configs/classes.yaml` single source, unknown-class `unknown` bucket, UI model discovery. Mirage result now stamped STALE because the class policy changed. |

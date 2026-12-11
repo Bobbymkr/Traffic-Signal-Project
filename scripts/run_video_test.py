@@ -24,9 +24,10 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
 SRC = REPO / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+SHARED = REPO / "playground" / "shared"
+for path in (SRC, SHARED, Path(__file__).resolve().parent):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
 
 import cv2  # noqa: E402
 from detection_score import pred_boxes, read_yolo_boxes, score_frame  # noqa: E402
@@ -34,6 +35,7 @@ from footage import read_gt_csv  # noqa: E402
 
 from adaptive_traffic.adapters import create_ntcip_adapter  # noqa: E402
 from adaptive_traffic.config.city_profile import get_city_profile  # noqa: E402
+from adaptive_traffic.config.class_catalog import load_catalog  # noqa: E402
 from adaptive_traffic.config.device_tier import read_tier  # noqa: E402
 from adaptive_traffic.core.analytics.queue_estimator import QueueEstimator  # noqa: E402
 from adaptive_traffic.core.closed_loop import create_loop  # noqa: E402
@@ -47,24 +49,17 @@ from adaptive_traffic.core.pipeline import StagedPipeline  # noqa: E402
 from adaptive_traffic.core.shadow import summarize  # noqa: E402
 from adaptive_traffic.core.video_runner import run_video_stream  # noqa: E402
 
-# One colour per class, shared with the UI through summary.json.
-CLASS_COLORS: dict[str, str] = {
-    "car": "#2563eb",
-    "two_wheeler": "#10b981",
-    "auto": "#f59e0b",
-    "bus": "#7c3aed",
-    "truck": "#dc2626",
-    "cycle": "#0ea5e9",
-}
+# One colour per class, sourced from configs/classes.yaml and sent to the UI
+# through summary.json. No colour is typed by hand in the script.
+CLASS_COLORS: dict[str, str] = dict(load_catalog()["colors"])
 
-_BGR_COLORS = {
-    "car": (37, 99, 235),
-    "two_wheeler": (16, 185, 129),
-    "auto": (245, 158, 11),
-    "bus": (147, 51, 234),
-    "truck": (220, 38, 38),
-    "cycle": (14, 165, 233),
-}
+
+def _bgr(value: str) -> tuple[int, int, int]:
+    text = value.lstrip("#")
+    return int(text[4:6], 16), int(text[2:4], 16), int(text[0:2], 16)
+
+
+_BGR_COLORS = {key: _bgr(value) for key, value in CLASS_COLORS.items()}
 
 
 def explain_green(class_counts: Mapping[str, int], headways: HeadwayTable, startup_s: float) -> str:
@@ -333,8 +328,9 @@ def main() -> int:
     p.add_argument(
         "--registry",
         default=None,
-        help="model registry folder (default: device.yaml tier; trafficcam candidate available)",
+        help="model registry folder (default: device.yaml tier)",
     )
+    p.add_argument("--backend", default=None, help="detection backend (default: tier backend)")
     p.add_argument(
         "--gt-csv", default=None, help="hand counts (frame,count) for the shadow verdict"
     )
@@ -373,6 +369,8 @@ def main() -> int:
         print(f"model registry not found: {registry_path}")
         return 1
     det_cfg["registry_dir"] = str(registry_path)
+    if args.backend:
+        det_cfg["backend"] = args.backend
     det_cfg["iou_threshold"] = args.iou
     if args.conf is not None:
         det_cfg["confidence_threshold"] = args.conf

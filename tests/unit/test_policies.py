@@ -57,6 +57,14 @@ def test_class_aliases_and_city_override():
     assert custom.get("car") == 2.5 and custom.get("bus") == 3.2
 
 
+def test_unknown_class_gets_no_invented_headway():
+    assert normalize_class("tempo") == "unknown"
+    table = HeadwayTable()
+    assert table.get("tempo") == 0.0
+    green = WeightedDischargeGreen().compute({"tempo": 3, "car": 1}, table, startup_s=2.0)
+    assert green == pytest.approx(2.0 + 1 * 2.0)
+
+
 def test_factory_defaults_are_new_behavior_with_legacy_escape():
     assert isinstance(create_green_policy({}), WeightedDischargeGreen)
     assert isinstance(create_order_policy({}), ClockwiseOrder)

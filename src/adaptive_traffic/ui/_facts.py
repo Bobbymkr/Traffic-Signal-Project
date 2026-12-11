@@ -11,17 +11,60 @@ file-backed - the UI labels them "bench" wherever they appear.
 """
 
 import json
+import re
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-REGISTRY_META = REPO_ROOT / "models/registry/india-yolov8n-final/metadata.json"
+REGISTRY_ROOT = REPO_ROOT / "models" / "registry"
+REGISTRY_META = REGISTRY_ROOT / "india-yolov8n-final" / "metadata.json"
+DEVICE_YAML = REPO_ROOT / "configs" / "device.yaml"
 SCORE_11 = REPO_ROOT / "evals/results/scorecard_1792164898.json"  # fresh 2026-10-16
 SCORE_11_FALLBACK = REPO_ROOT / "evals/results/scorecard_1789305524.json"
 SCORE_15 = REPO_ROOT / "evals/results/scorecard_1790419766.json"  # Surat card
 
 
-def get_model_facts() -> dict:
-    """Canonical detector truth. Fallbacks = verified 2026-10-16 values."""
+def list_registry_models() -> dict[str, str]:
+    """Registry label -> path relative to the repo, from metadata on disk."""
+    choices: dict[str, str] = {}
+    if not REGISTRY_ROOT.is_dir():
+        return choices
+    for directory in sorted(REGISTRY_ROOT.iterdir()):
+        metadata = directory / "metadata.json"
+        if not directory.is_dir() or not metadata.is_file():
+            continue
+        try:
+            name = json.loads(metadata.read_text(encoding="utf-8")).get("name", directory.name)
+        except (OSError, ValueError):
+            name = directory.name
+        choices[str(name)] = metadata.parent.relative_to(REPO_ROOT).as_posix()
+    return choices
+
+
+def get_default_registry() -> str:
+    """Registry path for the active device tier, from configs/device.yaml."""
+    try:
+        text = DEVICE_YAML.read_text(encoding="utf-8")
+    except OSError:
+        return "models/registry/india-yolov8n-final"
+    tier = re.search(r"^active_tier:\s*(\w+)", text, re.MULTILINE)
+    if not tier:
+        return "models/registry/india-yolov8n-final"
+    in_tier = False
+    for line in text.splitlines():
+        if re.match(rf"^\s{{2}}{re.escape(tier.group(1))}:\s*$", line):
+            in_tier = True
+            continue
+        if in_tier:
+            found = re.match(r"^\s{4}registry_dir:\s*(\S+)", line)
+            if found:
+                return found.group(1).replace("\\", "/")
+            if line and not line.startswith(" "):
+                break
+    return "models/registry/india-yolov8n-final"
+
+
+def get_model_facts(registry: str | None = None) -> dict:
+    """Detector truth from the selected registry, or the active device tier."""
     facts = {
         "name": "india-yolov8n-final",
         "overall": 0.8477,
@@ -37,8 +80,14 @@ def get_model_facts() -> dict:
         "speed": "5.1-8.2 fps CPU fp32",
         "int8": "staged (KEEP by 0.0045), fp32 ships",
     }
+    selected = registry or get_default_registry()
+    if "/" not in selected and "\\" not in selected:
+        selected = list_registry_models().get(selected, f"models/registry/{selected}")
+    registry_path = REPO_ROOT / selected
+    facts["name"] = registry_path.name
+    metadata_path = registry_path / "metadata.json"
     try:
-        meta = json.loads(REGISTRY_META.read_text(encoding="utf-8"))
+        meta = json.loads(metadata_path.read_text(encoding="utf-8"))
         facts["name"] = meta.get("name", facts["name"])
         facts["overall"] = meta.get("metrics", {}).get("mAP50_overall", facts["overall"])
         facts["per_class"] = meta.get("metrics", {}).get("per_class_mAP50", facts["per_class"])

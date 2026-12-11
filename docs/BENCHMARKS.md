@@ -278,6 +278,10 @@ It also produced 2202 non-contract objects (trees, fences, road, signs) and
 Gate was +0.05 recall at precision ≥ 0.90 — not met. Rejected; full evidence
 in `playground/experiments/mirage/README.md`.
 
+After this probe, `normalize_class` stopped mapping unknown names to `car`.
+Unknown names now get an `unknown` bucket and no headway, so these Mirage
+numbers describe the old policy and are stamped STALE in the playground.
+
 ## Static-int8 Anchor (2026-10-11, Colab full BMD-45 val — KEEP fp32)
 
 `evals/results/anchor_bmdval_2026-10-11.txt`: v6b recipe (static MinMax-QDQ, backbone
