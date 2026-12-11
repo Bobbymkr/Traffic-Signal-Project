@@ -5,6 +5,7 @@ Handles phase timing, cycle length, offset SET/GET operations over UDP.
 """
 
 import logging
+import secrets
 import socket
 import struct
 from typing import List, Optional
@@ -48,7 +49,11 @@ class NTCIP1202STMPAdapter(NTCIPPort):
 
         self._socket: Optional[socket.socket] = None
         self._connected = False
-        self._transaction_id = 0
+        self._transaction_id = secrets.randbelow(65536)
+        try:
+            self._controller_ip_resolved = socket.gethostbyname(self.controller_ip)
+        except OSError:
+            self._controller_ip_resolved = self.controller_ip
 
         # Phase mapping: direction -> phase number
         self.phase_mapping = config.get(
@@ -148,14 +153,23 @@ class NTCIP1202STMPAdapter(NTCIPPort):
         for attempt in range(self.max_retries):
             try:
                 self._socket.sendto(pdu, (self.controller_ip, self.controller_port))
-                response, _ = self._socket.recvfrom(4096)
-                if (
-                    len(response) < 6
-                    or response[0] != self.STMP_VERSION
-                    or response[1] != self.STMP_RESPONSE
-                    or struct.unpack("!H", response[3:5])[0] != transaction_id
-                ):
-                    logger.warning("STMP response mismatch - ignoring unsolicited reply")
+                # Bounded: at most 3 invalid replies per attempt, so a flood of
+                # spoofed packets cannot spin this loop (or its logging) forever.
+                for _ in range(3):
+                    response, addr = self._socket.recvfrom(4096)
+                    if addr != (self._controller_ip_resolved, int(self.controller_port)):
+                        logger.warning("STMP response from unexpected source %s - ignoring", addr)
+                        continue
+                    if (
+                        len(response) < 6
+                        or response[0] != self.STMP_VERSION
+                        or response[1] != self.STMP_RESPONSE
+                        or struct.unpack("!H", response[3:5])[0] != transaction_id
+                    ):
+                        logger.warning("STMP response mismatch - ignoring unsolicited reply")
+                        continue
+                    break
+                else:
                     self._connected = False
                     continue
                 self._connected = True

@@ -6,12 +6,13 @@ import logging
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from adaptive_traffic.adapters import (
     create_j2735_adapter,
     create_ntcip_adapter,
 )
+from adaptive_traffic.api.auth import api_key_valid
 from adaptive_traffic.config.settings import get_settings
 from adaptive_traffic.core.ports.ntcip_port import (
     NTCIPCycleConfig,
@@ -90,11 +91,20 @@ class SignalStatus(BaseModel):
 
 class SignalTimingUpdate(BaseModel):
     signal_id: str
-    green_times: dict[str, float]
-    cycle_length: float | None = None
-    yellow_time: float = Field(default=5.0, description="Yellow time in seconds")
-    all_red_time: float = Field(default=2.0, description="All-red time in seconds")
-    offset: float = Field(default=0.0, description="Cycle offset in seconds")
+    green_times: dict[str, float] = Field(min_length=1, max_length=12)
+    cycle_length: float | None = Field(default=None, gt=0, le=600)
+    yellow_time: float = Field(default=5.0, ge=0, le=30, description="Yellow time in seconds")
+    all_red_time: float = Field(default=2.0, ge=0, le=30, description="All-red time in seconds")
+    offset: float = Field(default=0.0, ge=0, le=600, description="Cycle offset in seconds")
+
+    @model_validator(mode="after")
+    def _cycle_must_cover_phases(self):
+        minimum = sum(self.green_times.values()) + len(self.green_times) * (
+            self.yellow_time + self.all_red_time
+        )
+        if self.cycle_length is not None and self.cycle_length < minimum:
+            raise ValueError(f"cycle_length must be >= {minimum:.1f}s for these phases")
+        return self
 
 
 class TimingPlan(BaseModel):
@@ -142,7 +152,7 @@ def _require_production_auth(x_api_key: str | None) -> None:
     settings = get_settings()
     if settings.environment != "production":
         return
-    if not settings.api_key or x_api_key != settings.api_key:
+    if not api_key_valid(x_api_key, settings.api_key):
         raise HTTPException(status_code=401, detail="X-API-Key required")
 
 
@@ -402,29 +412,37 @@ async def transmit_spat(
 
 # Timing plans
 @router.get("/plans/", response_model=list[TimingPlan])
-async def list_timing_plans():
+async def list_timing_plans(x_api_key: str | None = Header(None, alias="X-API-Key")):
     """List all timing plans"""
+    _require_production_auth(x_api_key)
     return list(timing_plans_db.values())
 
 
 @router.post("/plans/", response_model=TimingPlan)
-async def create_timing_plan(plan: TimingPlan):
+async def create_timing_plan(
+    plan: TimingPlan, x_api_key: str | None = Header(None, alias="X-API-Key")
+):
     """Create new timing plan"""
+    _require_production_auth(x_api_key)
     timing_plans_db[plan.plan_id] = plan
     return plan
 
 
 @router.get("/plans/{plan_id}", response_model=TimingPlan)
-async def get_timing_plan(plan_id: str):
+async def get_timing_plan(plan_id: str, x_api_key: str | None = Header(None, alias="X-API-Key")):
     """Get timing plan"""
+    _require_production_auth(x_api_key)
     if plan_id not in timing_plans_db:
         raise HTTPException(status_code=404, detail="Timing plan not found")
     return timing_plans_db[plan_id]
 
 
 @router.put("/plans/{plan_id}", response_model=TimingPlan)
-async def update_timing_plan(plan_id: str, plan: TimingPlan):
+async def update_timing_plan(
+    plan_id: str, plan: TimingPlan, x_api_key: str | None = Header(None, alias="X-API-Key")
+):
     """Update timing plan"""
+    _require_production_auth(x_api_key)
     if plan_id not in timing_plans_db:
         raise HTTPException(status_code=404, detail="Timing plan not found")
     timing_plans_db[plan_id] = plan
@@ -432,8 +450,9 @@ async def update_timing_plan(plan_id: str, plan: TimingPlan):
 
 
 @router.delete("/plans/{plan_id}")
-async def delete_timing_plan(plan_id: str):
+async def delete_timing_plan(plan_id: str, x_api_key: str | None = Header(None, alias="X-API-Key")):
     """Delete timing plan"""
+    _require_production_auth(x_api_key)
     if plan_id not in timing_plans_db:
         raise HTTPException(status_code=404, detail="Timing plan not found")
     del timing_plans_db[plan_id]

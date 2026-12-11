@@ -135,7 +135,8 @@ def test_set_succeeds_over_loopback(adapter, controller):
 def test_transaction_id_increments(adapter, controller):
     adapter.set_phase_timing(_cycle())
     adapter.set_phase_timing(_cycle())
-    assert controller.tids() == [1, 2]
+    tids = controller.tids()
+    assert tids[1] == (tids[0] + 1) % 65536
 
 
 def test_timeout_returns_false_fast(controller):

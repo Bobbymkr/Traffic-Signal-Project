@@ -1,0 +1,17 @@
+.git
+.venv
+__pycache__
+*.pyc
+data/
+output/
+artifacts/
+checkpoints/
+colab_outputs/
+graphify-out/
+notebooks/training_output_zips/
+tmp/
+vault/
+vault-obsidian/
+logs/
+*.log
+.env

@@ -13,7 +13,13 @@ import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
-from adaptive_traffic.core.ports.ntcip_port import J2735BSM, J2735MAP, J2735SPAT, J2735Port, NTCIPCycleConfig
+from adaptive_traffic.core.ports.ntcip_port import (
+    J2735BSM,
+    J2735MAP,
+    J2735SPAT,
+    J2735Port,
+    NTCIPCycleConfig,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -177,6 +183,16 @@ class J2735Adapter(J2735Port):
             lon = struct.unpack("!i", data[9:13])[0] if len(data) >= 13 else 0
             speed = struct.unpack("!H", data[13:15])[0] if len(data) >= 15 else 0
             heading = struct.unpack("!H", data[15:17])[0] if len(data) >= 17 else 0
+
+            # Plausibility bounds (raw units): lat/lon are degrees x 1e7,
+            # speed is cm/s, heading is degrees x 125. Out-of-range packets
+            # are dropped instead of poisoning queue refinement.
+            if not (-900_000_000 <= lat <= 900_000_000):
+                return None
+            if not (-1_800_000_000 <= lon <= 1_800_000_000):
+                return None
+            if speed > 20_000 or heading > 45_000:
+                return None
 
             return J2735BSM(
                 msg_id=MSG_ID_BSM,

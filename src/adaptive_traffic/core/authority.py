@@ -12,7 +12,7 @@ import json
 import shutil
 import subprocess
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -53,7 +53,7 @@ class AuthorityRegistry:
         if lease.max_writes <= 0:
             return "no_write_budget"
         expires = self._expiry(lease, now)
-        if expires is not None and expires <= (now or datetime.now()):
+        if expires is not None and self._expired(expires, now):
             return "lease_expired"
         self.leases[lease.intersection_id] = lease
         self.audit.append(
@@ -78,7 +78,7 @@ class AuthorityRegistry:
         if not (start <= now.hour < end):
             return False, "outside_approved_hours"
         expires = self._expiry(lease, now)
-        if expires is not None and now >= expires:
+        if expires is not None and self._expired(expires, now):
             self.revoke(intersection_id, "lease_expired", now)
             return False, "lease_expired"
         if lease.writes_used >= lease.max_writes:
@@ -112,6 +112,18 @@ class AuthorityRegistry:
             }
         )
         return True
+
+    @staticmethod
+    def _expired(expires: datetime, now: Optional[datetime] = None) -> bool:
+        """Timezone-safe expiry comparison (naive expiry is treated as UTC)."""
+        current = now or datetime.now(timezone.utc)
+        if expires.tzinfo is None and current.tzinfo is None:
+            return current >= expires
+        if expires.tzinfo is None:
+            expires = expires.replace(tzinfo=timezone.utc)
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone.utc)
+        return current >= expires.astimezone(timezone.utc)
 
     @staticmethod
     def _expiry(lease: AuthorityLease, now: Optional[datetime] = None) -> Optional[datetime]:
@@ -149,6 +161,22 @@ def verify_cosign_bundle(
         return False, f"cosign_error:{exc}"
     if result.returncode != 0:
         return False, "signature_invalid"
+    return True, ""
+
+
+def lease_identity_trusted(
+    lease: AuthorityLease, trusted_identities: list[str], pinned_issuer: str
+) -> tuple[bool, str]:
+    """Production trust check: identity/issuer are pinned by deployment config.
+
+    The lease file alone must never choose its own trust root.
+    """
+    if not trusted_identities:
+        return False, "no_trusted_cosign_identities_configured"
+    if lease.expected_identity not in trusted_identities:
+        return False, "cosign_identity_not_trusted"
+    if lease.expected_oidc_issuer != pinned_issuer:
+        return False, "cosign_issuer_not_pinned"
     return True, ""
 
 

@@ -102,6 +102,11 @@ jobs:
       - name: Run full verification suite (make verify scope)
         run: python -m pytest -q --no-header -p no:cacheprovider
 
+      - name: Run Bandit security scan (medium+)
+        # B104 (bind all interfaces) is accepted for the J2735 listener behind
+        # network segmentation; everything else at medium+ must stay clean.
+        run: python -m bandit -r src/adaptive_traffic/api src/adaptive_traffic/adapters src/adaptive_traffic/core -ll --skip B104,B106 -q
+
       - name: Check playground experiments
         run: python playground/tools/validate.py
 
