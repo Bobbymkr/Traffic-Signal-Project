@@ -81,12 +81,19 @@ def main() -> int:
         exp_manifest = yaml.safe_load((exp_dir / "manifest.yaml").read_text(encoding="utf-8"))
         decision = _read_json(exp_dir / "results" / "decision.json")
         notes = (exp_dir / "notes.md").read_text(encoding="utf-8").strip()
+        baseline_fingerprint = exp_manifest.get("baseline_fingerprint")
+        if baseline_fingerprint:
+            freshness = (
+                "FRESH" if baseline_fingerprint == snapshot.get("source_fingerprint") else "STALE"
+            )
+        elif exp_manifest.get("baseline_snapshot") == current_sha:
+            freshness = "FRESH"
+        else:
+            freshness = "UNKNOWN"
         context = {
             "title": exp_manifest.get("title", exp_manifest.get("id", "")),
             "status": exp_manifest.get("status", "unknown"),
-            "freshness": (
-                "FRESH" if exp_manifest.get("baseline_snapshot") == current_sha else "STALE"
-            ),
+            "freshness": freshness,
             "dataset_id": exp_manifest.get("dataset_id", ""),
             "decision_status": decision.get("status", "not recorded"),
             "decision_reason": decision.get("reason", "no decision recorded"),

@@ -2,6 +2,7 @@ id: mirage
 title: Cactus Compute Mirage VLM
 status: rejected
 baseline_snapshot: fee699d89ca4b8272cf8918e46b42f285dea557d
+baseline_fingerprint: 4dc8e1598484e9b40d2001ccace5c96e51d0bc538d76d41713526c3b42ed06cc
 dataset_id: trafficcam-val-180
 matcher_version: 1
 dependencies:

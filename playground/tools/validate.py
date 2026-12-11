@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -15,7 +14,7 @@ REPO = Path(__file__).resolve().parents[2]
 PLAYGROUND = REPO / "playground"
 sys.path.insert(0, str(PLAYGROUND / "shared"))
 
-from canonical import CANONICAL_PATHS  # noqa: E402
+from canonical import canonical_fingerprint  # noqa: E402
 from detection_score import MATCHER_VERSION  # noqa: E402
 
 REQUIRED = [
@@ -29,17 +28,6 @@ REQUIRED = [
 ]
 
 
-def _git_source_sha() -> str:
-    result = subprocess.run(
-        ["git", "log", "-1", "--format=%H", "--", *CANONICAL_PATHS],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return result.stdout.strip() if result.returncode == 0 else ""
-
-
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -51,11 +39,14 @@ def main() -> int:
         print("FAIL: system_snapshot.json missing. Run: make playground-refresh")
         return 1
     snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
-    current_sha = _git_source_sha()
-    if snapshot.get("system_source_sha") != current_sha:
+    current_fingerprint = canonical_fingerprint(REPO)
+    if not snapshot.get("source_fingerprint"):
+        problems.append("snapshot has no source_fingerprint; run make playground-refresh")
+    elif snapshot["source_fingerprint"] != current_fingerprint:
         problems.append(
-            f"snapshot source sha {str(snapshot.get('system_source_sha'))[:8]} "
-            f"!= current {current_sha[:8]}; run make playground-refresh"
+            f"snapshot fingerprint {snapshot['source_fingerprint'][:8]} "
+            f"!= current canonical content {current_fingerprint[:8]}; "
+            "run make playground-refresh"
         )
 
     manifest = yaml.safe_load((PLAYGROUND / "MANIFEST.yaml").read_text(encoding="utf-8"))
@@ -75,7 +66,13 @@ def main() -> int:
                 problems.append(f"{entry['path']}: missing manifest key {key}")
         if exp.get("matcher_version") != MATCHER_VERSION:
             problems.append(f"{entry['path']}: matcher version differs from shared matcher")
-        freshness = "FRESH" if exp.get("baseline_snapshot") == current_sha else "STALE"
+        baseline_fingerprint = exp.get("baseline_fingerprint")
+        if baseline_fingerprint:
+            freshness = "FRESH" if baseline_fingerprint == current_fingerprint else "STALE"
+        elif exp.get("baseline_snapshot") == snapshot.get("system_source_sha"):
+            freshness = "FRESH"
+        else:
+            freshness = "UNKNOWN"
         decision_path = exp_dir / "results" / "decision.json"
         for name, rel in (exp.get("result_files") or {}).items():
             path = exp_dir / rel

@@ -7,7 +7,6 @@ import hashlib
 import json
 import platform
 import re
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,12 +14,12 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "playground" / "shared"))
 
-from canonical import CANONICAL_PATHS  # noqa: E402
-
-
-def _git(*args: str) -> str:
-    result = subprocess.run(["git", *args], cwd=REPO, capture_output=True, text=True, check=False)
-    return result.stdout.strip() if result.returncode == 0 else ""
+from canonical import (  # noqa: E402
+    CANONICAL_PATHS,
+    canonical_file_hashes,
+    canonical_source_sha,
+    fingerprint_hashes,
+)
 
 
 def _sha256(path: Path) -> str:
@@ -75,10 +74,13 @@ def build() -> dict:
     registry_match = re.search(r"registry_dir:\s*(\S+)", device)
     budget = _literal_assign(profile, "cycle_budget_s")
 
-    source_sha = _git("log", "-1", "--format=%H", "--", *CANONICAL_PATHS)
+    source_sha = canonical_source_sha(REPO)
+    file_hashes = canonical_file_hashes(REPO)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "system_source_sha": source_sha,
+        "source_fingerprint": fingerprint_hashes(file_hashes),
+        "canonical_file_hashes": file_hashes,
         "python": platform.python_version(),
         "model": {
             "name": metadata.get("name"),

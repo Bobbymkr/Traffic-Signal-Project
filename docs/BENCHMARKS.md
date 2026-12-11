@@ -282,6 +282,10 @@ After this probe, `normalize_class` stopped mapping unknown names to `car`.
 Unknown names now get an `unknown` bucket and no headway, so these Mirage
 numbers describe the old policy and are stamped STALE in the playground.
 
+Playground freshness is now based on a content fingerprint of the canonical
+files, not on `git log`. GitHub's shallow PR merge checkout previously made the
+validator compare against the synthetic merge commit and fail spuriously.
+
 ## Static-int8 Anchor (2026-10-11, Colab full BMD-45 val — KEEP fp32)
 
 `evals/results/anchor_bmdval_2026-10-11.txt`: v6b recipe (static MinMax-QDQ, backbone

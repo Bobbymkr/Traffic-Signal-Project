@@ -9,7 +9,11 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "playground" / "shared"))
 
-from canonical import CANONICAL_PATHS  # noqa: E402
+from canonical import (  # noqa: E402
+    CANONICAL_PATHS,
+    canonical_file_hashes,
+    fingerprint_hashes,
+)
 from detection_score import MATCHER_VERSION  # noqa: E402
 
 
@@ -30,6 +34,7 @@ def test_mirage_manifest_records_evidence():
     assert manifest["status"] == "rejected"
     assert manifest["matcher_version"] == MATCHER_VERSION
     assert manifest["raw"]["sha256"]
+    assert len(manifest["baseline_fingerprint"]) == 64
     assert manifest["promotion_pr"].startswith("https://")
 
 
@@ -46,6 +51,22 @@ def test_production_never_imports_playground():
     pattern = re.compile(r"^\s*(from|import)\s+playground\b", re.MULTILINE)
     for path in (ROOT / "src").rglob("*.py"):
         assert not pattern.search(path.read_text(encoding="utf-8")), path
+
+
+def test_fingerprint_ignores_line_endings_and_key_order(tmp_path):
+    device = tmp_path / "configs" / "device.yaml"
+    device.parent.mkdir(parents=True)
+    device.write_bytes(b"a: 1\r\nb: 2\r\n")
+    lf_hashes = canonical_file_hashes(tmp_path)
+    device.write_bytes(b"a: 1\nb: 2\n")
+    crlf_hashes = canonical_file_hashes(tmp_path)
+    assert lf_hashes == crlf_hashes
+    assert fingerprint_hashes(lf_hashes) == fingerprint_hashes(
+        dict(reversed(list(lf_hashes.items())))
+    )
+    changed = dict(lf_hashes)
+    changed["configs/device.yaml"] = "0" * 64
+    assert fingerprint_hashes(changed) != fingerprint_hashes(lf_hashes)
 
 
 def test_canonical_sources_are_named():

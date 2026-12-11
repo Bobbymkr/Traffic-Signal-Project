@@ -77,7 +77,7 @@ repos:
         entry: python playground/refresh.py
         language: system
         pass_filenames: false
-        files: ^(models/registry/.*/metadata\.json|configs/device\.yaml|src/adaptive_traffic/core/control/policies\.py|docs/BENCHMARKS\.md|docs/DATASET_SPEC\.md|pyproject\.toml)$
+        files: ^(models/registry/.*/metadata\.json|configs/device\.yaml|configs/classes\.yaml|src/adaptive_traffic/core/control/policies\.py|docs/BENCHMARKS\.md|docs/DATASET_SPEC\.md|pyproject\.toml)$
       - id: skillspector-scan
         name: skillspector (agent-skills supply-chain scan)
         entry: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/scan_skills.ps1
