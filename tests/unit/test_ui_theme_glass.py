@@ -22,7 +22,7 @@ def test_config_background_matches_page_bg():
 
 
 def test_primary_button_is_tinted_pill_40px():
-    assert 'stBaseButton-primary' in BASE_CSS
+    assert "stBaseButton-primary" in BASE_CSS
     assert "border-radius:999px" in BASE_CSS
     assert "min-height:2.5rem" in BASE_CSS
 
