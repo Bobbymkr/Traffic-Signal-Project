@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-11T16:49:07+00:00",
-  "system_source_sha": "2ff2068b42964cc6c27553d10e3a734b51e804dc",
+  "generated_at": "2026-12-11T17:26:11+00:00",
+  "system_source_sha": "eb1ca4f14429702fea551f850cebfb34fb051d33",
   "source_fingerprint": "872fd53a3d7c44a2649fcd9f708cecdbd1de1407dbb3b5525449b020af9e4bbd",
   "canonical_file_hashes": {
     "models/registry/india-yolov8n-final/metadata.json": "47310c991bb06bca32c6ff402fe8346b338be7c8db5a295779a63cbb2c01f9d2",
