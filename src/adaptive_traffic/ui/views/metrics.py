@@ -65,7 +65,7 @@ def _show_breakdowns(total_litres, total_co2, total_economic, total_fuel_value, 
         .properties(height=300)
     )
 
-    st.altair_chart(env_chart, use_container_width=True)
+    st.altair_chart(env_chart, width="stretch")
 
     # Economic breakdown
     st.markdown(
@@ -123,7 +123,7 @@ def _show_breakdowns(total_litres, total_co2, total_economic, total_fuel_value, 
         .properties(height=400)
     )
 
-    st.altair_chart(econ_chart, use_container_width=True)
+    st.altair_chart(econ_chart, width="stretch")
 
     # Time-series projection
     st.markdown(
@@ -161,7 +161,7 @@ def _show_breakdowns(total_litres, total_co2, total_economic, total_fuel_value, 
         .resolve_scale(y="independent")
     )
 
-    st.altair_chart(proj_chart, use_container_width=True)
+    st.altair_chart(proj_chart, width="stretch")
 
 
 def show_metrics():
