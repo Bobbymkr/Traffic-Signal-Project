@@ -1,0 +1,67 @@
+{
+  "job_id": "finale-full3-20261214",
+  "kind": "train",
+  "status": "failed",
+  "created_at": "2026-12-14T08:57:17.660977+00:00",
+  "session": "finale-full3-20261214",
+  "gpu": "T4",
+  "notebook": "notebooks\\train_bmd_finale.ipynb",
+  "notebook_sha256": "366d0c20980c9fd0ea42e5c333856b7413de612ed891aa33735845a4abff2796",
+  "fingerprint": "21a09043a6c24f8c50f6a5acc97977ab9c0037aa0f40577b27fe5c16f138bc62",
+  "params": {
+    "EPOCHS": "5",
+    "LR0": "0.002",
+    "PREV_WEIGHTS": "/content/best_f007.pt"
+  },
+  "init_weights": "notebooks/best_f007.pt",
+  "local_zip": "notebooks\\training_output_zips\\finale-full3-20261214.zip",
+  "usage_tail": [
+    "Current balance: 0.00 compute units",
+    "Usage rate: 0.00/hr",
+    "Active assignments: 0"
+  ],
+  "gpu_used": "T4",
+  "provision_attempts": [
+    "T4: ok"
+  ],
+  "init_remote": "/content/best_f007.pt",
+  "progress": {
+    "lines": 48,
+    "last_line": "[colab] Saving notebook with outputs to 'C:\\Users\\Admin\\OneDrive\\Desktop\\IDEA\\Adaptive-Traffic-Signal-Timer\\.gpu_jobs\\finale-full3-20261214\\runner_output.ipynb'...",
+    "updated_at": "2026-12-14T10:14:54.129832+00:00"
+  },
+  "exec_rc": 1,
+  "error": "exec rc=1, result zip downloaded=False",
+  "stdout_tail": [
+    "|   260             reply_content = reply[\"content\"] if reply else {\"status\": |",
+    "|       \"error\"}                                                              |",
+    "|   261                                                                       |",
+    "|   262         # If there's an error status but no error in outputs,         |",
+    "|       synthesize one                                                        |",
+    "|                                                                             |",
+    "| C:\\Users\\Admin\\AppData\\Roaming\\uv\\tools\\google-colab-cli\\Lib\\site-packages\\ |",
+    "| colab_cli\\runtime.py:329 in _execute_streaming                              |",
+    "|                                                                             |",
+    "|   326                     return msg                                        |",
+    "|   327                                                                       |",
+    "|   328         while True:                                                   |",
+    "| > 329             msg = next_message(client.get_iopub_msg, \"output\")        |",
+    "|   330             output_hook(msg)                                          |",
+    "|   331             if (                                                      |",
+    "|   332                 msg[\"header\"][\"msg_type\"] == \"status\"                 |",
+    "|                                                                             |",
+    "| C:\\Users\\Admin\\AppData\\Roaming\\uv\\tools\\google-colab-cli\\Lib\\site-packages\\ |",
+    "| colab_cli\\runtime.py:305 in next_message                                    |",
+    "|                                                                             |",
+    "|   302             deadline = (time.monotonic() + timeout) if timeout is not |",
+    "|       None else None                                                        |",
+    "|   303             while True:                                               |",
+    "|   304                 if not client.connection_ready.is_set():              |",
+    "| > 305                     raise RuntimeError(\"Connection was lost.\")        |",
+    "|   306                 wait = _WAIT_SLICE_SEC                                |",
+    "|   307                 if deadline is not None:                              |",
+    "|   308                     left = deadline - time.monotonic()                |",
+    "+-----------------------------------------------------------------------------+",
+    "RuntimeError: Connection was lost."
+  ]
+}

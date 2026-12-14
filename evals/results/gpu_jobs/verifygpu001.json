@@ -1,0 +1,42 @@
+{
+  "job_id": "verifygpu001",
+  "kind": "train",
+  "status": "done",
+  "created_at": "2026-12-14T07:01:08.992658+00:00",
+  "session": "verifygpu001",
+  "gpu": "T4",
+  "notebook": ".gpu_jobs\\mini_detach.ipynb",
+  "notebook_sha256": "f94a2e60e5c5ca82801cb9c1401afd9f022282fb6d54987f3fbf8999439b5680",
+  "fingerprint": "f0c9ffcf13089bcbc59bf19cdd48f50ba69f019641e8bde8a23824f7ad798875",
+  "params": {},
+  "init_weights": null,
+  "local_zip": "notebooks\\training_output_zips\\verifygpu001.zip",
+  "usage_tail": [
+    "Current balance: 0.00 compute units",
+    "Usage rate: 0.00/hr",
+    "Active assignments: 0"
+  ],
+  "gpu_used": "T4",
+  "provision_attempts": [
+    "T4: ok"
+  ],
+  "progress": {
+    "lines": 5,
+    "last_line": "MINI_GPU Tesla T4",
+    "updated_at": "2026-12-14T07:01:32.461053+00:00"
+  },
+  "exec_rc": 0,
+  "sha256": "e797e575e2a082fe54e3bdf188665924387c91929673635b5f27c7e4d657c8ef",
+  "stdout_tail": [
+    "[colab] Parsing notebook 'C:\\Users\\Admin\\OneDrive\\Desktop\\IDEA\\Adaptive-Traffic-Signal-Timer\\.gpu_jobs\\verifygpu001\\runner.ipynb'...",
+    "[colab] Executing cell 1/3 - 2cc40447-4094-461b-a88d-22ba10605f8d...",
+    "GPU_CLEAN_DONE",
+    "[colab] Executing cell 2/3 - e6a2a52f-c65c-4111-b343-cd6dfc267a5a...",
+    "MINI_GPU Tesla T4",
+    "GPU_FILE /tmp/mini_pack.zip",
+    "MINI_DONE",
+    "[colab] Executing cell 3/3 - 000758f1-09a1-4e7c-b5df-07517859abfb...",
+    "GPU_RESULT_ZIP_OK /tmp/mini_pack.zip 151",
+    "[colab] Saving notebook with outputs to 'C:\\Users\\Admin\\OneDrive\\Desktop\\IDEA\\Adaptive-Traffic-Signal-Timer\\.gpu_jobs\\verifygpu001\\runner_output.ipynb'..."
+  ]
+}

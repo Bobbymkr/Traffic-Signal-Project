@@ -168,6 +168,9 @@ sgp-presentation-pack/
 
 # Internal notes and vault
 vault/
+# GPU CLI local work dirs (scripts/gpu.py); ledgers in evals/results/gpu_jobs/ are committed
+.gpu_jobs/
+
 # One-shot builders (history is the notebook, not its scaffolding)
 scripts/build_*.py
 scripts/dryrun_*.py
