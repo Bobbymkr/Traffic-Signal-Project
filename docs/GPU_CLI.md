@@ -161,7 +161,7 @@ The CLI never touches the registry. On `status: done`:
 3. Promote candidate → `models/registry/india-yolov8n-final/` (LFS:
    `model.onnx`, `model-int8.onnx`, `metadata.json` — note int8 was voided
    2026-09-21; follow the current registry state, do not resurrect int8 casually).
-4. `make verify` (269 passed baseline), `make eval` (11/11),
+4. `make verify` (272 passed baseline), `make eval` (11/11),
    `bench_detect`/`bench_decide` gates per `AGENTS.md`.
 5. Update `docs/BENCHMARKS.md` and `docs/MASTER_PLAN.md` §7 status board;
    drop the job zip in `notebooks/training_output_zips/` (already there).

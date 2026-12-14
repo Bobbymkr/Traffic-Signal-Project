@@ -190,6 +190,8 @@ def _fake_run_factory(exec_rc=0, calls=None, download_writes=True, sessions_line
             return 0, ["usage ok"]
         if args[0] == "version":
             return 0, ["Version: 0.8.1"]
+        if args[0] == "log":
+            return 0, ["log line 1", "log line 2"]
         if args[0] == "sessions":
             return 0, sessions_lines if sessions_lines is not None else ["[colab] No active sessions found on server."]
         if args[0] == "exec":
@@ -541,6 +543,52 @@ def test_checkpoint_command_downloads_zip(monkeypatch, tmp_path, capsys):
     assert payload["local_zip"].endswith("sess9-checkpoint.zip")
     assert payload["sha256"] == hashlib.sha256(b"fake-zip").hexdigest()
     assert _verbs(calls) == ["exec", "download"]
+
+
+def test_session_exists_token_match():
+    assert gpu.session_exists("job1", "[colab] job1 (T4)")
+    assert gpu.session_exists("job1", "[colab] 'job1' running")
+    assert not gpu.session_exists("job1", "[colab] job10 running")
+    assert not gpu.session_exists("job1", "[colab] No active sessions found on server.")
+
+
+def test_logs_and_usage_passthrough(monkeypatch, tmp_path, capsys):
+    _setup_dirs(monkeypatch, tmp_path)
+    calls = []
+    monkeypatch.setattr(gpu, "_run_colab", _fake_run_factory(0, calls))
+
+    assert gpu.cmd_usage(types.SimpleNamespace(json=True)) == 0
+    assert json.loads(capsys.readouterr().out.strip())["output"] == "usage ok"
+    assert ["usage"] in calls
+
+    args = types.SimpleNamespace(session="sess9", lines=5, out=None, json=True)
+    assert gpu.cmd_logs(args) == 0
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert payload["output"] == "log line 1\nlog line 2"
+    assert ["log", "-s", "sess9", "-n", "5"] in calls
+
+
+def test_train_heartbeat_writes_progress_during_silence(monkeypatch, tmp_path):
+    nb = _setup_dirs(monkeypatch, tmp_path)
+    monkeypatch.setattr(gpu, "HEARTBEAT_SECONDS", 0.05)
+
+    def fake(args, stream=False, on_line=None):
+        if args[0] == "sessions":
+            return 0, ["[colab] No active sessions found on server."]
+        if args[0] == "exec":
+            gpu.time.sleep(0.35)  # silence: no lines arrive
+            return 0, ["done"]
+        if args[0] == "download":
+            Path(args[-1]).write_bytes(b"fake-zip")
+            return 0, ["downloaded"]
+        return 0, ["ok"]
+
+    monkeypatch.setattr(gpu, "_run_colab", fake)
+    assert gpu.cmd_train(_train_args(nb)) == 0
+    ledger = json.loads((gpu.LEDGER_DIR / "fakejob1.json").read_text(encoding="utf-8"))
+    assert ledger["status"] == "done"
+    assert ledger["progress"]["lines"] == 0
+    assert ledger["progress"]["updated_at"] > ledger["created_at"]
 
 
 def test_inspect_command(monkeypatch, tmp_path, capsys):

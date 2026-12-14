@@ -27,6 +27,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 import zipfile
@@ -39,6 +40,7 @@ ZIP_DIR = ROOT / "notebooks" / "training_output_zips"
 WORK_DIR = ROOT / ".gpu_jobs"
 REMOTE_RESULT = "/content/gpu_result.zip"
 PINNED_COLAB_VERSION = "0.8.1"  # version proven on Windows; doctor warns on drift
+HEARTBEAT_SECONDS = 30.0  # ledger progress write interval even during silent stretches
 _SECRET_KEY = re.compile(r"(_TOKEN|_SECRET|_PASSWORD|API_KEY)$")
 
 
@@ -414,7 +416,9 @@ def sessions_text() -> str:
 
 def session_exists(name: str, text: str | None = None) -> bool:
     text = sessions_text() if text is None else text
-    return name in text and "No active sessions" not in text
+    if "No active sessions" in text:
+        return False
+    return re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text) is not None
 
 
 def provision(session: str, gpu: str) -> tuple[str, list[str]]:
@@ -567,6 +571,8 @@ def cmd_train(args) -> int:
     job["status"] = "running"
     write_ledger(job)
     tail: list[str] = []
+    _hb_stop = threading.Event()
+    _hb_thread: threading.Thread | None = None
     try:
         try:
             usage_lines = BACKEND.usage_lines()
@@ -593,16 +599,31 @@ def cmd_train(args) -> int:
             remote = f"/content/{local.name}"
             BACKEND.upload(jid, local, remote)
             job["init_remote"] = remote
-        _hb = {"n": 0, "last": 0.0}
+        _hb = {"n": 0, "last": 0.0, "last_line": ""}
+        _hb_lock = threading.Lock()
+
+        def _write_progress() -> None:
+            job["progress"] = {"lines": _hb["n"], "last_line": _hb["last_line"], "updated_at": now_iso()}
+            write_ledger(job)
 
         def _on_line(line: str) -> None:
-            _hb["n"] += 1
-            t = time.time()
-            if t - _hb["last"] >= 5:
-                _hb["last"] = t
-                job["progress"] = {"lines": _hb["n"], "last_line": line[-200:], "updated_at": now_iso()}
-                write_ledger(job)
+            with _hb_lock:
+                _hb["n"] += 1
+                _hb["last_line"] = line[-200:]
+                t = time.time()
+                if t - _hb["last"] >= 5:
+                    _hb["last"] = t
+                    _write_progress()
 
+        def _heartbeat() -> None:
+            # Silent stretches (HF downloads: tqdm \r progress never arrives
+            # as lines) would otherwise make a healthy job look hung.
+            while not _hb_stop.wait(HEARTBEAT_SECONDS):
+                with _hb_lock:
+                    _write_progress()
+
+        _hb_thread = threading.Thread(target=_heartbeat, daemon=True)
+        _hb_thread.start()
         rc, tail = BACKEND.exec_file(jid, runner, timeout="0", stream=True, on_line=_on_line)
         job["exec_rc"] = rc
         got = download_result(jid, REMOTE_RESULT, dest)
@@ -618,6 +639,9 @@ def cmd_train(args) -> int:
         job["status"] = "failed"
         job["error"] = str(e)[:1000]
     finally:
+        if _hb_thread is not None:
+            _hb_stop.set()
+            _hb_thread.join(timeout=2)
         job["stdout_tail"] = tail[-30:]
         keep = args.keep_session or (job["status"] == "failed" and getattr(args, "keep_on_failure", True))
         if keep:
