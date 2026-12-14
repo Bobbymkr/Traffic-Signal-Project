@@ -269,7 +269,7 @@ elif page == "🎮 Live Interactive Demo":
         }
     )
 
-    st.dataframe(traffic_data, use_container_width=True)
+    st.dataframe(traffic_data, width="stretch")
 
     # Show demo animation
     st.markdown("---")
@@ -465,10 +465,10 @@ elif page == "📊 Algorithm Comparison":
     col1, col2 = st.columns(2)
 
     with col1:
-        st.altair_chart(efficiency_chart, use_container_width=True)
+        st.altair_chart(efficiency_chart, width="stretch")
 
     with col2:
-        st.altair_chart(wait_chart, use_container_width=True)
+        st.altair_chart(wait_chart, width="stretch")
 
     st.markdown(
         """
@@ -590,7 +590,7 @@ elif page == "🌍 Impact Metrics":
         .properties(title="Cumulative Environmental Impact", height=400)
     )
 
-    st.altair_chart(impact_chart, use_container_width=True)
+    st.altair_chart(impact_chart, width="stretch")
 
     st.markdown(
         """
