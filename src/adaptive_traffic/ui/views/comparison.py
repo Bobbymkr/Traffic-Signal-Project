@@ -91,7 +91,7 @@ def show_comparison():
     st.markdown(
         f"**{len(fresh_df)} scenes: smart wins {ev['wins_11']} — wait down {ev['wait_band']}**"
     )
-    st.dataframe(fresh_df, use_container_width=True)
+    st.dataframe(fresh_df, width="stretch")
 
     melt_df = fresh_df.melt(
         id_vars=["Scenario"],
@@ -117,7 +117,7 @@ def show_comparison():
         )
         .properties(height=340)
     )
-    st.altair_chart(eval_chart, use_container_width=True)
+    st.altair_chart(eval_chart, width="stretch")
     st.caption(
         "Text version: in every scene the adaptive plan (green) waits less than fixed "
         "timing (red)."
@@ -128,7 +128,7 @@ def show_comparison():
             f"**Surat card: {ev['wins_15']} scenes won · {len(table['surat'])} Surat-specific "
             "rows shown below**"
         )
-        st.dataframe(pd.DataFrame(table["surat"]), use_container_width=True)
+        st.dataframe(pd.DataFrame(table["surat"]), width="stretch")
     st.caption("Incidents are model approximations, not field events.")
     st.caption(f"Brain decides in {ev['dec95']} (limit 10 ms).")
     st.caption(
