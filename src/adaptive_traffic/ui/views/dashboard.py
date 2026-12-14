@@ -131,7 +131,7 @@ def show_traffic_metrics():
         .encode(y="Intersection:N", x="Capacity:Q")
     )
 
-    st.altair_chart(chart + capacity_lines, use_container_width=True)
+    st.altair_chart(chart + capacity_lines, width="stretch")
     st.caption(
         "Colour: green = under 60% of capacity, amber = 60-80%, red = over 80%. "
         "Dashed line = capacity."
@@ -167,7 +167,7 @@ def show_traffic_metrics():
         .properties(title="24-hour Traffic Volume by Intersection", height=300)
     )
 
-    st.altair_chart(pattern_chart, use_container_width=True)
+    st.altair_chart(pattern_chart, width="stretch")
 
 
 def show_signal_status():
@@ -292,7 +292,7 @@ def show_performance():
         .properties(height=280)
     )
 
-    st.altair_chart(comp_chart, use_container_width=True)
+    st.altair_chart(comp_chart, width="stretch")
 
     # Efficiency trend
     st.markdown(heading("pulse", "Efficiency Trend (90 days)"), unsafe_allow_html=True)
@@ -319,7 +319,7 @@ def show_performance():
         .properties(title="System Efficiency Trend", height=300)
     )
 
-    st.altair_chart(eff_chart, use_container_width=True)
+    st.altair_chart(eff_chart, width="stretch")
 
 
 def show_alerts():
