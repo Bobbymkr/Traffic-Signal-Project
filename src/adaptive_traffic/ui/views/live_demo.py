@@ -163,7 +163,7 @@ def show_live_demo():
             .properties(height=300, title="Simulated queue lengths (illustration)")
         )
 
-        st.altair_chart(queue_chart, use_container_width=True)
+        st.altair_chart(queue_chart, width="stretch")
 
     st.caption("The real pipeline run is at the top of this page; the sliders do not drive it.")
 
@@ -223,7 +223,7 @@ def _show_run_status():
         ]
         st.dataframe(
             pd.DataFrame(rows)[["time", "city", "footage", "summary", "ok"]],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 

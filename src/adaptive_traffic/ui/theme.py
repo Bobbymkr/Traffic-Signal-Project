@@ -99,7 +99,7 @@ def card(title: str, value: str, sub: str = "", tone: str = ACCENT, icon: str = 
     subrow = f"<p style='margin:.15rem 0 0;color:{MUTED};font-size:.82rem'>{sub}</p>" if sub else ""
     return (
         f"<div style='background:{CARD_BG};border:1px solid #e2e8f0;"
-        f"border-radius:10px;padding:.8rem 1rem;box-shadow:0 1px 3px rgba(15,23,42,.06)'>"
+        f"border-radius:16px;padding:.8rem 1rem;box-shadow:0 1px 3px rgba(15,23,42,.06)'>"
         f"<div style='color:{MUTED};font-size:.8rem;font-weight:600'>{dot}{mark}{title}</div>"
         f"<div style='font-size:1.55rem;font-weight:700;color:{INK};margin-top:.15rem'>"
         f"{value}</div>"
@@ -109,13 +109,23 @@ def card(title: str, value: str, sub: str = "", tone: str = ACCENT, icon: str = 
 
 BASE_CSS = f"""
 <style>
-.stApp {{ background:{PAGE_BG}; color:{INK}; }}
+/* Backdrop mesh: colour for glass to bend (real engine = React spike, playground/).
+   shortcut: CSS echo only in Streamlit; upgrade is the Phase-1 React spike, not deeper CSS. */
+.stApp {{ background:
+    radial-gradient(60rem 30rem at 8% -10%, rgba(37,99,235,.08), transparent 60%),
+    radial-gradient(55rem 28rem at 105% 15%, rgba(13,148,136,.07), transparent 60%),
+    radial-gradient(50rem 26rem at 50% 115%, rgba(217,119,6,.06), transparent 60%),
+    {PAGE_BG}; color:{INK}; }}
 .main-header {{ font-size:2.1rem; color:{INK}; text-align:center; margin-bottom:.4rem; }}
 .subheader {{ font-size:1.25rem; color:{INK}; margin-bottom:.6rem; }}
-.metric-card {{ background:{CARD_BG}; border:1px solid #e2e8f0; border-radius:10px;
+.metric-card {{ background:{CARD_BG}; border:1px solid #e2e8f0; border-radius:16px;
     padding:1rem; box-shadow:0 1px 3px rgba(15,23,42,.06); text-align:center; }}
-.model-badge {{ background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; border-radius:8px;
+.model-badge {{ background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; border-radius:12px;
     padding:.45rem .6rem; font-size:.78rem; margin-top:.6rem; }}
+/* Tinted-over-flat primary (vendor rule): pill, 40px md row height, accent fill. */
+[data-testid="stBaseButton-primary"], button[kind="primary"] {{
+    border-radius:999px !important; min-height:2.5rem; }}
+[data-testid="stMetricValue"], .metric-card {{ font-variant-numeric:tabular-nums; }}
 button:focus-visible, a:focus-visible, input:focus-visible,
 [role="tab"]:focus-visible, [role="radio"]:focus-visible,
 [role="checkbox"]:focus-visible, [data-testid="stSlider"] input:focus-visible {{
@@ -136,7 +146,7 @@ button:focus-visible, a:focus-visible, input:focus-visible,
 [data-testid="stCode"] .token.keyword {{ color:#7c3aed !important; }}
 [data-testid="stCode"] .token.string {{ color:#b45309 !important; }}
 [data-testid="stCode"] .token.comment {{ color:#475569 !important; }}
-.explanation-box {{ background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;
+.explanation-box {{ background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px;
     padding:.6rem .8rem; margin-bottom:.8rem; }}
 </style>
 """
