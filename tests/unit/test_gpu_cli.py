@@ -32,7 +32,7 @@ def _texts(nb):
 
 
 def test_inject_params_replaces_assignment():
-    nb = _nb(['EPOCHS = 20\nPREV_WEIGHTS = None\nprint(EPOCHS)'])
+    nb = _nb(["EPOCHS = 20\nPREV_WEIGHTS = None\nprint(EPOCHS)"])
     assert gpu.inject_params(nb, {"EPOCHS": "12"}) == 1
     text = "".join(nb["cells"][0]["source"])
     assert "EPOCHS = 12" in text
@@ -55,14 +55,17 @@ def test_inject_params_bare_string_value_gets_quoted():
     # FOLDER=images_000 is bare by design in the docs examples. Both must
     # inject as valid Python string literals, not bare names/paths.
     nb = _nb(['PREV_WEIGHTS = "/content/old.pt"\nFOLDER = "images_000"\nprint(FOLDER)'])
-    assert gpu.inject_params(nb, {"PREV_WEIGHTS": "/content/best_f007.pt", "FOLDER": "images_001"}) == 2
+    assert (
+        gpu.inject_params(nb, {"PREV_WEIGHTS": "/content/best_f007.pt", "FOLDER": "images_001"})
+        == 2
+    )
     text = "".join(nb["cells"][0]["source"])
     assert "PREV_WEIGHTS = '/content/best_f007.pt'" in text
     assert "FOLDER = 'images_001'" in text
     compile(text, "<cell>", "exec")  # must be syntactically valid
 
     # Properly quoted values stay raw (double quotes preserved).
-    nb2 = _nb(['PREV_WEIGHTS = None\n'])
+    nb2 = _nb(["PREV_WEIGHTS = None\n"])
     gpu.inject_params(nb2, {"PREV_WEIGHTS": '"/content/best.pt"'})
     assert 'PREV_WEIGHTS = "/content/best.pt"' in "".join(nb2["cells"][0]["source"])
 
@@ -90,10 +93,12 @@ def test_neutralize_files_download():
 
 
 def test_neutralize_trailing_comment_and_multiple():
-    nb = _nb([
-        "files.download(zip_path)  # the artifact\n"
-        "files.download(os.path.join(ROOT, 'metadata.json'))\n"
-    ])
+    nb = _nb(
+        [
+            "files.download(zip_path)  # the artifact\n"
+            "files.download(os.path.join(ROOT, 'metadata.json'))\n"
+        ]
+    )
     assert gpu.neutralize(nb) == 2
     text = "".join(nb["cells"][0]["source"])
     assert "files.download" not in text
@@ -102,10 +107,12 @@ def test_neutralize_trailing_comment_and_multiple():
 
 
 def test_neutralize_paren_in_comment_and_string_arg():
-    nb = _nb([
-        "files.download(zip_path)  # pack (final)\n"
-        "files.download(os.path.join(ROOT, 'a(b).zip'))\n"
-    ])
+    nb = _nb(
+        [
+            "files.download(zip_path)  # pack (final)\n"
+            "files.download(os.path.join(ROOT, 'a(b).zip'))\n"
+        ]
+    )
     assert gpu.neutralize(nb) == 2
     text = "".join(nb["cells"][0]["source"])
     assert "print('GPU_FILE', zip_path)  # pack (final)" in text
@@ -125,7 +132,10 @@ def test_build_runner_appends_result_cell_and_guards_drive(tmp_path):
     assert "GPU_RESULT_ZIP_OK" in "".join(runner["cells"][-1]["source"])
 
     drive_src = tmp_path / "drive.ipynb"
-    drive_src.write_text(json.dumps(_nb(["from google.colab import drive\ndrive.mount('/content/drive')"])), encoding="utf-8")
+    drive_src.write_text(
+        json.dumps(_nb(["from google.colab import drive\ndrive.mount('/content/drive')"])),
+        encoding="utf-8",
+    )
     try:
         gpu.build_runner(drive_src, {}, tmp_path / "r2.ipynb")
     except ValueError as e:
@@ -137,11 +147,18 @@ def test_build_runner_appends_result_cell_and_guards_drive(tmp_path):
 def test_cleanup_cell_is_first_and_before_zip_creation(tmp_path):
     # Params-first shape (train_bmd_loop.ipynb): zip created in a later cell.
     src = tmp_path / "loop_like.ipynb"
-    src.write_text(json.dumps(_nb([
-        "EPOCHS = 20\nROOT = '/tmp/bmd_loop'\n",
-        "zip_path = __import__('shutil').make_archive('/tmp/bmd_loop/pack', 'zip', root_dir=ROOT, base_dir='pack')\n"
-        "from google.colab import files\nfiles.download(zip_path)\n",
-    ])), encoding="utf-8")
+    src.write_text(
+        json.dumps(
+            _nb(
+                [
+                    "EPOCHS = 20\nROOT = '/tmp/bmd_loop'\n",
+                    "zip_path = __import__('shutil').make_archive('/tmp/bmd_loop/pack', 'zip', root_dir=ROOT, base_dir='pack')\n"
+                    "from google.colab import files\nfiles.download(zip_path)\n",
+                ]
+            )
+        ),
+        encoding="utf-8",
+    )
     out = tmp_path / "runner1.ipynb"
     gpu.build_runner(src, {}, out)
     texts = _texts(json.loads(out.read_text(encoding="utf-8")))
@@ -152,11 +169,18 @@ def test_cleanup_cell_is_first_and_before_zip_creation(tmp_path):
     # Zip-creation-in-first-cell shape (.gpu_jobs/mini_detach.ipynb, the
     # detachtest001 failure): cleanup must still come first.
     src2 = tmp_path / "mini_like.ipynb"
-    src2.write_text(json.dumps(_nb([
-        "import zipfile\n"
-        "with zipfile.ZipFile('/tmp/mini_pack.zip', 'w') as z:\n    z.writestr('m.txt', 'x')\n"
-        "from google.colab import files\nfiles.download('/tmp/mini_pack.zip')\n",
-    ])), encoding="utf-8")
+    src2.write_text(
+        json.dumps(
+            _nb(
+                [
+                    "import zipfile\n"
+                    "with zipfile.ZipFile('/tmp/mini_pack.zip', 'w') as z:\n    z.writestr('m.txt', 'x')\n"
+                    "from google.colab import files\nfiles.download('/tmp/mini_pack.zip')\n",
+                ]
+            )
+        ),
+        encoding="utf-8",
+    )
     out2 = tmp_path / "runner2.ipynb"
     gpu.build_runner(src2, {}, out2)
     texts2 = _texts(json.loads(out2.read_text(encoding="utf-8")))
@@ -167,7 +191,9 @@ def test_cleanup_cell_is_first_and_before_zip_creation(tmp_path):
 
 def test_job_id_and_find_colab(monkeypatch):
     assert re.fullmatch(r"train-\d{8}-\d{6}-[0-9a-f]{6}", gpu.job_id("train"))
-    monkeypatch.setattr(gpu.shutil, "which", lambda exe: "C:/fake/colab.exe" if exe == "colab" else None)
+    monkeypatch.setattr(
+        gpu.shutil, "which", lambda exe: "C:/fake/colab.exe" if exe == "colab" else None
+    )
     assert gpu.find_colab() == "C:/fake/colab.exe"
     monkeypatch.setattr(gpu.shutil, "which", lambda exe: None)
     assert gpu.find_colab() is None
@@ -193,7 +219,11 @@ def _fake_run_factory(exec_rc=0, calls=None, download_writes=True, sessions_line
         if args[0] == "log":
             return 0, ["log line 1", "log line 2"]
         if args[0] == "sessions":
-            return 0, sessions_lines if sessions_lines is not None else ["[colab] No active sessions found on server."]
+            return 0, (
+                sessions_lines
+                if sessions_lines is not None
+                else ["[colab] No active sessions found on server."]
+            )
         if args[0] == "exec":
             if on_line:
                 on_line("epoch 1/2 done")
@@ -209,10 +239,21 @@ def _fake_run_factory(exec_rc=0, calls=None, download_writes=True, sessions_line
 
 
 def _train_args(nb_path, **kw):
-    base = dict(notebook=str(nb_path), kind="train", name="fakejob1", gpu="T4",
-                set=["EPOCHS=5"], init_weights=None, out=None, keep_session=False,
-                keep_on_failure=True,
-                allow_drive=False, detach=False, reuse_session=False, json=True)
+    base = dict(
+        notebook=str(nb_path),
+        kind="train",
+        name="fakejob1",
+        gpu="T4",
+        set=["EPOCHS=5"],
+        init_weights=None,
+        out=None,
+        keep_session=False,
+        keep_on_failure=True,
+        allow_drive=False,
+        detach=False,
+        reuse_session=False,
+        json=True,
+    )
     base.update(kw)
     return types.SimpleNamespace(**base)
 
@@ -304,7 +345,9 @@ def test_train_keep_session_skips_stop(monkeypatch, tmp_path):
 def test_train_reuse_session_skips_provision(monkeypatch, tmp_path):
     nb = _setup_dirs(monkeypatch, tmp_path)
     calls = []
-    monkeypatch.setattr(gpu, "_run_colab", _fake_run_factory(0, calls, sessions_lines=["[colab] fakejob1 (T4)"]))
+    monkeypatch.setattr(
+        gpu, "_run_colab", _fake_run_factory(0, calls, sessions_lines=["[colab] fakejob1 (T4)"])
+    )
     assert gpu.cmd_train(_train_args(nb, reuse_session=True)) == 0
     assert "new" not in _verbs(calls)
     ledger = json.loads((gpu.LEDGER_DIR / "fakejob1.json").read_text(encoding="utf-8"))
@@ -415,14 +458,23 @@ def test_promote_stages_and_never_touches_registry(monkeypatch, tmp_path, capsys
     gpu.ZIP_DIR.mkdir(parents=True)
     pack = tmp_path / "pack.zip"
     with zf.ZipFile(pack, "w") as z:
-        z.writestr("finale_report.txt", "finale mAP50 (full val): 0.8500\ndelta vs loop-8 anchor (0.8293): +0.0207\n")
+        z.writestr(
+            "finale_report.txt",
+            "finale mAP50 (full val): 0.8500\ndelta vs loop-8 anchor (0.8293): +0.0207\n",
+        )
         z.writestr("best.pt", "weights")
     sha = hashlib.sha256(pack.read_bytes()).hexdigest()
-    (gpu.LEDGER_DIR / "jobx.json").write_text(json.dumps(
-        {"job_id": "jobx", "status": "done", "local_zip": str(pack), "sha256": sha}), encoding="utf-8")
+    (gpu.LEDGER_DIR / "jobx.json").write_text(
+        json.dumps({"job_id": "jobx", "status": "done", "local_zip": str(pack), "sha256": sha}),
+        encoding="utf-8",
+    )
     registry_meta = gpu.ROOT / "models" / "registry" / "india-yolov8n-final" / "metadata.json"
-    before = hashlib.sha256(registry_meta.read_bytes()).hexdigest() if registry_meta.is_file() else None
-    args = types.SimpleNamespace(job_id="jobx", anchor=0.8293, keep_below=0.8193, run_gates=False, json=True)
+    before = (
+        hashlib.sha256(registry_meta.read_bytes()).hexdigest() if registry_meta.is_file() else None
+    )
+    args = types.SimpleNamespace(
+        job_id="jobx", anchor=0.8293, keep_below=0.8193, run_gates=False, json=True
+    )
     assert gpu.cmd_promote(args) == 0
     payload = json.loads(capsys.readouterr().out.strip())
     assert payload["verdict"] == "PROMOTE_CANDIDATE"
@@ -512,10 +564,18 @@ def test_smoke_success_stops_failure_keeps(monkeypatch, tmp_path):
 
 def test_status_and_stop_commands(monkeypatch, tmp_path, capsys):
     _setup_dirs(monkeypatch, tmp_path)
+    monkeypatch.setattr(gpu, "find_colab", lambda: "colab.exe")  # absent in CI
     calls = []
     monkeypatch.setattr(gpu, "_run_colab", _fake_run_factory(0, calls))
-    gpu.write_ledger({"job_id": "fakejob1", "kind": "train", "status": "running",
-                      "created_at": "t", "progress": {"lines": 3}})
+    gpu.write_ledger(
+        {
+            "job_id": "fakejob1",
+            "kind": "train",
+            "status": "running",
+            "created_at": "t",
+            "progress": {"lines": 3},
+        }
+    )
 
     assert gpu.cmd_status(types.SimpleNamespace(job_id=None, json=True)) == 0
     payload = json.loads(capsys.readouterr().out.strip())
