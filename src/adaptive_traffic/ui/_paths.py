@@ -17,14 +17,14 @@ def _resolve_input(raw: str, suffixes: set[str] | None = None) -> Path | None:
     """
     if not raw.strip():
         return None
-    path = Path(raw.strip())
-    if not path.is_absolute():
-        path = REPO / path
-    path = path.resolve()  # codeql[py/path-injection] confined to REPO by the check below
-    if not path.is_relative_to(REPO.resolve()):
+    base = REPO.resolve()
+    candidate = Path(raw.strip())
+    path = candidate if candidate.is_absolute() else base / candidate
+    # codeql[py/path-injection] confined to base by the is_relative_to check below
+    path = path.resolve()
+    if not path.is_relative_to(base):
         return None
     if suffixes is not None and path.suffix.lower() not in suffixes:
         return None
-    return (
-        path if path.is_file() else None
-    )  # codeql[py/path-injection] see _resolve_input docstring
+    # codeql[py/path-injection] path is confined to base by the check above
+    return path if path.is_file() else None
