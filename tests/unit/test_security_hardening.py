@@ -150,6 +150,30 @@ def test_unknown_bsm_coordinates_are_dropped():
     assert adapter._decode_bsm(bytes(payload)) is None
 
 
+def test_video_test_resolve_input_confines_paths():
+    from adaptive_traffic.ui.views.video_test import REPO, VIDEO_EXTS, _resolve_input
+
+    assert _resolve_input("configs/device.yaml", VIDEO_EXTS) is None  # suffix allowlist
+    assert _resolve_input("pyproject.toml", {".json"}) is None
+    assert _resolve_input(str(REPO.parent / "outside.mp4"), VIDEO_EXTS) is None  # traversal
+    assert _resolve_input("../outside.mp4", VIDEO_EXTS) is None
+    assert _resolve_input("data/video_inputs/sample_trafficcam.mp4", VIDEO_EXTS) is not None
+    assert _resolve_input("configs/device.yaml", {".yaml"}) is not None
+
+
+def test_j2735_bsm_socket_binds_loopback_by_default():
+    from adaptive_traffic.adapters.j2735 import J2735Adapter
+
+    adapter = J2735Adapter({})
+    assert adapter.bind_ip == "127.0.0.1"
+    sock = adapter._create_bsm_socket()
+    try:
+        assert sock.getsockname()[0] == "127.0.0.1"
+    finally:
+        sock.close()
+    assert J2735Adapter({"j2735_bind_ip": "0.0.0.0"}).bind_ip == "0.0.0.0"
+
+
 def test_stmp_ignores_responses_from_other_senders():
     import struct as _struct
 

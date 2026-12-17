@@ -133,6 +133,10 @@ class Settings(BaseSettings):
 
     # J2735 V2X
     j2735_bsm_port: int = Field(default=1735, description="J2735 BSM receive port")
+    j2735_bind_ip: str = Field(
+        default="127.0.0.1",
+        description="J2735 BSM receive bind address (set the interface IP for field V2X)",
+    )
     j2735_spat_port: int = Field(default=1736, description="J2735 SPAT transmit port")
     j2735_broadcast_ip: str = Field(default="255.255.255.255", description="J2735 broadcast IP")
     j2735_tx_power_dbm: int = Field(default=20, description="J2735 transmit power dBm")

@@ -50,6 +50,8 @@ class J2735Adapter(J2735Port):
     def __init__(self, config: dict):
         self.config = config
         self.bsm_port = config.get("j2735_bsm_port", 1735)  # UDP port for BSM receive
+        # Loopback by default; field V2X sets the interface IP explicitly.
+        self.bind_ip = config.get("j2735_bind_ip", "127.0.0.1")
         self.spat_port = config.get("j2735_spat_port", 1736)  # UDP port for SPAT transmit
         self.broadcast_ip = config.get("j2735_broadcast_ip", "255.255.255.255")
         self.tx_power_dbm = config.get("j2735_tx_power_dbm", 20)
@@ -73,7 +75,7 @@ class J2735Adapter(J2735Port):
         """Create UDP socket for BSM reception"""
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        sock.bind(("", self.bsm_port))
+        sock.bind((self.bind_ip, self.bsm_port))
         sock.setblocking(False)
         return sock
 

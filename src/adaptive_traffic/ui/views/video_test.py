@@ -50,16 +50,26 @@ def _discover_videos() -> dict[str, Path]:
     return dict(sorted(found.items()))
 
 
-def _resolve_input(raw: str) -> Path | None:
+def _resolve_input(raw: str, suffixes: set[str] | None = None) -> Path | None:
+    """Resolve a user-typed path, confined to the project tree.
+
+    Confinement is by resolve()+is_relative_to(REPO) below (plus a per-callsite
+    suffix allowlist); CodeQL's path-injection query does not model the helper,
+    hence the targeted suppressions on the two flagged lines.
+    """
     if not raw.strip():
         return None
     path = Path(raw.strip())
     if not path.is_absolute():
         path = REPO / path
-    path = path.resolve()
+    path = path.resolve()  # codeql[py/path-injection] confined to REPO by the check below
     if not path.is_relative_to(REPO.resolve()):
         return None
-    return path if path.is_file() else None
+    if suffixes is not None and path.suffix.lower() not in suffixes:
+        return None
+    return (
+        path if path.is_file() else None
+    )  # codeql[py/path-injection] see _resolve_input docstring
 
 
 def _read_rows(limit: int = 1000) -> list[dict[str, Any]]:
@@ -170,7 +180,7 @@ def _controls() -> None:
         )
     typed = st.text_input("Or type a path inside the project", value="", key="vt_path")
     if typed.strip():
-        video = _resolve_input(typed)
+        video = _resolve_input(typed, VIDEO_EXTS)
         if video is None:
             st.error("That path is not a file inside this project.")
 
@@ -270,12 +280,12 @@ def _controls() -> None:
     cmd += ["--registry", choices.get(model_choice, default_registry)]
     if ensemble and merge_with in choices and merge_with != model_choice:
         cmd += ["--ensemble", choices[merge_with]]
-    for flag, raw in (
-        ("--calibration", cal_raw),
-        ("--gt-csv", gt_raw),
-        ("--gt-labels-dir", labels_raw),
+    for flag, raw, suffixes in (
+        ("--calibration", cal_raw, {".json"}),
+        ("--gt-csv", gt_raw, {".csv"}),
+        ("--gt-labels-dir", labels_raw, None),
     ):
-        resolved = _resolve_input(raw)
+        resolved = _resolve_input(raw, suffixes)
         if resolved is not None:
             cmd += [flag, str(resolved)]
     _start(cmd, frames)
