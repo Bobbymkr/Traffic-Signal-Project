@@ -75,6 +75,7 @@ def create_j2735_adapter(config: dict, mock: bool = False) -> J2735Port:
     Args:
         config: Configuration dict with:
             - j2735_bsm_port: BSM receive UDP port (default 1735)
+            - j2735_bind_ip: BSM receive bind address (default 127.0.0.1; set the interface IP for field V2X)
             - j2735_spat_port: SPAT transmit UDP port (default 1736)
             - j2735_broadcast_ip: Broadcast IP for SPAT (default 255.255.255.255)
             - j2735_tx_power_dbm: Transmit power in dBm

@@ -25,13 +25,12 @@ import streamlit as st
 from adaptive_traffic.config.city_profiles import list_city_profiles
 from adaptive_traffic.ui._cycle import cycle_strip, state_sentence, step
 from adaptive_traffic.ui._facts import get_default_registry, list_registry_models
+from adaptive_traffic.ui._paths import REPO, VIDEO_EXTS, _resolve_input
 from adaptive_traffic.ui.theme import ACCENT, heading, tagline
 
-REPO = Path(__file__).resolve().parents[4]
 OUT_DIR = REPO / "output" / "video_test" / "ui_run"
 RUN_KEY = "video_test_run"
 HISTORY_KEY = "video_test_history"
-VIDEO_EXTS = {".mp4", ".avi", ".mkv", ".mov"}
 
 
 def _discover_videos() -> dict[str, Path]:
@@ -48,18 +47,6 @@ def _discover_videos() -> dict[str, Path]:
         if len(found) >= 100:
             break
     return dict(sorted(found.items()))
-
-
-def _resolve_input(raw: str) -> Path | None:
-    if not raw.strip():
-        return None
-    path = Path(raw.strip())
-    if not path.is_absolute():
-        path = REPO / path
-    path = path.resolve()
-    if not path.is_relative_to(REPO.resolve()):
-        return None
-    return path if path.is_file() else None
 
 
 def _read_rows(limit: int = 1000) -> list[dict[str, Any]]:
@@ -170,7 +157,7 @@ def _controls() -> None:
         )
     typed = st.text_input("Or type a path inside the project", value="", key="vt_path")
     if typed.strip():
-        video = _resolve_input(typed)
+        video = _resolve_input(typed, VIDEO_EXTS)
         if video is None:
             st.error("That path is not a file inside this project.")
 
@@ -270,12 +257,12 @@ def _controls() -> None:
     cmd += ["--registry", choices.get(model_choice, default_registry)]
     if ensemble and merge_with in choices and merge_with != model_choice:
         cmd += ["--ensemble", choices[merge_with]]
-    for flag, raw in (
-        ("--calibration", cal_raw),
-        ("--gt-csv", gt_raw),
-        ("--gt-labels-dir", labels_raw),
+    for flag, raw, suffixes in (
+        ("--calibration", cal_raw, {".json"}),
+        ("--gt-csv", gt_raw, {".csv"}),
+        ("--gt-labels-dir", labels_raw, None),
     ):
-        resolved = _resolve_input(raw)
+        resolved = _resolve_input(raw, suffixes)
         if resolved is not None:
             cmd += [flag, str(resolved)]
     _start(cmd, frames)

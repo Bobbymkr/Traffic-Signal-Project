@@ -63,6 +63,7 @@ def get_j2735_adapter():
     settings = get_settings()
     config = {
         "j2735_bsm_port": settings.j2735_bsm_port,
+        "j2735_bind_ip": settings.j2735_bind_ip,
         "j2735_spat_port": settings.j2735_spat_port,
         "j2735_broadcast_ip": settings.j2735_broadcast_ip,
         "j2735_tx_power_dbm": settings.j2735_tx_power_dbm,

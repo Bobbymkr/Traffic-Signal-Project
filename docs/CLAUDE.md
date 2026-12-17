@@ -49,7 +49,7 @@ From `AGENTS.md`, run from the project root on Windows:
 graphify update .
 ```
 
-Current full-suite count: 272 passed.
+Current full-suite count: 274 passed.
 
 ## Pointers
 
