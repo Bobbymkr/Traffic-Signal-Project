@@ -207,13 +207,23 @@ The CLI never touches the registry. On `status: done`:
   multi-account works via ADC profiles instead: `--account <name>` passes
   `--auth adc` and sets `GOOGLE_APPLICATION_CREDENTIALS` to
   `~/.config/colab-cli/accounts/<name>.json` (override dir: `GPU_ACCOUNTS_DIR`).
-  Create each profile once: sign in to that Google account, run
-  `gcloud auth application-default login` with the `colaboratory` scope, copy the
-  resulting ADC JSON to the profile path. Verify with
+  Create each profile once (recipe proven 2026-12-14 on the gpu2 account):
+  1. `gcloud auth application-default login --disable-quota-project --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory`
+     — `userinfo.email` is **required by the Colab session backend** (colab-cli
+     `auth.py`); cloud-platform+colaboratory alone gets Tunnel API `Unauthorized`.
+  2. The account needs a GCP project with the **Colaboratory API enabled**,
+     pinned on the ADC: `gcloud auth application-default set-quota-project <id>`
+     (create a free project in the console if the account has none). Without it
+     the Public API rejects ADC tokens; with it both APIs pass
+     (`colab --auth adc test-public-api` → Public OK, Tunnel OK).
+  3. Copy the ADC JSON to the profile path. Verify with
   `gpu.py doctor --account <name> --json` (`ok: true`) and check remaining quota
   with `gpu.py usage --account <name> --json` **before** rotating to it when the
   primary account is exhausted. Missing profile file fails fast with these
   instructions — it never silently falls back to the primary account.
+  Note: with ADC the browser that opens for consent may be the *default*
+  profile — make sure the intended account is the one approved
+  (`colab --auth adc whoami` shows the ADC email).
 - **MCP spike (2026-12-12, done):** `https://colaboratory.googleapis.com/mcp`
   `initialize` + `tools/list` work from pure Python on Windows (stateless, no
   session id), and the colab-CLI keyring token refreshes fine. `tools/call`

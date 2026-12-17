@@ -445,7 +445,12 @@ def cmd_doctor(args) -> int:
             info["ok"] = True
         except RuntimeError as e:
             info["error"] = str(e)[:500]
-            info["hint"] = "run `colab sessions` once and approve OAuth in browser (one-time)"
+            info["hint"] = (
+                "ADC account: re-login with scopes openid,userinfo.email,colaboratory and set a "
+                "quota project with the Colaboratory API enabled (see docs/GPU_CLI.md Phase D)"
+                if _ACTIVE_ACCOUNT else
+                "run `colab sessions` once and approve OAuth in browser (one-time)"
+            )
     else:
         info["error"] = "colab CLI not installed"
         info["hint"] = "uv tool install google-colab-cli"
