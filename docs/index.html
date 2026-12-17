@@ -201,7 +201,7 @@
         </div>
         <p class="desc">
           Covers mixed-fleet perception (0.8477 mAP50, 5.1–8.2 fps CPU FP32), FastAPI <code>/detect</code>,
-          RTSP/MP4 loop, 4-point homography calibration, ambulance preemption, quality gates, and 135/135 green tests.
+          RTSP/MP4 loop, 4-point homography calibration, emergency-pre-emption logic (detector class not yet built), quality gates, and the full test suite green.
         </p>
         <a class="link" href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1">Download release (walkthrough-v1) →</a>
       </div>
@@ -256,8 +256,8 @@
     </div>
 
     <div class="scope-note">
-      <strong>Scope boundary:</strong> Lab-validated prototype with unit, integration, and NTCIP loopback checks (135 passed, 0 skipped).
-      Not yet field-deployed on live municipal traffic controller hardware; throughput decreases in 2 of 11 simulated scenarios.
+      <strong>Scope boundary:</strong> Lab-validated prototype with unit, integration, and NTCIP loopback checks (full suite passing, 0 skipped).
+      Not yet field-deployed on live municipal traffic controller hardware; throughput decreases in 2 of 11 simulated scenarios (scorecard_1789972903).
     </div>
   </div>
 

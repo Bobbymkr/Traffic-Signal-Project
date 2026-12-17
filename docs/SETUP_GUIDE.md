@@ -6,6 +6,8 @@ This document provides instructions for setting up and running the Adaptive Traf
 
 ## Quick Setup and Run (Windows)
 
+Requires Python 3.11+ (`pyproject.toml` `requires-python`).
+
 ```bash
 cd C:\Users\Admin\OneDrive\Desktop\IDEA\Adaptive-Traffic-Signal-Timer
 python -m venv .venv
@@ -46,6 +48,15 @@ For the training pipeline, see the notebooks (no local GPU needed):
 5. `notebooks/pseudo_itd_x.ipynb` - ITD-X reference eval + pseudo-labels (T4)
 6. `notebooks/val_int8_drive.ipynb` - fp32 vs int8 full-val anchor, no training (CPU-friendly)
 6. Hand-back zips go in `notebooks/training_output_zips/` (gitignored, local-only)
+
+**Agent-driven path (preferred for unattended runs):** `scripts/gpu.py` runs the
+HF notebooks (`train_bmd_finale.ipynb`, `train_bmd_loop.ipynb`) headlessly on a
+Colab T4 — doctor/smoke/train (incl. `--detach`)/status/inspect/logs/usage/
+checkpoint/stop/promote — with ledgers in `evals/results/gpu_jobs/` and optional
+per-account ADC profiles (`--account <name>`) for quota fallback. One-time setup
+(official `colab` CLI install, OAuth, ADC profile + quota-project recipe) is in
+[`GPU_CLI.md`](GPU_CLI.md). The Drive-native notebooks above remain the manual
+browser path (they need interactive Drive OAuth).
 
 ## Required Packages (Already Installed)
 

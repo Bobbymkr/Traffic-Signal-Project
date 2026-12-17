@@ -1,0 +1,10 @@
+{
+  "job_id": "smoke-20261214-070043-9e115f",
+  "kind": "smoke",
+  "status": "done",
+  "created_at": "2026-12-14T07:00:43.730115+00:00",
+  "session": "smoke-20261214-070043-9e115f",
+  "gpu": "T4",
+  "local_zip": "notebooks\\training_output_zips\\smoke-20261214-070043-9e115f.zip",
+  "sha256": "ed2e7643cc4cf27fd7f3a608726b68ff8302b9140f63b77e6755853c2205f76b"
+}

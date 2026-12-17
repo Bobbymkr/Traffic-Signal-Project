@@ -56,6 +56,7 @@
 | `tests/security/test_security.py` (4) | masking toy dicts, protocol allow-list, log-pattern scan, sanitizer unit | Generic helpers only — does NOT prove API input validation or auth (no auth exists on the API). Needs dedicated boundary tests. |
 | `tests/unit/test_ui_api_routes.py` (3) | every route the UI lists is served by the FastAPI app, every served route is listed, known HTTP verbs | Locks the UI's API table to the real app in both directions, so the dashboard cannot claim routes that do not exist. Keep. |
 | `tests/unit/test_ui_india_costs.py` (10) | Indian digit grouping (1,23,45,678), lakh/crore compaction, hour units, carbon value derived from the IISD USD figure, per-city fuel coverage incl. tier-2 fallback, rates line carries the as-of date, gallon constant, and **no `$` or `gal` in any rendered view** | Locks the dashboard to Indian units and dated rates, and keeps US dollars/gallons out of the UI. Keep. |
+| `tests/unit/test_gpu_cli.py` (32) | `scripts/gpu.py` notebook prep (params injection incl. bare-string auto-quote + last-assignment, paren-aware download neutralize, cleanup-first ordering), argv-recording fake-colab train/smoke flows (provision/download/stop, SHA, keep-on-failure, upload retries, heartbeat), promote staging, status/stop/checkpoint/inspect/logs/usage | Fake-backend only — no real Colab spend in tests; live verification is via ledger evidence in `evals/results/gpu_jobs/`. Keep. |
 
 ## Known gaps (lab-only status)
 

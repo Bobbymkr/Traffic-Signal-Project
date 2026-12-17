@@ -2,8 +2,8 @@
 
 > AI-powered adaptive traffic signal control system with real-time vehicle detection, dynamic signal timing optimization, and predictive analytics. Tuned for Indian traffic conditions (heterogeneous vehicle mix, monsoon weather, 3/4/5-way geometries).
 
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com)
+[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.165+-green.svg)](https://fastapi.tiangolo.com)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.28+-red.svg)](https://streamlit.io)
 [![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-orange.svg)](https://ultralytics.com)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://docker.com)
@@ -15,7 +15,7 @@
 - **Author:** Kunj R Moradiya (Final-year B.Tech IT, CHARUSAT)
 - **Research Paper:** *"Transponder-Free Emergency Vehicle Pre-emption and Adaptive Signal Control for Heterogeneous Indian Urban Traffic Using DQN and YOLOv8"* — first author; selected for Springer proceedings, presented online at **ICT4SD 2026** (Goa, 9–11 July 2026).
 - **What it solves:** Replaces rigid fixed-time traffic timers with camera-based 6-class Indian vehicle detection (`car, auto, motorcycle, bus, truck, bicycle`), calibrated per-approach queue estimation, and starvation-bounded signal timing.
-- **Measured today:** **0.8477 mAP50** on IISc BMD-45 10k val (`5.1–8.2 fps` CPU FP32 ONNX) and **11/11** custom synthetic simulation wins (**19.26–75.25%** lower average wait; throughput lower in 2 scenarios).
+- **Measured today:** **0.8477 mAP50** on IISc BMD-45 10k val (`5.1–8.2 fps` CPU FP32 ONNX) and **11/11** custom synthetic simulation wins (**19.26–75.25%** lower average wait; throughput lower in 2 scenarios — scorecard_1789972903).
 - **Honest scope:** Lab-validated prototype with unit, integration, and loopback controller tests (`0` skipped); **not yet field-deployed** on live municipal hardware.
 
 ## Watch the demos
@@ -43,7 +43,7 @@ More views for other readers: [frame-to-green journey](docs/ARCHITECTURE.md#2-fr
 
 ## BMD-45 Finale Results
 
-Canonical model: `models/registry/india-yolov8n-final/` (Git LFS: fp32 ONNX, int8 ONNX, plus registry metadata).
+Canonical model: `models/registry/india-yolov8n-final/` (Git LFS: fp32 ONNX canonical + registry metadata; the int8 artifact in the registry is void/not promoted — see note below).
 
 | Metric | Value | Notes |
 |--------|-------|-------|
@@ -67,7 +67,7 @@ Camera frames flow through detection into queue estimation, then a policy pipeli
 | Feature | Description |
 |---------|-------------|
 | **Real-time Vehicle Detection** | YOLOv8 via ONNX Runtime (fp32/int8), Ultralytics (dev/GPU), TensorRT fp16 on Jetson with ONNX fallback |
-| **Adaptive Signal Control** | Policy pipeline: weighted-discharge greens, clockwise order (argmax available), demand-share cap; manual and emergency-vehicle priority |
+| **Adaptive Signal Control** | Policy pipeline: weighted-discharge greens, clockwise order (argmax available), demand-share cap; manual priority and emergency-pre-emption logic (no emergency-vehicle detector class yet — that needs a separate model) |
 | **Closed-Loop Actuation** | `src/adaptive_traffic/core/closed_loop.py`: estimate to decide to NTCIP STMP SET; mock-STMP CI sim plus `--ntcip-ip` hardware handoff |
 | **Queue Estimation** | Pixel-to-meter geometry, per-class vehicle lengths, BSM fusion; per-class breakdown feeds the green policy |
 | **City Profiles** | JSON profiles + `CITY_PROFILE` env var drive lanes, headways, signal bounds, weather, incident weights |
@@ -79,7 +79,7 @@ Camera frames flow through detection into queue estimation, then a policy pipeli
 
 Legacy controllers (`Fixed`/`Webster`/`Fuzzy`/`DQN` in `src/adaptive_traffic/core/control/controllers.py`) are dormant alternatives, unwired from eval and closed-loop. Webster remains the documented fallback pattern.
 
-**Detection plug-in:** a new backend needs an adapter exposing `create_detector` plus a `backend:` value in `configs/device.yaml`; `DetectorPort.create` loads it without a core edit. Class names, headways and colours come from `configs/classes.yaml`. **Detection limits:** the canonical model has six classes and no travel-direction output; on the repo's flyover sample it finds about a quarter of labelled vehicles. An open-vocabulary VLM (Cactus Mirage) was tested and rejected on the same 180 frames — see `playground/experiments/mirage/README.md`. Fixes already applied, decisions taken, measured results and open gaps are recorded in `docs/VIDEO_TEST_DECISION_RECORD.md`. Do not read a demo number as proof of accuracy without hand counts. Production runs fail closed on unsafe configuration (default secrets, wildcard CORS, missing SNMPv3 credentials or unpinned lease trust); see the security-hardening rows in `docs/VIDEO_TEST_DECISION_RECORD.md`.
+**Detection plug-in:** a new backend needs an adapter exposing `create_detector` plus a `backend:` value in `configs/device.yaml`; `DetectorPort.create` loads it without a core edit. Class names, headways and colours come from `configs/classes.yaml`. **Detection limits:** the canonical model has six classes and no travel-direction output; on one labelled flyover frame it found 10 of 47 vehicles before fixes, and it scores 0.488 mAP50 on TrafficCAM vs 0.8477 on BMD-45. An open-vocabulary VLM (Cactus Mirage) was tested and rejected on the same 180 frames — see `playground/experiments/mirage/README.md`. Fixes already applied, decisions taken, measured results and open gaps are recorded in `docs/VIDEO_TEST_DECISION_RECORD.md`. Do not read a demo number as proof of accuracy without hand counts. Production runs fail closed on unsafe configuration (default secrets, wildcard CORS, missing SNMPv3 credentials or unpinned lease trust); see the security-hardening rows in `docs/VIDEO_TEST_DECISION_RECORD.md`.
 
 ---
 
@@ -135,7 +135,8 @@ Dependency rule: `core/domain.py <- ports <- adapters`. UI/API import services a
 ├── evals/runner.py               # scenario matrix runner (make eval)
 ├── scripts/                      # bench_sim, bench_detect, bench_decide,
 │                                 # run_closed_loop, run_video_loop, calibrate_junction,
-│                                 # score_queue, profile_device
+│                                 # score_queue, profile_device, run_video_test,
+│                                 # score_registries, gpu.py (agent Colab CLI)
 ├── tests/                        # unit / integration (+ performance, security)
 ├── notebooks/                    # train_bmd_finale_drive (canonical),
 │                                 # train_bmd_loop (8-loop chain),
@@ -143,7 +144,8 @@ Dependency rule: `core/domain.py <- ports <- adapters`. UI/API import services a
 ├── models/registry/              # india-yolov8n-final (canonical, LFS);
 │                                 # india-yolov8n-trafficcam (local-only alt)
 ├── docs/                         # ARCHITECTURE, BENCHMARKS, MASTER_PLAN (status board),
-│                                 # DATASET_SPEC, SETUP_GUIDE, TESTING_DOCUMENTATION
+│                                 # DATASET_SPEC, SETUP_GUIDE, TESTING_DOCUMENTATION,
+│                                 # GPU_CLI, VIDEO_TEST_DECISION_RECORD
 ├── .github/workflows/            # ci.yml, cd.yml
 ├── pyproject.toml
 └── Makefile                      # loop-fast / verify / eval / bench-* targets
@@ -155,7 +157,7 @@ Dependency rule: `core/domain.py <- ports <- adapters`. UI/API import services a
 
 ### Prerequisites
 
-- Python 3.10+
+- Python 3.11+
 - Docker and Docker Compose (production only)
 - CUDA-enabled GPU (recommended for training/dev detection; CPU suffices for sim + eval)
 
@@ -304,10 +306,11 @@ python scripts/calibrate_junction.py --camera-id cam_1 --direction north --point
 | Notebook | Purpose |
 |----------|---------|
 | `notebooks/train_bmd_finale_drive.ipynb` | Canonical finale: 5-epoch polish from loop-8 at lr 0.002, ONNX export, int8 quant, registry packaging |
+| `scripts/gpu.py` (agent CLI) | Headless Colab T4 training on the HF notebooks (`train_bmd_finale.ipynb`, `train_bmd_loop.ipynb`): detached jobs, ledgers + heartbeat, session-kept-on-failure salvage, multi-account ADC fallback — see [`docs/GPU_CLI.md`](docs/GPU_CLI.md). Drive-native notebooks stay on the manual browser path (interactive OAuth) |
 | `notebooks/train_bmd_loop.ipynb` | 8-loop cumulative chain (`images_000` to `images_007`), 20 + 7x12 epochs from COCO |
 | `notebooks/train_trafficcam_loop.ipynb` | TrafficCAM fine-tune (staged candidate, not promoted) |
 
-Flow per loop: prep (COCO to YOLO, PNG to JPG) -> train -> validate on official 10k val -> export ONNX opset17 -> quantize -> package `models/registry/<name>/` (fp32 ONNX + int8 ONNX + metadata JSON) -> update `configs/device.yaml`. Data contract: `docs/DATASET_SPEC.md`.
+Flow per loop: prep (COCO to YOLO, PNG to JPG, with per-folder HF-cache purge so multi-folder prep fits a free Colab disk) -> train -> validate on official 10k val -> export ONNX opset17 -> quantize -> package `models/registry/<name>/` (fp32 ONNX + int8 ONNX + metadata JSON) -> update `configs/device.yaml`. Data contract: `docs/DATASET_SPEC.md`. Agent-run jobs go through `scripts/gpu.py` and land ledgers in `evals/results/gpu_jobs/`; promotion gates (`make verify`/`make eval`) are unchanged and manual.
 
 ---
 

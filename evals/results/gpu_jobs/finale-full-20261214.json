@@ -1,0 +1,67 @@
+{
+  "job_id": "finale-full-20261214",
+  "kind": "train",
+  "status": "failed",
+  "created_at": "2026-12-14T07:06:00.740942+00:00",
+  "session": "finale-full-20261214",
+  "gpu": "T4",
+  "notebook": "notebooks\\train_bmd_finale.ipynb",
+  "notebook_sha256": "4c0370ec5a7b7159dcff94d5e5be6cbc7494a149f02303c04f3ac86c7c64bdd5",
+  "fingerprint": "35cb9a808bd02fea8e4acd32ecd38e3667a979eb33ab533c8e56f4828682971d",
+  "params": {
+    "EPOCHS": "5",
+    "LR0": "0.002",
+    "PREV_WEIGHTS": "/content/best_f007.pt"
+  },
+  "init_weights": "notebooks/best_f007.pt",
+  "local_zip": "notebooks\\training_output_zips\\finale-full-20261214.zip",
+  "usage_tail": [
+    "Current balance: 0.00 compute units",
+    "Usage rate: 0.00/hr",
+    "Active assignments: 0"
+  ],
+  "gpu_used": "T4",
+  "provision_attempts": [
+    "T4: ok"
+  ],
+  "init_remote": "/content/best_f007.pt",
+  "progress": {
+    "lines": 43,
+    "last_line": "done BMD-45-Train/images_005: 4999 new images",
+    "updated_at": "2026-12-14T08:29:56.119373+00:00"
+  },
+  "exec_rc": 1,
+  "error": "exec rc=1, result zip downloaded=False",
+  "stdout_tail": [
+    "Downloading bytes:           |  0.00B            ",
+    "Reconstructing (incomplete total...): |          |  0.00B /  0.00B            ",
+    "Fetching 5000 files:   0%|          | 0/5000 [00:00<?, ?it/s]",
+    "done BMD-45-Train/images_002: 4998 new images",
+    "Downloading bytes:           |  0.00B            ",
+    "Reconstructing (incomplete total...): |          |  0.00B /  0.00B            ",
+    "Fetching 5000 files:   0%|          | 0/5000 [00:00<?, ?it/s]",
+    "done BMD-45-Train/images_003: 5000 new images",
+    "Downloading bytes:           |  0.00B            ",
+    "Reconstructing (incomplete total...): |          |  0.00B /  0.00B            ",
+    "Fetching 5000 files:   0%|          | 0/5000 [00:00<?, ?it/s]",
+    "done BMD-45-Train/images_004: 4999 new images",
+    "Downloading bytes:           |  0.00B            ",
+    "Reconstructing (incomplete total...): |          |  0.00B /  0.00B            ",
+    "Fetching 5000 files:   0%|          | 0/5000 [00:00<?, ?it/s]",
+    "done BMD-45-Train/images_005: 4999 new images",
+    "\u001b[0;31m---------------------------------------------------------------------------\u001b[0m\u001b[0;31mAssertionError\u001b[0m                            Traceback (most recent call last)\u001b[0;32m/tmp/ipykernel_2869/1247310321.py\u001b[0m in \u001b[0;36m<cell line: 0>\u001b[0;34m()\u001b[0m",
+    "\u001b[1;32m    123\u001b[0m \u001b[0;34m\u001b[0m\u001b[0m",
+    "\u001b[1;32m    124\u001b[0m \u001b[0;32mfor\u001b[0m \u001b[0m_f\u001b[0m \u001b[0;32min\u001b[0m \u001b[0mTRAIN_FOLDERS\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m",
+    "\u001b[0;32m--> 125\u001b[0;31m     \u001b[0mensure_folder\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mHF_TRAIN\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0m_f\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0;34m'train'\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m",
+    "\u001b[0m\u001b[1;32m    126\u001b[0m \u001b[0;32mfor\u001b[0m \u001b[0m_f\u001b[0m \u001b[0;32min\u001b[0m \u001b[0mVAL_FOLDERS\u001b[0m\u001b[0;34m:\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m",
+    "\u001b[1;32m    127\u001b[0m     \u001b[0mensure_folder\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mHF_VAL\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0m_f\u001b[0m\u001b[0;34m,\u001b[0m \u001b[0;34m'val'\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m",
+    "\u001b[0;32m/tmp/ipykernel_2869/1247310321.py\u001b[0m in \u001b[0;36mensure_folder\u001b[0;34m(subset, fld, split)\u001b[0m",
+    "\u001b[1;32m     81\u001b[0m     \u001b[0m_anchor\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0mROOT\u001b[0m \u001b[0;32mif\u001b[0m \u001b[0mos\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mpath\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0misdir\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mROOT\u001b[0m\u001b[0;34m)\u001b[0m \u001b[0;32melse\u001b[0m \u001b[0mos\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mpath\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mdirname\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0mROOT\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m",
+    "\u001b[1;32m     82\u001b[0m     \u001b[0mfree_gb\u001b[0m \u001b[0;34m=\u001b[0m \u001b[0mshutil\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mdisk_usage\u001b[0m\u001b[0;34m(\u001b[0m\u001b[0m_anchor\u001b[0m\u001b[0;34m)\u001b[0m\u001b[0;34m.\u001b[0m\u001b[0mfree\u001b[0m \u001b[0;34m/\u001b[0m \u001b[0;36m1e9\u001b[0m\u001b[0;34m\u001b[0m\u001b[0;34m\u001b[0m\u001b[0m",
+    "\u001b[0;32m---> 83\u001b[0;31m     assert free_gb > 18, ('only %.1f GB free before %s/%s: wipe '",
+    "\u001b[0m\u001b[1;32m     84\u001b[0m                           '/root/.cache/huggingface and re-run prep' % (free_gb, subset, fld))",
+    "\u001b[1;32m     85\u001b[0m     d = _dl(subset + '/' + fld, repo_id=HF_REPO, repo_type='dataset',",
+    "\u001b[0;31mAssertionError\u001b[0m: only 4.2 GB free before BMD-45-Train/images_006: wipe /root/.cache/huggingface and re-run prep",
+    "[colab] Saving notebook with outputs to 'C:\\Users\\Admin\\OneDrive\\Desktop\\IDEA\\Adaptive-Traffic-Signal-Timer\\.gpu_jobs\\finale-full-20261214\\runner_output.ipynb'..."
+  ]
+}

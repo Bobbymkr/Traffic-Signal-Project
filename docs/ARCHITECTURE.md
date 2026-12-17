@@ -189,6 +189,12 @@ and two-model merge; it returns one result in original-frame pixels.
 `scripts/score_registries.py` uses it to score registries on the 180 labelled
 TrafficCAM validation frames. The UI never imports these — it reads their output.
 
+Training runs sit outside the runtime architecture: `scripts/gpu.py` drives
+headless Colab jobs (provision/exec/download through the `ColabBackend` port)
+and writes ledgers to `evals/results/gpu_jobs/`. Promotion into
+`models/registry/` stays manual behind the verify/eval gates — the CLI never
+touches the registry. See `docs/GPU_CLI.md`.
+
 ## City Profile System
 
 Single source of truth for city-specific parameters:

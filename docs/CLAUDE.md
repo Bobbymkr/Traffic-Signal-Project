@@ -24,6 +24,10 @@ There is no Jetro platform here. There is no sign-in, no `jet_render`,
   needed to make the video test work.
 - Controller writes in the video test go to a mock. A real write needs an
   operator lease, calibration, and a real controller IP.
+- GPU training is agent-driven via `scripts/gpu.py` (see `GPU_CLI.md`); a
+  second Colab account (`gpu2`, ADC profile with quota project + Colaboratory
+  API enabled) was proven 2026-12-14. A finale retrain on gpu2 was stopped
+  incomplete — no new weights; the canonical Sept finale above stands.
 - Detection is the bottleneck: 25% recall on the repo's flyover sample. The
   system has no travel-direction classification.
 
@@ -45,7 +49,7 @@ From `AGENTS.md`, run from the project root on Windows:
 graphify update .
 ```
 
-Current full-suite count: 234 passed, 1 unrelated deprecation warning.
+Current full-suite count: 272 passed.
 
 ## Pointers
 

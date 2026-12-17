@@ -168,6 +168,13 @@ sgp-presentation-pack/
 
 # Internal notes and vault
 vault/
+# GPU CLI local work dirs (scripts/gpu.py); ledgers in evals/results/gpu_jobs/ are committed
+.gpu_jobs/
+
+# Offline-only presentation / permission material: never commit or publish
+# without the owner's explicit permission (kept locally/offline only)
+docs/presentations/
+
 # One-shot builders (history is the notebook, not its scaffolding)
 scripts/build_*.py
 scripts/dryrun_*.py

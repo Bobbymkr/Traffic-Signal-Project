@@ -1,0 +1,35 @@
+{
+  "job_id": "finale-v2-20261214",
+  "kind": "train",
+  "status": "failed",
+  "created_at": "2026-12-14T12:26:30.103480+00:00",
+  "session": "finale-v2-20261214",
+  "gpu": "T4",
+  "notebook": "notebooks\\train_bmd_finale.ipynb",
+  "notebook_sha256": "366d0c20980c9fd0ea42e5c333856b7413de612ed891aa33735845a4abff2796",
+  "fingerprint": "21a09043a6c24f8c50f6a5acc97977ab9c0037aa0f40577b27fe5c16f138bc62",
+  "params": {
+    "EPOCHS": "5",
+    "LR0": "0.002",
+    "PREV_WEIGHTS": "/content/best_f007.pt"
+  },
+  "init_weights": "notebooks/best_f007.pt",
+  "local_zip": "notebooks\\training_output_zips\\finale-v2-20261214.zip",
+  "usage_tail": [
+    "Current balance: 0.00 compute units",
+    "Usage rate: 0.00/hr",
+    "Active assignments: 0"
+  ],
+  "gpu_used": "T4",
+  "provision_attempts": [
+    "T4: ok"
+  ],
+  "init_remote": "/content/best_f007.pt",
+  "progress": {
+    "lines": 24,
+    "last_line": "Fetching 5000 files:   0%|          | 0/5000 [00:00<?, ?it/s]",
+    "updated_at": "2026-12-14T12:35:43.705362+00:00"
+  },
+  "error": "detached child interrupted 2026-12-14 (polling shell interrupted by user); Colab session timed out server-side; verified no active sessions on gpu2 2026-12-17",
+  "closed_at": "2026-12-17"
+}
