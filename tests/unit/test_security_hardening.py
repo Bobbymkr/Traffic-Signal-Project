@@ -151,7 +151,7 @@ def test_unknown_bsm_coordinates_are_dropped():
 
 
 def test_video_test_resolve_input_confines_paths():
-    from adaptive_traffic.ui.views.video_test import REPO, VIDEO_EXTS, _resolve_input
+    from adaptive_traffic.ui._paths import REPO, VIDEO_EXTS, _resolve_input
 
     assert _resolve_input("configs/device.yaml", VIDEO_EXTS) is None  # suffix allowlist
     assert _resolve_input("pyproject.toml", {".json"}) is None

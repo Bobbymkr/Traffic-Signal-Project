@@ -25,13 +25,12 @@ import streamlit as st
 from adaptive_traffic.config.city_profiles import list_city_profiles
 from adaptive_traffic.ui._cycle import cycle_strip, state_sentence, step
 from adaptive_traffic.ui._facts import get_default_registry, list_registry_models
+from adaptive_traffic.ui._paths import REPO, VIDEO_EXTS, _resolve_input
 from adaptive_traffic.ui.theme import ACCENT, heading, tagline
 
-REPO = Path(__file__).resolve().parents[4]
 OUT_DIR = REPO / "output" / "video_test" / "ui_run"
 RUN_KEY = "video_test_run"
 HISTORY_KEY = "video_test_history"
-VIDEO_EXTS = {".mp4", ".avi", ".mkv", ".mov"}
 
 
 def _discover_videos() -> dict[str, Path]:
@@ -48,28 +47,6 @@ def _discover_videos() -> dict[str, Path]:
         if len(found) >= 100:
             break
     return dict(sorted(found.items()))
-
-
-def _resolve_input(raw: str, suffixes: set[str] | None = None) -> Path | None:
-    """Resolve a user-typed path, confined to the project tree.
-
-    Confinement is by resolve()+is_relative_to(REPO) below (plus a per-callsite
-    suffix allowlist); CodeQL's path-injection query does not model the helper,
-    hence the targeted suppressions on the two flagged lines.
-    """
-    if not raw.strip():
-        return None
-    path = Path(raw.strip())
-    if not path.is_absolute():
-        path = REPO / path
-    path = path.resolve()  # codeql[py/path-injection] confined to REPO by the check below
-    if not path.is_relative_to(REPO.resolve()):
-        return None
-    if suffixes is not None and path.suffix.lower() not in suffixes:
-        return None
-    return (
-        path if path.is_file() else None
-    )  # codeql[py/path-injection] see _resolve_input docstring
 
 
 def _read_rows(limit: int = 1000) -> list[dict[str, Any]]:
