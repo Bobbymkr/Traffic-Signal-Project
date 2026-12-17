@@ -4,7 +4,7 @@ Experimental approaches tested against the canonical system. This page is
 **generated** by `playground/tools/render.py`. Edit `MANIFEST.yaml`, an
 experiment's `manifest.yaml`, `notes.md`, or a template instead.
 
-Current system source: `eb1ca4f1` (snapshot generated 2026-12-11T17:26:11+00:00).
+Current system source: `96def617` (snapshot generated 2026-12-17T03:48:18+00:00).
 
 | Approach | Status | Dataset | Headline | Gate |
 |---|---|---|---|---|
