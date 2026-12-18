@@ -2,7 +2,7 @@
 # ===================================================
 
 # Use Python 3.11 slim image for smaller size
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
