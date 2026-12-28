@@ -72,8 +72,8 @@ whether the claims are honest. Read this before quoting a number from a demo.
 
 | Step | Command or action | Result |
 |---|---|---|
-| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 227 passed |
-| Full gate | `pytest -q` | 234 passed, 1 unrelated deprecation warning |
+| Unit and integration gate | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` | 227 passed (at record date; current loop-fast: 270 — see `AGENTS.md`) |
+| Full gate | `pytest -q` | 234 passed, 1 unrelated deprecation warning (at record date; current verify: 277) |
 | Security scan | `bandit -r src/adaptive_traffic/api src/adaptive_traffic/adapters src/adaptive_traffic/core -ll --skip B104,B106` | clean (exit 0); also a CI step |
 | Lint on touched files | `flake8 --max-line-length=100 --extend-ignore=E203,W503` | 0 findings |
 | Page load | headless `AppTest`, switch to Video Test | no exceptions; Model, Box overlap, Tile grid and second-model controls present |
