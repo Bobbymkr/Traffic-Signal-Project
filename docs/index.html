@@ -1,315 +1,1035 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Adaptive Traffic Signal Timer — Interactive Video Showcase</title>
-  <style>
-    :root {
-      --bg: #0d1420;
-      --surface: #131d2e;
-      --border: #263348;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --amber: #f59e0b;
-      --emerald: #10b981;
-      --sky: #38bdf8;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      line-height: 1.5;
-    }
-    .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 40px 24px 72px;
-    }
-    .eyebrow {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--amber);
-      font-weight: 700;
-    }
-    h1 {
-      margin: 10px 0 12px;
-      font-size: clamp(28px, 4vw, 44px);
-      line-height: 1.15;
-    }
-    .lead {
-      margin: 0 0 22px;
-      color: var(--muted);
-      max-width: 780px;
-      font-size: 17px;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 32px;
-    }
-    .btn {
-      display: inline-block;
-      padding: 9px 16px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .btn-primary {
-      background: var(--amber);
-      border-color: var(--amber);
-      color: #0d1420;
-    }
-    .btn:hover { border-color: var(--amber); }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      transition: border-color 0.2s ease, transform 0.2s ease;
-    }
-    .card.is-playing { border-color: var(--emerald); }
-    .hero-card { margin-bottom: 28px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 24px;
-    }
-
-    .media-box {
-      position: relative;
-      aspect-ratio: 16 / 9;
-      background: #060a12;
-      cursor: pointer;
-    }
-    .media-box video {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
-    }
-    .hover-badge {
-      position: absolute;
-      left: 14px;
-      top: 14px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(13, 20, 32, 0.88);
-      border: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      color: var(--text);
-      pointer-events: none;
-    }
-    .card.is-playing .hover-badge {
-      border-color: var(--emerald);
-      color: #6ee7b7;
-    }
-    .sound-btn {
-      position: absolute;
-      right: 14px;
-      top: 14px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(13, 20, 32, 0.9);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .sound-btn:hover { border-color: var(--amber); }
-
-    .meta { padding: 18px 20px 20px; }
-    .meta-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-    .tag {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      color: #7dd3fc;
-    }
-    .tag-m { border-color: var(--emerald); color: #6ee7b7; }
-    .tag-s { border-color: var(--amber); color: #fcd34d; }
-    h2 { margin: 0; font-size: 20px; }
-    .desc { margin: 6px 0 12px; color: var(--muted); font-size: 14px; }
-    .link { color: var(--amber); font-size: 13px; text-decoration: none; font-weight: 600; }
-    .link:hover { text-decoration: underline; }
-
-    .scope-note {
-      margin-top: 32px;
-      padding: 16px 20px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(19, 29, 46, 0.6);
-      font-size: 14px;
-      color: var(--muted);
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Adaptive Traffic Signal Timer — Industry Demo</title>
+<meta name="description" content="A lab-validated adaptive traffic signal for heterogeneous Indian urban traffic: 6-class YOLOv8n perception, queue estimation, and bounded adaptive green timing. Interactive demo + 88s narrated film." />
+<style>
+  :root {
+    --paper: #faf6ef; --surface: #ffffff; --ink: #1c1917; --muted: #625c54;
+    --border: #e6ddcb; --amber: #d97706; --amber-soft: #fef3c7;
+    --emerald: #047857; --emerald-soft: #d1fae5; --sky: #0369a1;
+    --dark: #16130f; --dark-surface: #242019;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.55; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .topbar { position: sticky; top: 0; z-index: 10; background: rgba(250,246,239,0.94); border-bottom: 1px solid var(--border); backdrop-filter: blur(6px); }
+  .topbar-in { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; gap: 16px; flex-wrap: wrap; }
+  .brand { font-weight: 800; letter-spacing: 0.04em; font-size: 15px; }
+  .brand .amber { color: var(--amber); }
+  nav a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; margin-left: 22px; }
+  nav a:hover { color: var(--ink); text-decoration: underline; }
+  section { padding: 64px 0 8px; }
+  .eyebrow { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--amber); font-weight: 800; }
+  h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.06; margin: 14px 0 16px; letter-spacing: -0.01em; }
+  h1 .amber { color: var(--amber); }
+  h2 { font-size: clamp(26px, 3.4vw, 38px); line-height: 1.12; margin: 10px 0 12px; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 760px; margin: 0 0 26px; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; cursor: pointer; }
+  .btn.alt { background: transparent; color: var(--ink); }
+  .btn:hover { opacity: 0.88; }
+  .btn-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 40px; }
+  .hero-grid { display: grid; grid-template-columns: 1fr; gap: 36px; }
+  @media (min-width: 900px) { .hero-grid { grid-template-columns: 1.05fr 1.3fr; align-items: start; } }
+  .film-card { background: var(--dark); border-radius: 20px; overflow: hidden; box-shadow: 0 18px 50px rgba(28,25,23,0.22); }
+  .film-box { position: relative; aspect-ratio: 16/9; background: #000; }
+  .film-box video { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .play-badge { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .play-badge span { background: rgba(22,19,15,0.85); color: #fff; border-radius: 999px; padding: 14px 28px; font-weight: 800; font-size: 16px; border: 1px solid rgba(255,255,255,0.25); }
+  .film-meta { padding: 18px 22px; color: #e7e5e4; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .film-meta .t { font-weight: 700; }
+  .film-meta .s { color: #a8a29e; font-size: 14px; }
+  .proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-top: 44px; }
+  .proof-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; }
+  .proof-card .num { font-size: 32px; font-weight: 800; color: var(--amber); }
+  .proof-card .lbl { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; padding: 3px 9px; border-radius: 999px; margin-top: 10px; border: 1px solid var(--emerald); color: var(--emerald); background: var(--emerald-soft); }
+  .tag.sim { border-color: var(--amber); color: #92400e; background: var(--amber-soft); }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin-top: 28px; }
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+  .step .n { font-size: 13px; font-weight: 800; color: var(--amber); letter-spacing: 0.14em; }
+  .step h3 { margin: 8px 0 8px; font-size: 20px; }
+  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+  .sim-shell { background: var(--dark); border-radius: 20px; padding: 24px; margin-top: 28px; color: #e7e5e4; box-shadow: 0 18px 50px rgba(28,25,23,0.22); }
+  .sim-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  @media (min-width: 980px) { .sim-grid { grid-template-columns: 760px 1fr; } }
+  canvas#junction { width: 100%; max-width: 760px; height: auto; display: block; background: #221e18; border-radius: 14px; border: 1px solid #3f3a30; }
+  .ctl label { display: block; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; color: #d6d3d1; margin: 18px 0 8px; text-transform: uppercase; }
+  .ctl input[type="range"], .ctl select { width: 100%; accent-color: var(--amber); }
+  .ctl select { padding: 10px; border-radius: 10px; border: 1px solid #57534e; background: var(--dark-surface); color: #fff; }
+  .seg { display: flex; gap: 10px; }
+  .seg button { flex: 1; padding: 12px; border-radius: 999px; border: 1px solid #57534e; background: transparent; color: #e7e5e4; font-weight: 800; cursor: pointer; font-size: 15px; }
+  .seg button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #16130f; }
+  .readout { margin-top: 20px; font-size: 14px; }
+  .q-row { display: grid; grid-template-columns: 52px 1fr 44px; align-items: center; gap: 10px; margin: 8px 0; color: #d6d3d1; }
+  .q-track { height: 16px; background: #29241c; border-radius: 8px; overflow: hidden; border: 1px solid #3f3a30; }
+  .q-fill { height: 100%; background: var(--amber); width: 0%; transition: width 0.25s linear; }
+  .sim-note { font-size: 13px; color: #a8a29e; margin-top: 16px; }
+  .sim-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .sim-btns button { padding: 10px 20px; border-radius: 999px; border: 1px solid #57534e; background: transparent; color: #fff; font-weight: 700; cursor: pointer; }
+  .sim-btns button:hover { border-color: var(--amber); }
+  .lib-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 26px; }
+  .lib-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+  .lib-card h3 { margin: 8px 0 8px; }
+  .lib-card p { color: var(--muted); font-size: 15px; margin: 0 0 14px; }
+  .lib-card a { color: var(--amber); font-weight: 700; text-decoration: none; }
+  .lib-card a:hover { text-decoration: underline; }
+  .bounds { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 26px; }
+  @media (min-width: 820px) { .bounds { grid-template-columns: 1fr 1fr; } }
+  .bound-card { border-radius: 16px; padding: 26px; }
+  .bound-card.built { background: var(--emerald-soft); border: 1px solid #a7f3d0; }
+  .bound-card.next { background: var(--amber-soft); border: 1px solid #fde68a; }
+  .bound-card h3 { margin: 0 0 14px; }
+  .bound-card ul { margin: 0; padding-left: 20px; color: #44403c; }
+  .bound-card li { margin: 8px 0; }
+  .scope-note { margin: 48px 0 70px; padding: 18px 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--muted); font-size: 15px; }
+  footer { border-top: 1px solid var(--border); padding: 26px 0 44px; color: var(--muted); font-size: 14px; }
+  footer a { color: var(--amber); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .q-fill { transition: none; } }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="eyebrow">Bobbymkr / Traffic-Signal-Project · Interactive Showcase</div>
-    <h1>Adaptive Traffic Signal Timer</h1>
-    <p class="lead">
-      Hover any video to preview immediately (muted), or click to lock controls and turn audio on.
-      Built for heterogeneous Indian urban traffic: 6-class YOLOv8n FP32 ONNX perception, FastAPI inference,
-      MP4/RTSP looping, 4-point homography calibration, and bounded adaptive green timing.
-    </p>
+<div class="topbar"><div class="wrap topbar-in">
+  <div class="brand">ADAPTIVE TRAFFIC SIGNAL <span class="amber">TIMER</span></div>
+  <nav>
+    <a href="#film">Film</a><a href="#how">How it works</a><a href="#sim">Simulation</a><a href="#evidence">Evidence</a><a href="https://github.com/Bobbymkr/Traffic-Signal-Project">GitHub</a>
+  </nav>
+</div></div>
 
-    <div class="actions">
-      <a class="btn btn-primary" href="https://github.com/Bobbymkr/Traffic-Signal-Project">GitHub Repository</a>
-      <a class="btn" href="https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/docs/INDUSTRY_DEMO.md">Industry PoC Brief</a>
-      <a class="btn" href="https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/docs/FILM.md">Film Evidence Guide</a>
-    </div>
-
-    <div class="card hero-card" data-video-card>
-      <div class="media-box">
-        <video
-          preload="metadata"
-          muted
-          loop
-          playsinline
-          poster="media/walkthrough-poster.png"
-          src="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/walkthrough-v1/Adaptive_Traffic_Signal_Timer_Industry_Walkthrough.mp4"
-        ></video>
-        <div class="hover-badge">Hover to play · 115s Walkthrough</div>
-        <button class="sound-btn" type="button">Sound + Controls</button>
-      </div>
-      <div class="meta">
-        <div class="meta-head">
-          <h2>Industry &amp; Engineering Walkthrough (Movable Vehicles Demo)</h2>
-          <span class="tag tag-m">MEASURED + SIMULATED</span>
+<div class="wrap">
+  <!-- HERO + FILM -->
+  <section id="film" style="padding-top:52px;">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Industry demo · Lab-validated prototype</div>
+        <h1>A signal that <span class="amber">responds</span> to demand.</h1>
+        <p class="lead">Fixed timers give the same green to an empty road as to a queued one. This system watches the junction with a camera, counts who is waiting — autos, motorcycles, buses, trucks — and adapts the green within safe bounds.</p>
+        <div class="btn-row">
+          <a class="btn" href="#sim">Try the simulation ↓</a>
+          <a class="btn alt" href="https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/docs/INDUSTRY_DEMO.md">Industry PoC brief</a>
         </div>
-        <p class="desc">
-          Covers mixed-fleet perception (0.8477 mAP50, 5.1–8.2 fps CPU FP32), FastAPI <code>/detect</code>,
-          RTSP/MP4 loop, 4-point homography calibration, emergency-pre-emption logic (detector class not yet built), quality gates, and the full test suite green.
-        </p>
-        <a class="link" href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1">Download release (walkthrough-v1) →</a>
+      </div>
+      <div class="film-card" data-film-card>
+        <div class="film-box">
+          <video id="heroVideo" preload="none" playsinline poster="media/demo-hero-poster.jpg" src="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/demo-v2/demo-hero.mp4"></video>
+          <div class="play-badge" id="playBadge"><span>▶&nbsp; Play · 88s narrated film</span></div>
+        </div>
+        <div class="film-meta">
+          <div><div class="t">How adaptive green works</div><div class="s">Problem → detection → queue → plan → proof → limits · captions burned in</div></div>
+          <span><a href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/demo-v2/demo-hero.mp4" style="color:#fbbf24;font-weight:700;text-decoration:none;margin-right:18px;">Download film (5.4 MB)</a><a href="https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/docs/FILM.md" style="color:#fbbf24;font-weight:700;text-decoration:none;">Film guide</a></span>
+        </div>
       </div>
     </div>
+    <div class="proof">
+      <div class="proof-card"><div class="num">0.8477</div><div class="lbl">Detector mAP50 on BMD-45 full validation (10k frames) — not field accuracy</div><span class="tag">MEASURED · LAB</span></div>
+      <div class="proof-card"><div class="num">5.1–8.2 fps</div><div class="lbl">CPU FP32 ONNX inference on real frames · 11.7 MB model</div><span class="tag">MEASURED · LAB</span></div>
+      <div class="proof-card"><div class="num">11 / 11</div><div class="lbl">Simulated scenarios where adaptive beats fixed-time; average wait −19% to −75%</div><span class="tag sim">SIMULATED</span></div>
+      <div class="proof-card"><div class="num">1.83 ms</div><div class="lbl">Planner decision p95 at 300 detections — well under the 10 ms budget</div><span class="tag">MEASURED · LAB</span></div>
+    </div>
+  </section>
 
-    <div class="grid">
-      <div class="card" data-video-card>
-        <div class="media-box">
-          <video
-            preload="metadata"
-            muted
-            loop
-            playsinline
-            poster="media/poster.jpg"
-            src="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/trailer-v1/junction-trailer-45s-16x9.mp4"
-          ></video>
-          <div class="hover-badge">Hover to play · 44s Trailer</div>
-          <button class="sound-btn" type="button">Sound + Controls</button>
-        </div>
-        <div class="meta">
-          <div class="meta-head">
-            <h2>45-Second Cut — The Junction</h2>
-            <span class="tag">SILENT-TOLERANT</span>
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <div class="eyebrow">How it works</div>
+    <h2>Frame → detector → queue → green</h2>
+    <p class="lead">One loop, four steps. The detector is measured on real data; the timing policy is evaluated in simulation. Neither is claimed as field-proven — yet.</p>
+    <div class="steps">
+      <div class="step"><div class="n">01 · FRAME</div><h3>Watch the junction</h3><p>MP4 or RTSP camera input, calibrated to road geometry with a 4-point homography so pixels become metres and lanes.</p></div>
+      <div class="step"><div class="n">02 · DETECT</div><h3>See six classes</h3><p>Car, motorcycle, auto, bus, truck, bicycle — a 6-class YOLOv8n FP32 ONNX model built for heterogeneous Indian traffic.</p></div>
+      <div class="step"><div class="n">03 · COUNT</div><h3>Estimate the queue</h3><p>Detections become a per-approach queue, weighted by vehicle mix — a bus discharges slower than two motorcycles.</p></div>
+      <div class="step"><div class="n">04 · PLAN</div><h3>Bounded adaptive green</h3><p>Green follows the queue, capped by safe minimum/maximum greens, issued in clockwise order. Decide path: p95 1.83 ms.</p></div>
+    </div>
+  </section>
+
+  <!-- SIMULATION -->
+  <section id="sim">
+    <div class="eyebrow">Try it · Interactive simulation</div>
+    <h2>Feel the difference: fixed vs adaptive</h2>
+    <p class="lead">Raise the east–west demand and watch what a fixed cycle does to the queue — then switch to adaptive and let green follow demand. Same junction, same traffic.</p>
+    <div class="sim-shell">
+      <div class="sim-grid">
+        <canvas id="junction" width="760" height="520" role="img" aria-label="Top-down animated simulation of a four-way junction with queues forming on red approaches"></canvas>
+        <div class="ctl">
+          <label>Control mode</label>
+          <div class="seg">
+            <button id="modeFixed" type="button" aria-pressed="true">Fixed time</button>
+            <button id="modeAdaptive" type="button" aria-pressed="false">Adaptive</button>
           </div>
-          <p class="desc">Kinetic overview of the frame → detector → queue → signal loop with tagged metrics.</p>
-          <a class="link" href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1">Release notes (trailer-v1) →</a>
-        </div>
-      </div>
-
-      <div class="card" data-video-card>
-        <div class="media-box">
-          <video
-            preload="metadata"
-            muted
-            loop
-            playsinline
-            poster="media/film-cctv.png"
-            src="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/download/film-v1/Adaptive_Traffic_Signal_Timer_Hyperframes.mp4"
-          ></video>
-          <div class="hover-badge">Hover to play · 15:40 Full Film</div>
-          <button class="sound-btn" type="button">Sound + Controls</button>
-        </div>
-        <div class="meta">
-          <div class="meta-head">
-            <h2>Full Evidence Film (37 Chapters)</h2>
-            <span class="tag tag-s">LAB + SIMULATED</span>
+          <label for="ewDemand">East–west demand · <span id="ewVal">18</span> veh/min</label>
+          <input id="ewDemand" type="range" min="2" max="28" value="18" />
+          <label for="nsDemand">North–south demand · <span id="nsVal">10</span> veh/min</label>
+          <input id="nsDemand" type="range" min="2" max="28" value="10" />
+          <label for="mixSel">Vehicle mix</label>
+          <select id="mixSel">
+            <option value="mixed" selected>Mixed Indian traffic (default)</option>
+            <option value="car">Car-heavy</option>
+            <option value="bus">Bus/truck-heavy</option>
+          </select>
+          <label for="speedSel">Playback speed</label>
+          <select id="speedSel">
+            <option value="1">1× real time</option>
+            <option value="2">2×</option>
+            <option value="5" selected>5× (default)</option>
+          </select>
+          <div class="readout" aria-live="off">
+            <div class="q-row"><span>EAST</span><div class="q-track"><div class="q-fill" id="qE" style="background:#38bdf8"></div></div><span id="qEn">0</span></div>
+            <div class="q-row"><span>WEST</span><div class="q-track"><div class="q-fill" id="qW" style="background:#38bdf8"></div></div><span id="qWn">0</span></div>
+            <div class="q-row"><span>NORTH</span><div class="q-track"><div class="q-fill" id="qN" style="background:#34d399"></div></div><span id="qNn">0</span></div>
+            <div class="q-row"><span>SOUTH</span><div class="q-track"><div class="q-fill" id="qS" style="background:#34d399"></div></div><span id="qSn">0</span></div>
+            <div class="q-row" style="margin-top:14px;"><span>AVG WAIT</span><span id="avgWait" style="font-weight:800;color:#fbbf24;">— sim</span><span id="doneN" style="color:#a8a29e;">0 done</span></div>
+            <div class="q-row"><span>PHASE</span><span id="phaseLbl" colspan="2" style="font-weight:800;color:#fbbf24;">EW green</span><span></span></div>
+            <div class="q-row" style="grid-template-columns:52px 1fr;"><span>PHYSICS</span><span id="physStat" style="color:#a8a29e;">min gap — · red entries 0 · clamps 0</span></div>
+            <div class="q-row" style="grid-template-columns:64px 1fr 168px; margin-top:14px;"><span>EW PLAN</span><div class="q-track"><div class="q-fill" id="planEWBar" style="background:#38bdf8"></div></div><span id="planEWn" style="font-size:12px;color:#d6d3d1;">—</span></div>
+            <div class="q-row" style="grid-template-columns:64px 1fr 168px;"><span>NS PLAN</span><div class="q-track"><div class="q-fill" id="planNSBar" style="background:#34d399"></div></div><span id="planNSn" style="font-size:12px;color:#d6d3d1;">—</span></div>
           </div>
-          <p class="desc">Complete architecture, training lineage, simulator evaluation, and pre-pilot gaps.</p>
-          <a class="link" href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1">Release notes (film-v1) →</a>
+          <div class="sim-btns">
+            <button id="playBtn" type="button">❚❚ Pause</button>
+            <button id="resetBtn" type="button">Reset</button>
+          </div>
+          <p class="sim-note"><span class="tag sim">ILLUSTRATION</span><br/>IDM car-following physics, 2 lanes per approach, far-side + near-side signal heads, yellow/all-red clearance, two-wheeler filtering, and permissive left turns for cars/autos/two-wheelers (buses/trucks straight only; flashing-amber arrow: yield to the parallel through stream, then merge). Adaptive timing uses the production formula (<code>engine.py</code>): green = 2 s startup + Σ queued×headway (<code>classes.yaml</code>), demand-share capped (120 s cycle budget), 15 s efficiency floor, bounds 7–50 s — simplified to bundled EW/NS axes; green gaps out early once its queue discharges. Teaching model, not field-calibrated.</p>
         </div>
       </div>
     </div>
+  </section>
 
-    <div class="scope-note">
-      <strong>Scope boundary:</strong> Lab-validated prototype with unit, integration, and NTCIP loopback checks (full suite passing, 0 skipped).
-      Not yet field-deployed on live municipal traffic controller hardware; throughput decreases in 2 of 11 simulated scenarios (scorecard_1789972903).
+  <!-- EVIDENCE LIBRARY -->
+  <section id="evidence">
+    <div class="eyebrow">Evidence library</div>
+    <h2>Go deeper</h2>
+    <p class="lead">The 88-second film above is the overview. Everything behind it — full film, claim-by-claim evidence, benchmarks — is one click away.</p>
+    <div class="lib-grid">
+      <div class="lib-card"><span class="tag sim">MEASURED + SIMULATED</span><h3>Industry walkthrough · 115s</h3><p>Movable top-down vehicles, calibration, FastAPI /detect and quality gates — the previous long-form walkthrough.</p><a href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1">Watch walkthrough-v1 →</a></div>
+      <div class="lib-card"><span class="tag">FULL FILM · 15:40</span><h3>37-chapter evidence film</h3><p>Architecture, training lineage, failures (INT8, domain gap) and every claim mapped to its source.</p><a href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1">Watch film-v1 →</a> · <a href="https://github.com/Bobbymkr/Traffic-Signal-Project/blob/main/docs/FILM.md">Chapter guide</a></div>
+      <div class="lib-card"><span class="tag sim">SIMULATED</span><h3>45-second trailer</h3><p>Silent kinetic cut of the frame → detector → queue → signal loop.</p><a href="https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1">Watch trailer-v1 →</a></div>
     </div>
-  </div>
+    <div class="bounds">
+      <div class="bound-card built"><h3>✓ Built &amp; lab-tested</h3><ul>
+        <li>FP32 detector — 0.8477 mAP50 (BMD-45 val), 5.1–8.2 fps CPU</li>
+        <li>Queue planner — mix-weighted, bounded greens, 1.83 ms p95 decide</li>
+        <li>FastAPI inference · MP4/RTSP loop · 4-point homography calibration</li>
+        <li>Unit, integration and NTCIP loopback checks</li></ul></div>
+      <div class="bound-card next"><h3>→ Next: field pilot</h3><ul>
+        <li>Live municipal controller hardware (not yet deployed)</li>
+        <li>Site calibration and hand-count field validation</li>
+        <li>Verified int8 export (current static int8 is <b>not</b> promoted)</li>
+        <li>Emergency-pre-emption detector class (logic exists, detector not built)</li></ul></div>
+    </div>
+  </section>
 
-  <script>
-    document.querySelectorAll("[data-video-card]").forEach((card) => {
-      const box = card.querySelector(".media-box");
-      const video = card.querySelector("video");
-      const badge = card.querySelector(".hover-badge");
-      const soundBtn = card.querySelector(".sound-btn");
-      const idleLabel = badge.textContent;
-      let locked = false;
+  <div class="scope-note"><strong>Scope boundary:</strong> Lab-validated prototype with unit, integration and NTCIP loopback checks. Not yet field-deployed on live municipal traffic controller hardware; throughput decreases in 2 of 11 simulated scenarios. Every number on this page is tagged MEASURED (lab), SIMULATED, or ILLUSTRATION (the simulation above).</div>
+</div>
 
-      const setPlayingUI = (playing) => {
-        card.classList.toggle("is-playing", playing);
-        badge.textContent = playing ? "Playing" + (video.muted ? " (muted)" : " (audio)") : idleLabel;
+<footer><div class="wrap">Adaptive Traffic Signal Timer · <a href="https://github.com/Bobbymkr/Traffic-Signal-Project">github.com/Bobbymkr/Traffic-Signal-Project</a> · Built for heterogeneous Indian urban traffic.</div></footer>
+
+<script>
+  // Hero film: click poster -> controls + sound (no hover autoplay, mobile-friendly)
+  (function () {
+    var card = document.querySelector("[data-film-card]");
+    var video = document.getElementById("heroVideo");
+    var badge = document.getElementById("playBadge");
+    card.querySelector(".film-box").addEventListener("click", function () {
+      if (!video.controls) {
+        video.controls = true; video.muted = false;
+        badge.style.display = "none";
+        video.play().catch(function () { badge.style.display = "flex"; });
+      }
+    });
+  })();
+
+  // ---- Interactive junction simulation (ILLUSTRATION: simplified policy) ----
+  // Physics: IDM car-following in metres (Treiber et al.), 2 entry lanes per
+  // approach, per-approach primary (far-side) + secondary (near-side) signal
+  // heads, GREEN -> YELLOW (3.5s) -> ALL-RED (3s) state machine (project sim
+  // parameters), two-wheeler filtering between lanes when queued.
+  // Traffic keeps LEFT (Indian style); vehicles are right-hand drive.
+  (function () {
+    var cv = document.getElementById("junction"), ctx = cv.getContext("2d");
+    var W = 760, H = 520, PXM = 10; // px per metre
+    var YELLOW_S = 3.5, ALLRED_S = 3.0, MIN_GREEN = 7, MAX_GREEN = 50;
+    // Production timing formula (src/adaptive_traffic/core/simulation/engine.py
+    // _group_green_times + configs/classes.yaml headways): green =
+    // startup + sum(n_class * headway_class), capped by demand-share ceiling
+    // (cycle_budget * share), efficiency floor 15s, bounds [7, 50]s.
+    var HEADWAYS = { bicycle: 1.0, moto: 1.0, auto: 2.0, car: 2.0, bus: 3.2, truck: 3.2 };
+    var STARTUP_S = 2.0, CYCLE_BUDGET_S = 120.0, EFF_FLOOR_S = 15.0, BASE_GREEN_S = 30.0;
+    var CLASSES = {
+      bicycle: { len: 1.8, wid: 0.7, v0: 5.0,  a: 1.4, b: 2.0, s0: 0.7, T: 0.9, wgt: 0.7, col: "#f472b6", filt: true,  lane1: 0.55 },
+      moto:    { len: 2.1, wid: 0.8, v0: 9.5,  a: 2.8, b: 3.0, s0: 0.9, T: 0.9, wgt: 0.8, col: "#34d399", filt: true,  lane1: 0.55 },
+      auto:    { len: 2.6, wid: 1.4, v0: 8.5,  a: 2.0, b: 2.5, s0: 1.1, T: 1.1, wgt: 1.0, col: "#f59e0b", filt: false, lane1: 0.45 },
+      car:     { len: 4.2, wid: 1.8, v0: 11.0, a: 2.2, b: 2.8, s0: 1.5, T: 1.2, wgt: 1.2, col: "#e2e8f0", filt: false, lane1: 0.25 },
+      bus:     { len: 11.0, wid: 2.5, v0: 9.0, a: 1.4, b: 2.2, s0: 2.0, T: 1.4, wgt: 2.2, col: "#38bdf8", filt: false, lane1: 0.15 },
+      truck:   { len: 10.0, wid: 2.5, v0: 9.0, a: 1.5, b: 2.2, s0: 2.0, T: 1.4, wgt: 2.0, col: "#a78bfa", filt: false, lane1: 0.20 }
+    };
+    var MIXES = {
+      mixed: [["car", .34], ["moto", .26], ["auto", .18], ["bus", .07], ["truck", .05], ["bicycle", .10]],
+      car:   [["car", .68], ["moto", .10], ["auto", .05], ["bus", .07], ["truck", .08], ["bicycle", .02]],
+      bus:   [["car", .25], ["moto", .15], ["auto", .12], ["bus", .28], ["truck", .15], ["bicycle", .05]]
+    };
+    // lanesPx: [lane0 = driver's leftmost, lane1]. stopS in metres from entry edge.
+    var APPROACHES = {
+      W: { axis: "EW", dir: [1, 0],  horiz: true,  lanesPx: [207.5, 242.5], stopS: 30.8, pathLen: 76, farHead: [466, 196], nearHead: [294, 254] },
+      E: { axis: "EW", dir: [-1, 0], horiz: true,  lanesPx: [312.5, 277.5], stopS: 30.8, pathLen: 76, farHead: [294, 264], nearHead: [466, 264] },
+      N: { axis: "NS", dir: [0, 1],  horiz: false, lanesPx: [432.5, 397.5], stopS: 19.6, pathLen: 52, farHead: [384, 346], nearHead: [384, 172] },
+      S: { axis: "NS", dir: [0, -1], horiz: false, lanesPx: [327.5, 362.5], stopS: 19.6, pathLen: 52, farHead: [376, 174], nearHead: [376, 348] }
+    };
+    var BOX_M = 14; // junction box width in metres (140px)
+    // Permissive left-turn (near-side turn in LHT) geometry: lane-0 vehicles may
+    // turn left into the adjacent arm's inner exit lane, merging with the
+    // parallel through stream (yield on permissive green, gap-accepted merge).
+    var TURN_R_PX = 45; // turn arc radius (4.5 m, inner lane)
+    var LEFT_EXIT_LAT = { W: 362.5, E: 397.5, N: 242.5, S: 277.5 }; // exit-lane centre coord along approach axis
+    var MERGE_S = { E: 47.75, W: 47.75, N: 35.75, S: 35.75 }; // straight lane-1 s where inner exit lane receives left turners
+    var LEFT_STREAM = { W: "exitNorth", E: "exitSouth", N: "exitEast", S: "exitWest" };
+    var STREAM1 = { E: "exitWest", W: "exitEast", N: "exitSouth", S: "exitNorth" };
+    var OPPOSITE = { E: "W", W: "E", N: "S", S: "N" };
+    // Critical gap (s) for accepting a permissive merge, by turning class —
+    // HCM permissive-turn critical headway ~4.1s, class-adjusted for demo.
+    var CRIT_GAP_S = { bicycle: 3.0, moto: 3.0, auto: 4.1, car: 4.1, bus: 5.0, truck: 5.0 };
+    var seed = 987654321;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    function pickClass(mix) {
+      var r = rnd(), acc = 0, table = MIXES[mix];
+      for (var i = 0; i < table.length; i++) { acc += table[i][1]; if (r <= acc) return table[i][0]; }
+      return "car";
+    }
+    var PALETTES = {
+      car: ["#e2e8f0", "#cbd5e1", "#94a3b8", "#dc2626", "#2563eb", "#111827", "#0f766e"],
+      auto: ["#111827", "#1f2937"],
+      moto: ["#dc2626", "#2563eb", "#111827", "#f59e0b", "#059669"],
+      bicycle: ["#374151", "#7c3aed", "#b91c1c"],
+      bus: ["#0284c7", "#059669", "#dc2626", "#d97706", "#e2e8f0"],
+      truck: ["#dc2626", "#2563eb", "#f59e0b", "#059669", "#e2e8f0"]
+    };
+    var state;
+    function mkVeh(cls, lane, s, v, dest) {
+      var c = CLASSES[cls];
+      var pal = PALETTES[cls];
+      return { cls: cls, lane: lane, s: s, v: v, a: 0, len: c.len, wid: c.wid,
+               dest: dest || "S",
+               tint: pal[Math.floor(rnd() * pal.length) % pal.length],
+               blend: 0, latTarget: 0, crossed: false, committed: false,
+               decided: false, waited: 0, latLocked: null };
+    }
+    function seedQueue(ap, lane, classesFRONTtoBACK, frontS, v0, destsFRONTtoBACK) {
+      var s = frontS;
+      classesFRONTtoBACK.forEach(function (cls, i) {
+        var veh = mkVeh(cls, lane, s, v0 || 0, destsFRONTtoBACK ? destsFRONTtoBACK[i] : "S");
+        s = s - CLASSES[cls].len - CLASSES[cls].s0 - 0.8;
+        state.queues[ap].push(veh);
+      });
+    }
+    function reset() {
+      seed = 987654321;
+      state = {
+        t: 0, mode: "fixed", axis: "EW", phase: "GREEN", phaseT: 0, phaseDur: 20,
+        queues: { E: [], W: [], N: [], S: [] },
+        spawnAcc: { E: 0, W: 0, N: 0, S: 0 },
+        done: 0, waitSum: 0, playing: true, doneLeft: 0, yieldViolations: 0,
+        redEntries: 0, safeguards: 0, minGap: 99
       };
-
-      box.addEventListener("mouseenter", () => {
-        if (locked) return;
-        video.muted = true;
-        const p = video.play();
-        if (p && p.then) {
-          p.then(() => setPlayingUI(true)).catch(() => {});
+      seedQueue("E", 0, ["car", "bus", "car"], 29.0, 0, ["S", "S", "L"]);
+      seedQueue("E", 1, ["moto", "auto", "moto"], 29.5);
+      seedQueue("W", 0, ["auto", "car"], 28.5, 0, ["S", "L"]);
+      seedQueue("W", 1, ["moto", "bicycle", "car"], 16.0, 6);
+      seedQueue("N", 0, ["car", "bus"], 18.0, 0, ["S", "S"]);
+      seedQueue("N", 1, ["moto", "moto"], 18.5);
+      seedQueue("S", 0, ["moto", "car"], 8.0, 5, ["L", "S"]);
+      seedQueue("S", 1, ["auto"], 18.0);
+      computePlan();
+    }
+    function demand() {
+      var ew = +document.getElementById("ewDemand").value, ns = +document.getElementById("nsDemand").value;
+      return { E: ew / 2, W: ew / 2, N: ns / 2, S: ns / 2 };
+    }
+    function totalVeh() {
+      return state.queues.E.length + state.queues.W.length + state.queues.N.length + state.queues.S.length;
+    }
+    function trySpawn(ap) {
+      if (totalVeh() > 140) return;
+      var mix = document.getElementById("mixSel").value;
+      var cls = pickClass(mix), c = CLASSES[cls];
+      var lane = rnd() < c.lane1 ? 1 : 0;
+      for (var k = 0; k < 2; k++) {
+        var L = k === 0 ? lane : 1 - lane;
+        var rearMost = null;
+        state.queues[ap].forEach(function (v) {
+          if (v.lane === L && v.blend < 0.5) {
+            var rear = v.s - v.len;
+            if (rearMost === null || rear < rearMost) rearMost = rear;
+          }
+        });
+        if (rearMost === null || rearMost > c.len + 3) {
+          var dest = (L === 0 && c.len < 8 && rnd() < 0.30) ? "L" : "S"; // buses/trucks stay straight (turn sweep too wide)
+          state.queues[ap].push(mkVeh(cls, L, -0.5, c.v0 * 0.8, dest));
+          return;
+        }
+      }
+    }
+    function latPx(ap, v) {
+      if (v.latLocked !== null) return v.latLocked;
+      var L = APPROACHES[ap].lanesPx;
+      return L[v.lane] * (1 - v.blend) + L[1 - v.lane] * v.blend;
+    }
+    function effWid(u) { return Math.max(u.wid, CLASSES[u.cls].filt ? 0.9 : 0); }
+    function overlapsLat(ap, x, y) {
+      var d = Math.abs(latPx(ap, x) - latPx(ap, y));
+      return d < (effWid(x) + effWid(y)) / 2 * PXM + 2;
+    }
+    function axisSignal(axis) {
+      if (axis !== state.axis) return "R";
+      if (state.phase === "GREEN") return "G";
+      if (state.phase === "YELLOW") return "Y";
+      return "R";
+    }
+    function axisQueue(axis) {
+      // uncrossed vehicle count on the axis (demand predicate for skip/early-end)
+      var aps = axis === "EW" ? ["E", "W"] : ["N", "S"], n = 0;
+      aps.forEach(function (ap) {
+        n += state.queues[ap].filter(function (v) { return !v.crossed; }).length;
+      });
+      return n;
+    }
+    // Mirror of engine._group_green_times for the two page axes (EW / NS bundles):
+    // raw = startup + sum(n_class * headway) over queued (v<1 m/s, not crossed)
+    // vehicles; ceiling = max(eff_floor, min(max_green, cycle_budget * share));
+    // green = max(eff_floor, clamp(min(raw, ceiling), [min_green, max_green]));
+    // empty axis -> base green (30s), as in production.
+    function computePlan() {
+      var plan = {}, rawByAxis = {}, countsByAxis = {}, totalRaw = 0;
+      ["EW", "NS"].forEach(function (axis) {
+        var aps = axis === "EW" ? ["E", "W"] : ["N", "S"];
+        var counts = {}, demand = 0, slow = 0;
+        aps.forEach(function (ap) {
+          state.queues[ap].forEach(function (v) {
+            if (v.crossed) return;
+            demand++;
+            if (v.v < 1.0) { counts[v.cls] = (counts[v.cls] || 0) + 1; slow++; }
+          });
+        });
+        if (demand > 0 && slow === 0) counts = { car: demand }; // legacy fallback, as in engine
+        countsByAxis[axis] = counts;
+        if (demand <= 0) rawByAxis[axis] = null;
+        else {
+          var raw = STARTUP_S;
+          Object.keys(counts).forEach(function (k) { raw += counts[k] * HEADWAYS[k]; });
+          rawByAxis[axis] = raw; totalRaw += raw;
         }
       });
-
-      box.addEventListener("mouseleave", () => {
-        if (locked) return;
-        video.pause();
-        setPlayingUI(false);
-      });
-
-      const unlockWithControls = (e) => {
-        e.stopPropagation();
-        locked = true;
-        video.controls = true;
-        video.muted = !video.muted && !video.paused ? true : false;
-        soundBtn.textContent = video.muted ? "Unmute" : "Mute";
-        video.play().then(() => setPlayingUI(true)).catch(() => {});
-      };
-
-      soundBtn.addEventListener("click", unlockWithControls);
-      video.addEventListener("click", () => {
-        if (!locked) {
-          locked = true;
-          video.controls = true;
-          video.muted = false;
-          soundBtn.textContent = "Mute";
-          video.play().then(() => setPlayingUI(true)).catch(() => {});
+      ["EW", "NS"].forEach(function (axis) {
+        var raw = rawByAxis[axis];
+        if (raw === null) {
+          plan[axis] = { raw: null, share: 0, ceiling: MAX_GREEN, green: BASE_GREEN_S, counts: {} };
+        } else {
+          var share = totalRaw > 0 ? raw / totalRaw : 0;
+          var ceiling = Math.max(EFF_FLOOR_S, Math.min(MAX_GREEN, CYCLE_BUDGET_S * share));
+          var green = Math.max(EFF_FLOOR_S, Math.max(MIN_GREEN, Math.min(MAX_GREEN, Math.min(raw, ceiling))));
+          plan[axis] = { raw: raw, share: share, ceiling: ceiling, green: green, counts: countsByAxis[axis] };
         }
+      });
+      state.plan = plan;
+      return plan;
+    }
+    function boxOccupied(axis) {
+      var aps = axis === "EW" ? ["E", "W"] : ["N", "S"];
+      for (var i = 0; i < aps.length; i++) {
+        var ap = aps[i], a = APPROACHES[ap];
+        for (var j = 0; j < state.queues[ap].length; j++) {
+          var v = state.queues[ap][j];
+          if (v.crossed && (v.s - v.len) < a.stopS + BOX_M) return true;
+        }
+      }
+      return false;
+    }
+    function startGreen(axis) {
+      state.axis = axis; state.phase = "GREEN"; state.phaseT = 0;
+      computePlan();
+      state.phaseDur = state.mode === "fixed" ? 20 : state.plan[axis].green;
+      ["E", "W", "N", "S"].forEach(function (ap) {
+        state.queues[ap].forEach(function (v) { v.committed = false; v.decided = false; });
+      });
+    }
+    function startYellow() {
+      state.phase = "YELLOW"; state.phaseT = 0;
+      ["E", "W", "N", "S"].forEach(function (ap) {
+        var a = APPROACHES[ap];
+        state.queues[ap].forEach(function (v) {
+          if (v.crossed || a.axis !== state.axis) return;
+          var c = CLASSES[v.cls];
+          var dist = a.stopS - v.s;
+          if (dist <= 0) { v.committed = true; }
+          else {
+            var aReq = (v.v * v.v) / (2 * Math.max(dist - c.s0, 0.2));
+            v.committed = aReq > c.b * 1.7; // cannot stop comfortably -> clear legally
+          }
+          v.decided = true;
+        });
+      });
+    }
+    function effLatOf(ap, v) { return v.latLocked !== null ? v.latLocked : latPx(ap, v); }
+    function turnGeom(ap, effLat) {
+      var a = APPROACHES[ap], d = a.dir, Lv = [d[1], -d[0]];
+      var corner = a.horiz ? { x: LEFT_EXIT_LAT[ap], y: effLat } : { x: effLat, y: LEFT_EXIT_LAT[ap] };
+      var P0 = { x: corner.x - d[0] * TURN_R_PX, y: corner.y - d[1] * TURN_R_PX };
+      var C = { x: P0.x + Lv[0] * TURN_R_PX, y: P0.y + Lv[1] * TURN_R_PX };
+      var P1 = { x: C.x + d[0] * TURN_R_PX, y: C.y + d[1] * TURN_R_PX };
+      var sTurn = a.horiz ? (ap === "W" ? P0.x / PXM : (W - P0.x) / PXM)
+                          : (ap === "N" ? P0.y / PXM : (H - P0.y) / PXM);
+      var sExitStart = sTurn + (Math.PI / 2) * (TURN_R_PX / PXM);
+      var exitRemain = Lv[0] === 1 ? (W - P1.x) / PXM : Lv[0] === -1 ? P1.x / PXM
+                     : Lv[1] === -1 ? P1.y / PXM : (H - P1.y) / PXM;
+      return { d: d, Lv: Lv, P0: P0, C: C, P1: P1, sTurn: sTurn, sExitStart: sExitStart, total: sExitStart + exitRemain };
+    }
+    function arcPoint(g, s) {
+      var th = (s - g.sTurn) * PXM / TURN_R_PX;
+      var rv = [-g.Lv[0] * Math.cos(th) + g.d[0] * Math.sin(th), -g.Lv[1] * Math.cos(th) + g.d[1] * Math.sin(th)];
+      var hv = [g.Lv[0] * Math.sin(th) + g.d[0] * Math.cos(th), g.Lv[1] * Math.sin(th) + g.d[1] * Math.cos(th)];
+      return { x: g.C.x + rv[0] * TURN_R_PX, y: g.C.y + rv[1] * TURN_R_PX, ang: Math.atan2(hv[1], hv[0]) };
+    }
+    function pathPoint(ap, v) {
+      var a = APPROACHES[ap];
+      if (v.dest !== "L") {
+        var lat = latPx(ap, v), fx, fy;
+        if (ap === "W") { fx = v.s * PXM; fy = lat; }
+        else if (ap === "E") { fx = W - v.s * PXM; fy = lat; }
+        else if (ap === "N") { fx = lat; fy = v.s * PXM; }
+        else { fx = lat; fy = H - v.s * PXM; }
+        return { x: fx, y: fy, ang: Math.atan2(a.dir[1], a.dir[0]) };
+      }
+      var eff = effLatOf(ap, v), g = turnGeom(ap, eff);
+      if (v.s <= g.sTurn) {
+        var x2, y2;
+        if (ap === "W") { x2 = v.s * PXM; y2 = eff; }
+        else if (ap === "E") { x2 = W - v.s * PXM; y2 = eff; }
+        else if (ap === "N") { x2 = eff; y2 = v.s * PXM; }
+        else { x2 = eff; y2 = H - v.s * PXM; }
+        return { x: x2, y: y2, ang: Math.atan2(a.dir[1], a.dir[0]) };
+      }
+      if (v.s <= g.sExitStart) return arcPoint(g, v.s);
+      var rem = (v.s - g.sExitStart) * PXM;
+      return { x: g.P1.x + g.Lv[0] * rem, y: g.P1.y + g.Lv[1] * rem, ang: Math.atan2(g.Lv[1], g.Lv[0]) };
+    }
+    function moveSignal(ap, v) {
+      var own = axisSignal(APPROACHES[ap].axis);
+      if (v.dest !== "L") return own;
+      if (own === "G" || own === "Y") return own;
+      var otherAxis = APPROACHES[ap].axis === "EW" ? "NS" : "EW";
+      return axisSignal(otherAxis) === "G" ? "G" : "R";
+    }
+    function streamKeyOf(ap, v) {
+      if (v.dest === "L") return LEFT_STREAM[ap];
+      if (v.lane === 1) return STREAM1[ap];
+      return null;
+    }
+    function exitCoordOf(ap, v) {
+      if (v.dest === "L") return v.s - turnGeom(ap, effLatOf(ap, v)).sExitStart;
+      if (v.lane === 1) return v.s - MERGE_S[ap];
+      return null;
+    }
+    function yieldSOf(ap, v) {
+      var g = turnGeom(ap, effLatOf(ap, v));
+      return g.sTurn + (g.sExitStart - g.sTurn) * 0.5;
+    }
+    function yieldBlocked(ap, v) {
+      if (v.dest !== "L") return false;
+      if (axisSignal(APPROACHES[ap].axis) === "G") return false;
+      var otherAxis = APPROACHES[ap].axis === "EW" ? "NS" : "EW";
+      if (axisSignal(otherAxis) !== "G") return false;
+      var g = turnGeom(ap, effLatOf(ap, v));
+      if (v.s >= g.sExitStart) return false;
+      var fa = OPPOSITE[ap], crit = CRIT_GAP_S[v.cls], blocked = false;
+      state.queues[fa].forEach(function (u) {
+        if (u.dest !== "S" || u.lane !== 1) return;
+        var d = MERGE_S[fa] - u.s;
+        if (d > 0 && d < Math.max(8, u.v * crit * 1.5)) blocked = true; // time margin for feeder acceleration
+      });
+      return blocked;
+    }
+    // Before starting a left turn, hold at the turn start while adjacent-lane
+    // (lane 1) through traffic is in/alongside the junction zone: the turning
+    // vehicle's swept path crosses that lane's entry trajectory.
+    function turnBlocked(ap, v) {
+      if (v.dest !== "L") return false;
+      var a = APPROACHES[ap];
+      var g = turnGeom(ap, effLatOf(ap, v));
+      if (v.s >= g.sTurn) return false;
+      var blocked = false;
+      state.queues[ap].forEach(function (u) {
+        if (u.lane !== 1 || u.dest !== "S") return;
+        var uRear = u.s - u.len;
+        if (u.s > v.s - 18 && u.s < v.s + 28 && uRear < a.stopS + 20) blocked = true;
+      });
+      return blocked;
+    }
+    function leaderInfo(ap, v) {
+      // nearest overlapping vehicle ahead + its gap (bumper-to-bumper, metres)
+      var bestGap = Infinity, bestV = 0;
+      state.queues[ap].forEach(function (u) {
+        if (u === v || u.s <= v.s + 0.01) return;
+        if (!overlapsLat(ap, v, u)) return;
+        var gap = (u.s - u.len) - v.s;
+        if (gap < bestGap) { bestGap = gap; bestV = u.v; }
+      });
+      // post-merge: follow vehicles ahead in the shared inner exit-lane stream
+      var merged = (v.dest === "L" && v.s >= turnGeom(ap, effLatOf(ap, v)).sExitStart) ||
+                   (v.dest === "S" && v.lane === 1 && v.s >= MERGE_S[ap]);
+      if (merged) {
+        var myKey = streamKeyOf(ap, v), myCoord = exitCoordOf(ap, v);
+        ["E", "W", "N", "S"].forEach(function (ap2) {
+          state.queues[ap2].forEach(function (u) {
+            if (u === v || streamKeyOf(ap2, u) !== myKey) return;
+            var cu = exitCoordOf(ap2, u);
+            if (cu === null || cu <= myCoord + 0.01) return;
+            var gap2 = (cu - u.len) - myCoord;
+            if (gap2 < bestGap) { bestGap = gap2; bestV = u.v; }
+          });
+        });
+      }
+      // straight lane-1 vehicles also brake for a left-turner already in the arc at their merge point
+      if (v.dest === "S" && v.lane === 1) {
+        var feederAp = { E: "S", W: "N", N: "E", S: "W" }[ap];
+        var myCoord2 = v.s - MERGE_S[ap];
+        state.queues[feederAp].forEach(function (u) {
+          if (u.dest !== "L") return;
+          var gu = turnGeom(feederAp, effLatOf(feederAp, u));
+          if (u.s < gu.sTurn - 2 || u.s > gu.sExitStart + u.len) return;
+          var syU = gu.sTurn + (gu.sExitStart - gu.sTurn) * 0.5;
+          if (u.s < syU) return; // not yet at yield point — turner will yield to us
+          if (u.v < 1.0 && u.s < gu.sExitStart) return; // held at yield — we have priority
+          var gapV = (0 - u.len) - myCoord2;
+          if (gapV < bestGap) { bestGap = gapV; bestV = u.v; }
+        });
+      }
+      return { gap: bestGap, v: bestV };
+    }
+    function idmAccel(v, c, gap, leadV) {
+      var free = c.a * (1 - Math.pow(v.v / c.v0, 4));
+      if (gap === Infinity) return Math.max(-6, Math.min(c.a, free));
+      var dv = Math.max(0, v.v - leadV);
+      var sStar = c.s0 + Math.max(0, v.v * c.T + (v.v * dv) / (2 * Math.sqrt(c.a * c.b)));
+      var inter = -c.a * Math.pow(sStar / Math.max(gap, 0.05), 2);
+      return Math.max(-6, Math.min(c.a, free + inter));
+    }
+    function updateFiltering(ap, v, dt) {
+      if (v.crossed || !CLASSES[v.cls].filt || v.dest === "L") { v.latTarget = 0; return; }
+      var c = CLASSES[v.cls];
+      var want = 0;
+      if (v.v < 2.5) {
+        // slow behind a larger vehicle in my lane, near the stop line?
+        var blockedAhead = false, leaderWid = 0;
+        state.queues[ap].forEach(function (u) {
+          if (u === v || u.lane !== v.lane || u.blend >= 0.5) return;
+          var gap = (u.s - u.len) - v.s;
+          if (u.s > v.s && gap < 10 && CLASSES[u.cls].filt === false) {
+            blockedAhead = true;
+            if (u.wid > leaderWid) leaderWid = u.wid;
+          }
+        });
+        var nearBox = v.s > APPROACHES[ap].stopS - 18;
+        if (blockedAhead && nearBox) {
+          // adjacent lane must be longitudinally clear alongside/ahead of me
+          var adjClear = true;
+          state.queues[ap].forEach(function (u) {
+            if (u === v || u.lane !== (1 - v.lane) || u.blend >= 0.5) return;
+            var uRear = u.s - u.len, uFront = u.s;
+            if (uFront > v.s - v.len - 3 && uRear < v.s + 12) adjClear = false;
+          });
+          if (adjClear) {
+            // squeeze only far enough to clear the leader's drawn width (cap: lane line)
+            var spacingPx = Math.abs(APPROACHES[ap].lanesPx[1] - APPROACHES[ap].lanesPx[0]);
+            var needPx = (Math.max(v.wid, 0.9) + leaderWid) / 2 * PXM + 2;
+            want = Math.min(0.5, needPx / spacingPx);
+          }
+        }
+      }
+      v.latTarget = want;
+      var d = v.latTarget - v.blend, stepF = 0.55 * dt;
+      v.blend += Math.max(-stepF, Math.min(stepF, d));
+    }
+    function step(dt) {
+      state.t += dt;
+      // --- signal state machine ---
+      state.phaseT += dt;
+      var other = state.axis === "EW" ? "NS" : "EW";
+      if (state.phase === "GREEN") {
+        var endGreen = state.phaseT >= state.phaseDur;
+        if (state.mode === "adaptive" && state.phaseT >= MIN_GREEN &&
+            axisQueue(state.axis) < 0.05 && axisQueue(other) >= 0.05) endGreen = true;
+        if (endGreen) startYellow();
+      } else if (state.phase === "YELLOW") {
+        if (state.phaseT >= YELLOW_S) { state.phase = "ALLRED"; state.phaseT = 0; }
+      } else if (state.phase === "ALLRED") {
+        if (state.phaseT >= ALLRED_S && !boxOccupied(state.axis)) {
+          // skip an empty axis (production order policy); hold/serving current if it still has demand
+          var nxt = (axisQueue(other) === 0 && axisQueue(state.axis) > 0) ? state.axis : other;
+          startGreen(nxt);
+        }
+      }
+      // --- spawning ---
+      var dem = demand();
+      ["E", "W", "N", "S"].forEach(function (ap) {
+        state.spawnAcc[ap] += dem[ap] * dt / 60;
+        while (state.spawnAcc[ap] >= 1) { state.spawnAcc[ap] -= 1; trySpawn(ap); }
+      });
+      // --- vehicle dynamics ---
+      ["E", "W", "N", "S"].forEach(function (ap) {
+        var a = APPROACHES[ap], q = state.queues[ap];
+        q.forEach(function (v) { updateFiltering(ap, v, dt); });
+        q.forEach(function (v) {
+          var c = CLASSES[v.cls];
+          var li = leaderInfo(ap, v);
+          var gap = li.gap, leadV = li.v;
+          var sig = moveSignal(ap, v);
+          var mustStop = !v.crossed && (!v.committed && (sig === "R" || (sig === "Y" && v.decided)));
+          if (mustStop) {
+            var gapStop = a.stopS - v.s;
+            if (gapStop < gap) { gap = gapStop; leadV = 0; }
+          }
+          var prevS = v.s;
+          var yieldNow = v.dest === "L" && yieldBlocked(ap, v);
+          var holdS = yieldNow ? yieldSOf(ap, v)
+                    : (v.dest === "L" && turnBlocked(ap, v)) ? turnGeom(ap, effLatOf(ap, v)).sTurn - 1.0 : null;
+          if (holdS !== null) {
+            var gapY = holdS - v.s;
+            if (gapY < gap) { gap = gapY; leadV = 0; }
+          }
+          v.a = idmAccel(v, c, gap, leadV);
+          v.v = Math.max(0, v.v + v.a * dt);
+          if (v.v > c.v0 * 1.35) v.v = c.v0 * 1.35;
+          v.s += v.v * dt;
+          if (gap !== Infinity && gap > 0) { if (gap < state.minGap) state.minGap = gap; }
+          if (!v.crossed && v.v < 0.5) v.waited += dt;
+          if (!v.crossed && sig === "R" && !v.committed) {
+            // hard stop-bar clamp (safety net — IDM should already be stopped)
+            if (v.s > a.stopS - 0.15) {
+              if (v.v > 0.3) state.safeguards++;
+              v.s = a.stopS - 0.15; v.v = 0;
+            }
+          }
+          if (!v.crossed && v.s >= a.stopS) {
+            if (sig === "G" || sig === "Y") {
+              v.crossed = true; v.latLocked = latPx(ap, v);
+            } else if (v.committed && sig === "R" && state.phase === "ALLRED") {
+              v.crossed = true; v.latLocked = latPx(ap, v); // entered on yellow, clearing on all-red
+            } else {
+              state.redEntries++;
+              v.crossed = true; v.latLocked = latPx(ap, v);
+            }
+          }
+          if (v.dest === "L") {
+            var sy = yieldSOf(ap, v);
+            if (prevS < sy && v.s >= sy && yieldBlocked(ap, v)) state.yieldViolations++;
+            if (holdS !== null && prevS < holdS && v.s > holdS - 0.15) {
+              if (v.v > 0.3) state.safeguards++;
+              v.s = holdS - 0.15; v.v = 0;
+            }
+          }
+        });
+        // hard no-overlap safeguard: sort front-first, clamp followers (all pairs)
+        q.sort(function (x, y) { return y.s - x.s; });
+        for (var i = 0; i < q.length; i++) {
+          for (var j = i + 1; j < q.length; j++) {
+            var lead = q[i], fol = q[j];
+            if (!overlapsLat(ap, lead, fol)) continue;
+            var maxFront = (lead.s - lead.len) - 0.25;
+            if (fol.s > maxFront) {
+              fol.s = maxFront;
+              if (fol.v > lead.v) fol.v = lead.v;
+              state.safeguards++;
+            }
+          }
+        }
+        // exit removal
+        for (var j = q.length - 1; j >= 0; j--) {
+          var tot = q[j].dest === "L" ? turnGeom(ap, effLatOf(ap, q[j])).total : a.pathLen;
+          if (q[j].s - q[j].len > tot + 2) {
+            state.done++; if (q[j].dest === "L") state.doneLeft++;
+            state.waitSum += q[j].waited;
+            q.splice(j, 1);
+          }
+        }
+      });
+    }
+    function drawHead(cx, cy, ap) {
+      var a = APPROACHES[ap], dir = a.dir, right = [-dir[1], dir[0]];
+      var sig = axisSignal(a.axis);
+      var litIdx = sig === "R" ? 0 : sig === "Y" ? 1 : 2;
+      var cols = ["#ef4444", "#f59e0b", "#22c55e"];
+      var hw = 23, hd = 8; // half width (along right), half depth (along dir)
+      ctx.beginPath();
+      var corners = [
+        [cx - right[0] * hw - dir[0] * hd, cy - right[1] * hw - dir[1] * hd],
+        [cx + right[0] * hw - dir[0] * hd, cy + right[1] * hw - dir[1] * hd],
+        [cx + right[0] * hw + dir[0] * hd, cy + right[1] * hw + dir[1] * hd],
+        [cx - right[0] * hw + dir[0] * hd, cy - right[1] * hw + dir[1] * hd]
+      ];
+      ctx.moveTo(corners[0][0], corners[0][1]);
+      for (var i = 1; i < 4; i++) ctx.lineTo(corners[i][0], corners[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = "#14110d"; ctx.fill();
+      ctx.strokeStyle = "#000"; ctx.lineWidth = 1.5; ctx.stroke();
+      for (var k = 0; k < 3; k++) {
+        var off = (k - 1) * 13;
+        var lx = cx + right[0] * off, ly = cy + right[1] * off;
+        ctx.globalAlpha = k === litIdx ? 1 : 0.16;
+        ctx.fillStyle = cols[k];
+        ctx.beginPath(); ctx.arc(lx, ly, 5.2, 0, 7); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      // left-turn arrow: solid green on own green, flashing amber when permissive (parallel green)
+      var ownSig = axisSignal(a.axis);
+      var otherAxis2 = a.axis === "EW" ? "NS" : "EW";
+      var arrowMode = ownSig === "G" ? "solid" : (axisSignal(otherAxis2) === "G" ? "flash" : "off");
+      var ax0 = cx - right[0] * 34, ay0 = cy - right[1] * 34;
+      var flashOn = Math.floor(state.t * 2) % 2 === 0;
+      ctx.globalAlpha = arrowMode === "off" ? 0.15 : (arrowMode === "flash" && !flashOn ? 0.25 : 1);
+      ctx.fillStyle = arrowMode === "solid" ? "#22c55e" : "#f59e0b";
+      ctx.beginPath();
+      ctx.moveTo(ax0 - right[0] * 9, ay0 - right[1] * 9);
+      ctx.lineTo(ax0 + right[0] * 4 - dir[0] * 6, ay0 + right[1] * 4 - dir[1] * 6);
+      ctx.lineTo(ax0 + right[0] * 4 + dir[0] * 6, ay0 + right[1] * 4 + dir[1] * 6);
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // Top-down vehicle sprites drawn in a local frame: +x = forward, +y = driver's right.
+    // Proportions follow the metre lengths/widths in CLASSES (two-wheelers drawn
+    // slightly wider than true scale so they stay readable at demo size).
+    function drawVehicle(ap, v) {
+      var a = APPROACHES[ap], c = CLASSES[v.cls];
+      var lat = latPx(ap, v);
+      var L = v.len * PXM;
+      var Wd = Math.max(v.wid * PXM, c.filt ? 9 : 0);
+      var pp = pathPoint(ap, v);
+      ctx.save();
+      ctx.translate(pp.x - Math.cos(pp.ang) * L / 2, pp.y - Math.sin(pp.ang) * L / 2);
+      ctx.rotate(pp.ang);
+      function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+      function wheels(wlen, wheight) { // 4 wheels, both sides
+        ctx.fillStyle = "#0b0b0b";
+        rr(L * 0.30, -Wd / 2 - 1.5, wlen, wheight, 1.5); rr(L * 0.30, Wd / 2 - wheight + 1.5, wlen, wheight, 1.5);
+        rr(-L * 0.44, -Wd / 2 - 1.5, wlen, wheight, 1.5); rr(-L * 0.44, Wd / 2 - wheight + 1.5, wlen, wheight, 1.5);
+      }
+      function glass(x, w) { ctx.fillStyle = "#16202b"; rr(x, -Wd * 0.38, w, Wd * 0.76, 2); }
+      if (v.cls === "car") {
+        wheels(L * 0.16, 3.5);
+        ctx.fillStyle = v.tint; rr(-L / 2, -Wd / 2, L, Wd, 6);
+        ctx.fillStyle = "rgba(255,255,255,0.16)"; rr(L * 0.20, -Wd * 0.34, L * 0.27, Wd * 0.68, 3); // hood sheen
+        glass(L * 0.14, L * 0.09); // windshield
+        ctx.fillStyle = v.tint; rr(-L * 0.30, -Wd * 0.40, L * 0.36, Wd * 0.80, 4); // roof
+        ctx.fillStyle = "rgba(255,255,255,0.20)"; rr(-L * 0.28, -Wd * 0.40, L * 0.32, Wd * 0.80, 4);
+        glass(-L * 0.36, L * 0.06); // rear window
+        ctx.fillStyle = "#111827"; // mirrors
+        rr(L * 0.22, -Wd / 2 - 3, 4, 3, 1); rr(L * 0.22, Wd / 2, 4, 3, 1);
+      } else if (v.cls === "auto") {
+        ctx.fillStyle = "#0b0b0b"; // 3 wheels: front centre + rear pair
+        rr(L * 0.36, -2, L * 0.14, 4, 2); rr(-L * 0.46, -Wd / 2 - 1.5, L * 0.16, 3.5, 1.5); rr(-L * 0.46, Wd / 2 - 2, L * 0.16, 3.5, 1.5);
+        ctx.fillStyle = v.tint; rr(-L / 2, -Wd / 2, L, Wd, 8); // black body
+        ctx.fillStyle = "#facc15"; rr(L * 0.26, -Wd * 0.34, L * 0.24, Wd * 0.68, 7); // yellow front cowl
+        glass(L * 0.18, L * 0.07); // windshield
+        ctx.fillStyle = "#374151"; rr(-L * 0.50, -Wd * 0.46, L * 0.62, Wd * 0.92, 8); // canopy
+        ctx.fillStyle = "rgba(255,255,255,0.10)"; rr(-L * 0.46, -Wd * 0.46, L * 0.54, Wd * 0.92, 8);
+        ctx.fillStyle = "#111827"; rr(-L * 0.10, -Wd * 0.34, L * 0.05, Wd * 0.68, 2); // bench split
+      } else if (v.cls === "bus") {
+        wheels(L * 0.13, 4);
+        ctx.fillStyle = v.tint; rr(-L / 2, -Wd / 2, L, Wd, 5);
+        glass(L * 0.39, L * 0.10); // front windshield
+        ctx.fillStyle = "rgba(191,219,254,0.85)"; // side window strips
+        for (var wx = -L * 0.42; wx < L * 0.34; wx += L * 0.135) {
+          rr(wx, -Wd / 2 + 2, L * 0.095, 3.5, 1); rr(wx, Wd / 2 - 5.5, L * 0.095, 3.5, 1);
+        }
+        ctx.fillStyle = "#fef9c3"; // headlights
+        ctx.beginPath(); ctx.arc(L / 2 - 3, -Wd * 0.32, 2.2, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(L / 2 - 3, Wd * 0.32, 2.2, 0, 7); ctx.fill();
+      } else if (v.cls === "truck") {
+        wheels(L * 0.12, 4);
+        ctx.fillStyle = "#d6d3d1"; rr(-L / 2, -Wd / 2, L * 0.68, Wd, 3); // cargo box
+        ctx.strokeStyle = "rgba(0,0,0,0.28)"; ctx.lineWidth = 1.5;
+        for (var rx = -L * 0.38; rx < L * 0.16; rx += L * 0.12) {
+          ctx.beginPath(); ctx.moveTo(rx, -Wd / 2 + 2); ctx.lineTo(rx, Wd / 2 - 2); ctx.stroke();
+        }
+        ctx.fillStyle = v.tint; rr(L * 0.18, -Wd / 2, L * 0.32, Wd, 5); // cab
+        glass(L * 0.37, L * 0.10);
+      } else if (v.cls === "moto" || v.cls === "bicycle") {
+        var thin = v.cls === "bicycle";
+        ctx.fillStyle = "#111827"; // wheels (thin fore/aft)
+        rr(L * 0.38, -1.6, L * (thin ? 0.10 : 0.16), 3.2, 1.5);
+        rr(-L * 0.50, -1.6, L * (thin ? 0.10 : 0.16), 3.2, 1.5);
+        ctx.strokeStyle = v.tint; ctx.lineWidth = thin ? 1.6 : 2.6; // frame spine
+        ctx.beginPath(); ctx.moveTo(-L * 0.42, 0); ctx.lineTo(L * 0.40, 0); ctx.stroke();
+        ctx.fillStyle = v.tint; rr(-L * 0.28, -Wd * 0.30, L * 0.52, Wd * 0.60, 3); // tank/body
+        ctx.fillStyle = "#111827"; rr(-L * 0.36, -Wd * 0.26, L * 0.22, Wd * 0.52, 3); // seat
+        ctx.strokeStyle = "#111827"; ctx.lineWidth = 2; // handlebar
+        ctx.beginPath(); ctx.moveTo(L * 0.34, -Wd * 0.55); ctx.lineTo(L * 0.34, Wd * 0.55); ctx.stroke();
+        // rider: torso ellipse + helmet
+        ctx.fillStyle = "#334155";
+        ctx.beginPath(); ctx.ellipse(-L * 0.04, 0, L * 0.17, Wd * 0.40, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath(); ctx.arc(L * 0.16, 0, Math.max(2.6, Wd * 0.30), 0, 7); ctx.fill();
+        if (!thin) { ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(L * 0.20, 0, 1.6, 0, 7); ctx.fill(); }
+      }
+      // RHD driver marker (right-hand drive, Indian vehicles) for enclosed vehicles
+      if (!c.filt) {
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath(); ctx.arc(L * 0.20, Wd * 0.22, 2.4, 0, 7); ctx.fill();
+      }
+      if (v.a < -1.2) { // brake lights
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath(); ctx.arc(-L / 2 + 2.5, -Wd * 0.32, 2.4, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(-L / 2 + 2.5, Wd * 0.32, 2.4, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#221e18"; ctx.fillRect(0, 0, W, H);
+      // corner blocks (buildings)
+      ctx.fillStyle = "#1e3a2a";
+      [[8, 8], [672, 8], [8, 452], [672, 452]].forEach(function (p) { ctx.fillRect(p[0], p[1], 80, 60); });
+      // roads: EW y190-330, NS x310-450 (14m wide)
+      ctx.fillStyle = "#2e2a22";
+      ctx.fillRect(0, 190, W, 140); ctx.fillRect(310, 0, 140, H);
+      // lane dashes
+      ctx.strokeStyle = "rgba(250,246,239,0.55)"; ctx.lineWidth = 2; ctx.setLineDash([16, 14]);
+      [225, 295].forEach(function (y) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
+      [345, 415].forEach(function (x) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); });
+      ctx.setLineDash([]);
+      // centre double lines
+      ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.5;
+      [256, 264].forEach(function (y) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
+      [376, 384].forEach(function (x) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); });
+      // crosswalks (zebra bands just outside the box)
+      ctx.fillStyle = "rgba(250,246,239,0.5)";
+      function zebra(x0, y0, w, h, horizBand) {
+        for (var i = 0; i < 6; i++) {
+          if (horizBand) ctx.fillRect(x0, y0 + i * 23, w, 12);
+          else ctx.fillRect(x0 + i * 23, y0, 12, h);
+        }
+      }
+      zebra(288, 190, 14, 140, true); zebra(458, 190, 14, 140, true);
+      zebra(310, 168, 140, 14, false); zebra(310, 338, 140, 14, false);
+      // stop bars across entry halves
+      ctx.fillStyle = "#faf6ef";
+      ctx.fillRect(306, 190, 4, 70);   // W approach (eastbound, north half)
+      ctx.fillRect(450, 260, 4, 70);   // E approach (westbound, south half)
+      ctx.fillRect(380, 194, 70, 4);   // N approach (southbound, east half)
+      ctx.fillRect(310, 326, 70, 4);   // S approach (northbound, west half)
+      // yield shark-teeth on each left-turn arc (permissive merges yield here)
+      ["W", "E", "N", "S"].forEach(function (ap) {
+        var g = turnGeom(ap, APPROACHES[ap].lanesPx[0]);
+        var sy = g.sTurn + (g.sExitStart - g.sTurn) * 0.5;
+        var pt = arcPoint(g, sy);
+        var hx = Math.cos(pt.ang), hy = Math.sin(pt.ang), px = -hy, py = hx;
+        ctx.fillStyle = "rgba(250,246,239,0.85)";
+        ctx.beginPath();
+        ctx.moveTo(pt.x + hx * 7, pt.y + hy * 7);
+        ctx.lineTo(pt.x - hx * 3 + px * 7, pt.y - hy * 3 + py * 7);
+        ctx.lineTo(pt.x - hx * 3 - px * 7, pt.y - hy * 3 - py * 7);
+        ctx.closePath(); ctx.fill();
+      });
+      // vehicles
+      ["E", "W", "N", "S"].forEach(function (ap) {
+        state.queues[ap].forEach(function (v) { drawVehicle(ap, v); });
+      });
+      // signal heads: far-side primary + near-side secondary per approach (equal per arm)
+      ["W", "E", "N", "S"].forEach(function (ap) {
+        drawHead(APPROACHES[ap].farHead[0], APPROACHES[ap].farHead[1], ap);
+        drawHead(APPROACHES[ap].nearHead[0], APPROACHES[ap].nearHead[1], ap);
+      });
+      ctx.fillStyle = "#faf6ef"; ctx.font = "700 15px system-ui";
+      ctx.fillText(state.mode === "fixed" ? "FIXED TIME" : "ADAPTIVE", 14, 24);
+    }
+    function counts(ap) {
+      return state.queues[ap].filter(function (v) { return !v.crossed; }).length;
+    }
+    var lastHud = 0;
+    function hud(now) {
+      if (now - lastHud < 150) return; lastHud = now;
+      var map = [["E", "qE", "qEn"], ["W", "qW", "qWn"], ["N", "qN", "qNn"], ["S", "qS", "qSn"]];
+      map.forEach(function (m) {
+        var n = counts(m[0]);
+        document.getElementById(m[1]).style.width = Math.min(100, n * 5) + "%";
+        document.getElementById(m[2]).textContent = n;
+      });
+      document.getElementById("avgWait").textContent = state.done ? (state.waitSum / state.done).toFixed(1) + "s" : "—";
+      document.getElementById("doneN").textContent = state.done + " done";
+      var lbl = { G: "GREEN", Y: "YELLOW", R: "RED" };
+      document.getElementById("phaseLbl").textContent =
+        "EW " + lbl[axisSignal("EW")] + " · NS " + lbl[axisSignal("NS")] +
+        (state.phase === "ALLRED" ? " (all-red)" : state.phase === "GREEN" ? " · left turns open" : "");
+      document.getElementById("physStat").textContent =
+        "min gap " + (state.minGap === 99 ? "—" : state.minGap.toFixed(1) + "m") +
+        " · red entries " + state.redEntries + " · yield viol " + state.yieldViolations + " · clamps " + state.safeguards;
+      if (state.plan) {
+        [["EW", "planEWBar", "planEWn"], ["NS", "planNSBar", "planNSn"]].forEach(function (m) {
+          var axis = m[0], p = state.plan[axis];
+          var planned = state.mode === "fixed" ? 20 : p.green;
+          var active = axis === state.axis;
+          var bar = document.getElementById(m[1]);
+          var pct = active
+            ? (state.phase === "GREEN" ? Math.min(100, state.phaseT / state.phaseDur * 100) : 100)
+            : Math.min(100, planned / MAX_GREEN * 100);
+          bar.style.width = pct + "%";
+          var txt;
+          if (state.mode === "fixed") txt = "fixed 20s";
+          else if (p.raw === null) txt = "base 30s (empty)";
+          else txt = p.green.toFixed(1) + "s · raw " + p.raw.toFixed(1) + " · share " + Math.round(p.share * 100) + "%";
+          if (active && state.phase === "GREEN") {
+            txt += " · " + Math.max(0, state.phaseDur - state.phaseT).toFixed(0) + "s left";
+          }
+          document.getElementById(m[2]).textContent = txt;
+          bar.title = Object.keys(p.counts).map(function (k) { return k + "×" + p.counts[k]; }).join(" ") || "empty";
+        });
+      }
+    }
+    function speedFactor() { return +document.getElementById("speedSel").value; }
+    var lastTs = null;
+    function loop(ts) {
+      if (state.playing) {
+        if (lastTs != null) {
+          var simDt = Math.min(0.08, (ts - lastTs) / 1000) * speedFactor();
+          var steps = Math.max(1, Math.ceil(simDt / 0.05));
+          var h = simDt / steps;
+          for (var i = 0; i < steps; i++) step(h);
+        }
+        draw(); hud(ts);
+      }
+      lastTs = ts;
+      requestAnimationFrame(loop);
+    }
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById("modeFixed").setAttribute("aria-pressed", mode === "fixed");
+      document.getElementById("modeAdaptive").setAttribute("aria-pressed", mode === "adaptive");
+      if (state.phase === "GREEN") {
+        computePlan();
+        state.phaseDur = mode === "fixed" ? 20 : state.plan[state.axis].green;
+      }
+    }
+    document.getElementById("modeFixed").addEventListener("click", function () { setMode("fixed"); });
+    document.getElementById("modeAdaptive").addEventListener("click", function () { setMode("adaptive"); });
+    ["ewDemand", "nsDemand"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function (e) {
+        document.getElementById(id === "ewDemand" ? "ewVal" : "nsVal").textContent = e.target.value;
       });
     });
-  </script>
+    var playBtn = document.getElementById("playBtn");
+    playBtn.addEventListener("click", function () {
+      state.playing = !state.playing;
+      playBtn.textContent = state.playing ? "❚❚ Pause" : "▶ Play";
+    });
+    document.getElementById("resetBtn").addEventListener("click", function () { reset(); draw(); hud(99999); });
+    reset();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      state.playing = false; playBtn.textContent = "▶ Play";
+    }
+    draw(); hud(99999);
+    requestAnimationFrame(loop);
+    // Debug/testing handle (used by headless physics verification)
+    window.__junctionSim = { getState: function () { return state; }, step: step, reset: reset, setMode: setMode, pathPoint: pathPoint };
+  })();
+
+</script>
 </body>
 </html>
