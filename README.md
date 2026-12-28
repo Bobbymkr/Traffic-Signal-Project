@@ -20,11 +20,11 @@
 
 ## Watch the demos
 
-[![Movable top-down vehicle walkthrough preview — click for hover-to-play showcase](docs/media/walkthrough-preview.gif)](https://bobbymkr.github.io/Traffic-Signal-Project/)
+[![Movable top-down vehicle walkthrough preview — click for the interactive industry demo](docs/media/walkthrough-preview.gif)](https://bobbymkr.github.io/Traffic-Signal-Project/)
 
-Auto-playing preview above; click it for the **hover-to-play video showcase** (GitHub strips hover scripts inside `README.md`).
+Click it for the **interactive industry demo**: an 88-second narrated film (problem → detection → queue → plan → proof → limits), a playable fixed-vs-adaptive junction simulation, and the evidence library. (GitHub strips scripts inside `README.md`, so the demo lives on Pages.)
 
-[Interactive hover-to-play showcase](https://bobbymkr.github.io/Traffic-Signal-Project/) · [115s walkthrough](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1) · [45s trailer](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1) · [15:40 evidence film](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1) · [Chapter guide &amp; limits](docs/FILM.md)
+[Interactive industry demo — simulation + 88s film](https://bobbymkr.github.io/Traffic-Signal-Project/) · [115s walkthrough](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1) · [45s trailer](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/trailer-v1) · [15:40 evidence film](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/film-v1) · [Chapter guide &amp; limits](docs/FILM.md)
 
 ## How it works (30 seconds)
 

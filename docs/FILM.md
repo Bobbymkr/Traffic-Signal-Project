@@ -6,6 +6,15 @@
 cut (music + kinetic type, no narration) that points here. Real held-out TrafficCAM frame, then
 the evidence with MEASURED / SIMULATED tags — no claims the 15-minute film doesn't back.
 
+**Newest front door:** the [interactive industry demo](https://bobbymkr.github.io/Traffic-Signal-Project/)
+leads with an 88-second narrated film ([`demo-v2` release](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/demo-v2):
+HyperFrames, source in the local-only `artifacts/demo-hero/` tree; synthetic David voice)
+plus a playable fixed-vs-adaptive simulation labelled ILLUSTRATION (IDM
+car-following physics, two lanes per approach, permissive left turns with
+yield-on-merge, and the production green formula from `engine.py`:
+startup + Σ queued×headway, demand-share capped).
+Same locked claims as below — the cuts here remain the full evidence record.
+
 A 15-minute, 37-chapter explanation of what this project built, what the measurements
 actually say, what failed, and what is still missing before a field pilot.
 
