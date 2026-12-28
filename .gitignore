@@ -216,3 +216,5 @@ sgp-ppt-handoff.zip
 # Local presentation deliverables (kept out of the repo)
 /PPT.pptx
 /SGP-IV_SVG.svg
+ogcode.json
+.ogcode/
