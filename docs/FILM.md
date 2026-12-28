@@ -69,7 +69,7 @@ table is in [`film/EVIDENCE.md`](film/EVIDENCE.md). The short version:
 
 Evidence review: **14 October 2026**, against the working tree at that date.
 
-> **2026-12-07 Update:** Subsequent work closed three gaps cited in Chapters 07, 30, 31, and 34 of the Oct 14 cut: `/api/v1/detection/detect` now runs real `OnnxDetector` inference (`detection.py`), `video_runner.py` / `run_video_loop.py` connect `.mp4`/`rtsp://` streams with `detection_time` sampling, `calibration.py` adds 4-point pixel-to-meter homography + ROI filtering, and `pytest -q` stands at **135 passed, 0 skipped**. See the companion **2.5-minute Industry Walkthrough** (`artifacts/industry-walkthrough/`).
+> **2026-12-07 Update:** Subsequent work closed three gaps cited in Chapters 07, 30, 31, and 34 of the Oct 14 cut: `/api/v1/detection/detect` now runs real `OnnxDetector` inference (`detection.py`), `video_runner.py` / `run_video_loop.py` connect `.mp4`/`rtsp://` streams with `detection_time` sampling, `calibration.py` adds 4-point pixel-to-meter homography + ROI filtering, and `pytest -q` then stood at **135 passed, 0 skipped** (current gates: loop-fast 270, verify 277 — see `AGENTS.md`). See the companion **2.5-minute Industry Walkthrough** ([`walkthrough-v1` release](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1)).
 
 ## Evidence bundle
 
@@ -94,6 +94,8 @@ verified for full decode, audio, chapters and rendered motion. The editable Hype
 project and the generator for the dark cut live in the local `artifacts/` tree, which is
 deliberately gitignored; the release assets, stills, transcript and evidence are the durable
 public record.
+
+**See also:** [Industry PoC brief](INDUSTRY_DEMO.md) · [Benchmarks](BENCHMARKS.md) · [Interactive demo](https://bobbymkr.github.io/Traffic-Signal-Project/) · [Documentation index](README.md)
 
 No stock footage, invented testimonials, city deployment claims, measured ROI or external
 industry endorsements are used. Traffic motion, graph layout, buffer flow and pipeline

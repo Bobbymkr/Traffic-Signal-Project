@@ -104,5 +104,5 @@ Subsequent commits (`f16a56e`, `55a59b2`, `e9cf7e5`) updated four items cited in
 - **Detection upload API:** `/api/v1/detection/detect` and `/detect/batch` now run real `OnnxDetector` inference via `configs/device.yaml` (`src/adaptive_traffic/api/routes/detection.py`).
 - **Video/RTSP capture runner:** `src/adaptive_traffic/core/video_runner.py` and `scripts/run_video_loop.py` connect `.mp4`/`rtsp://` streams to `StagedPipeline` (`DropOldestBuffer`) and `closed_loop.run_frame` with optional phase-end `detection_time` sampling.
 - **Per-junction calibration:** `src/adaptive_traffic/core/analytics/calibration.py` and `scripts/calibrate_junction.py` add 4-point pixel-to-meter homography and ROI polygons to `QueueEstimator`.
-- **Verification suite:** `pytest -q` stands at **135 passed, 0 skipped** after retiring legacy placeholder `test_integration.py`.
-- See the companion **2.5-minute Industry Walkthrough** (`artifacts/industry-walkthrough/`) built with updated claims and movable photorealistic vehicle models.
+- **Verification suite:** `pytest -q` then stood at **135 passed, 0 skipped** after retiring legacy placeholder `test_integration.py` (current gates: loop-fast 270, verify 277 — see `AGENTS.md`).
+- See the companion **2.5-minute Industry Walkthrough** ([`walkthrough-v1` release](https://github.com/Bobbymkr/Traffic-Signal-Project/releases/tag/walkthrough-v1)) built with updated claims and movable photorealistic vehicle models.

@@ -1,0 +1,20 @@
+# Adaptive Traffic Signal Timer
+
+> Camera-based adaptive signal timing for Indian junctions: YOLOv8n FP32 ONNX detection (6 classes, 0.8477 mAP50 on BMD-45 validation, 5.1-8.2 fps CPU) estimates per-approach queues; a policy pipeline (weighted-discharge greens, clockwise order, demand-share cap) sizes green within bounds [7-50s] and actuates via NTCIP STMP (mock by default). Lab-validated prototype, not field-deployed; static int8 not promoted. Stack: Python 3.11+, FastAPI, Streamlit, ONNX Runtime.
+
+## Canonical instructions
+
+- [AGENTS.md](AGENTS.md): verification gates (only entry points), dependency rule, training and dashboard rules
+- [MEMORY.md](MEMORY.md): shared project facts for all agent harnesses
+- [docs/README.md](docs/README.md): documentation index by audience
+
+## Key documents
+
+- [Benchmarks and measured numbers](docs/BENCHMARKS.md)
+- [Architecture and code map](docs/ARCHITECTURE.md)
+- [Industry demo brief](docs/INDUSTRY_DEMO.md)
+- [Film evidence guide](docs/FILM.md) and [claim-by-claim evidence](docs/film/EVIDENCE.md)
+- [GPU training CLI](docs/GPU_CLI.md)
+- [Master plan and status board](docs/MASTER_PLAN.md)
+- [Easy start guide](docs/EASY_START_GUIDE.md)
+- [Live interactive demo](https://bobbymkr.github.io/Traffic-Signal-Project/)
