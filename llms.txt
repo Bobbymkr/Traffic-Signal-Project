@@ -4,8 +4,7 @@
 
 ## Canonical instructions
 
-- [AGENTS.md](AGENTS.md): verification gates (only entry points), dependency rule, training and dashboard rules
-- [MEMORY.md](MEMORY.md): shared project facts for all agent harnesses
+- [docs/CLAUDE.md](docs/CLAUDE.md): project-context pointer — canonical agent instructions (`AGENTS.md`, `MEMORY.md`) are maintainer-local and not shipped in this repo
 - [docs/README.md](docs/README.md): documentation index by audience
 
 ## Key documents

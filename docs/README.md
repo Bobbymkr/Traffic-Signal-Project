@@ -2,7 +2,7 @@
 
 Start from the audience you are in. Canonical numbers live in
 [BENCHMARKS.md](BENCHMARKS.md); project status in [MASTER_PLAN.md](MASTER_PLAN.md) §7;
-agent rules in [../AGENTS.md](../AGENTS.md).
+agent rules in `AGENTS.md` (maintainer-local; see [CLAUDE.md](CLAUDE.md)).
 
 ## Industry / evaluation
 
