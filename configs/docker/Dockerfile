@@ -1,8 +1,9 @@
 # Adaptive Traffic Signal Timer - Production Dockerfile
 # ===================================================
 
-# Use Python 3.11 slim image for smaller size
-FROM python:3.15-slim
+# Use Python 3.14 slim image for smaller size
+# (3.15 has no onnxruntime wheels yet — bump only when deps ship 3.15 wheels)
+FROM python:3.14-slim
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
