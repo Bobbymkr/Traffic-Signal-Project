@@ -148,20 +148,24 @@
   <section id="sim">
     <div class="eyebrow">Try it · Interactive simulation</div>
     <h2>Feel the difference: fixed vs adaptive</h2>
-    <p class="lead">Raise the east–west demand and watch what a fixed cycle does to the queue — then switch to adaptive and let green follow demand. Same junction, same traffic.</p>
+    <p class="lead">One arm gets green at a time (straight + right turns from its signal lane); left turns run free from every arm and yield where they merge. Raise demand, switch geometry, then compare fixed vs adaptive — green follows the queue the production formula computes.</p>
     <div class="sim-shell">
       <div class="sim-grid">
-        <canvas id="junction" width="760" height="520" role="img" aria-label="Top-down animated simulation of a four-way junction with queues forming on red approaches"></canvas>
+        <canvas id="junction" width="760" height="520" role="img" aria-label="Top-down animated simulation of an n-way junction: one arm green at a time for straight and right turns, free left turns yielding on merge"></canvas>
         <div class="ctl">
           <label>Control mode</label>
           <div class="seg">
             <button id="modeFixed" type="button" aria-pressed="true">Fixed time</button>
             <button id="modeAdaptive" type="button" aria-pressed="false">Adaptive</button>
           </div>
-          <label for="ewDemand">East–west demand · <span id="ewVal">18</span> veh/min</label>
-          <input id="ewDemand" type="range" min="2" max="28" value="18" />
-          <label for="nsDemand">North–south demand · <span id="nsVal">10</span> veh/min</label>
-          <input id="nsDemand" type="range" min="2" max="28" value="10" />
+          <label for="geomSel">Junction geometry</label>
+          <select id="geomSel">
+            <option value="4way" selected>4-way (N · E · S · W)</option>
+            <option value="3way">3-way T (N · E · W)</option>
+            <option value="5way">5-way (+ SW diagonal)</option>
+          </select>
+          <label for="demandRange">Demand per arm · <span id="demandVal">9</span> veh/min</label>
+          <input id="demandRange" type="range" min="4" max="26" value="9" />
           <label for="mixSel">Vehicle mix</label>
           <select id="mixSel">
             <option value="mixed" selected>Mixed Indian traffic (default)</option>
@@ -175,21 +179,17 @@
             <option value="5" selected>5× (default)</option>
           </select>
           <div class="readout" aria-live="off">
-            <div class="q-row"><span>EAST</span><div class="q-track"><div class="q-fill" id="qE" style="background:#38bdf8"></div></div><span id="qEn">0</span></div>
-            <div class="q-row"><span>WEST</span><div class="q-track"><div class="q-fill" id="qW" style="background:#38bdf8"></div></div><span id="qWn">0</span></div>
-            <div class="q-row"><span>NORTH</span><div class="q-track"><div class="q-fill" id="qN" style="background:#34d399"></div></div><span id="qNn">0</span></div>
-            <div class="q-row"><span>SOUTH</span><div class="q-track"><div class="q-fill" id="qS" style="background:#34d399"></div></div><span id="qSn">0</span></div>
+            <div id="queueRows"></div>
             <div class="q-row" style="margin-top:14px;"><span>AVG WAIT</span><span id="avgWait" style="font-weight:800;color:#fbbf24;">— sim</span><span id="doneN" style="color:#a8a29e;">0 done</span></div>
             <div class="q-row"><span>PHASE</span><span id="phaseLbl" colspan="2" style="font-weight:800;color:#fbbf24;">EW green</span><span></span></div>
             <div class="q-row" style="grid-template-columns:52px 1fr;"><span>PHYSICS</span><span id="physStat" style="color:#a8a29e;">min gap — · red entries 0 · clamps 0</span></div>
-            <div class="q-row" style="grid-template-columns:64px 1fr 168px; margin-top:14px;"><span>EW PLAN</span><div class="q-track"><div class="q-fill" id="planEWBar" style="background:#38bdf8"></div></div><span id="planEWn" style="font-size:12px;color:#d6d3d1;">—</span></div>
-            <div class="q-row" style="grid-template-columns:64px 1fr 168px;"><span>NS PLAN</span><div class="q-track"><div class="q-fill" id="planNSBar" style="background:#34d399"></div></div><span id="planNSn" style="font-size:12px;color:#d6d3d1;">—</span></div>
+            <div id="armPlanRows" style="margin-top:14px;"></div>
           </div>
           <div class="sim-btns">
             <button id="playBtn" type="button">❚❚ Pause</button>
             <button id="resetBtn" type="button">Reset</button>
           </div>
-          <p class="sim-note"><span class="tag sim">ILLUSTRATION</span><br/>IDM car-following physics, 2 lanes per approach, far-side + near-side signal heads, yellow/all-red clearance, two-wheeler filtering, and permissive left turns for cars/autos/two-wheelers (buses/trucks straight only; flashing-amber arrow: yield to the parallel through stream, then merge). Adaptive timing uses the production formula (<code>engine.py</code>): green = 2 s startup + Σ queued×headway (<code>classes.yaml</code>), demand-share capped (120 s cycle budget), 15 s efficiency floor, bounds 7–50 s — simplified to bundled EW/NS axes; green gaps out early once its queue discharges. Teaching model, not field-calibrated.</p>
+          <p class="sim-note"><span class="tag sim">ILLUSTRATION</span><br/>Same rule on every arm (left-hand traffic): the signal lane carries straight + right turns and moves only on that arm's green; the free-left lane turns left at any time and yields where it merges (flashing-amber arrow). One arm at a time, clockwise; green sized by the production formula (<code>engine.py</code>): 2 s startup + Σ queued×headway (<code>classes.yaml</code>), demand-share capped (120 s budget), 15 s floor, bounds 7–50 s; gaps out early when the queue discharges. Buses/trucks go straight only (turn sweep). Teaching model, not field-calibrated.</p>
         </div>
       </div>
     </div>
@@ -240,61 +240,35 @@
   })();
 
   // ---- Interactive junction simulation (ILLUSTRATION: simplified policy) ----
-  // Physics: IDM car-following in metres (Treiber et al.), 2 entry lanes per
-  // approach, per-approach primary (far-side) + secondary (near-side) signal
-  // heads, GREEN -> YELLOW (3.5s) -> ALL-RED (3s) state machine (project sim
-  // parameters), two-wheeler filtering between lanes when queued.
-  // Traffic keeps LEFT (Indian style); vehicles are right-hand drive.
+  // N-way junction, data-driven arms (mirrors the project's Direction model and
+  // eval geometries). Symmetric rule on every arm, left-hand traffic:
+  //  - signal lane (inner): straight + right turns, served only during that
+  //    arm's phase (right turn crosses opposing lanes, protected by their red)
+  //  - free-left lane (outer): near-side left turns, always permitted, yield
+  //    to the inner exit-lane stream on a gap-acceptance basis (flashing amber)
+  // IDM car-following in metres; greens from the production formula
+  // (engine.py _group_green_times) computed per arm.
   (function () {
     var cv = document.getElementById("junction"), ctx = cv.getContext("2d");
-    var W = 760, H = 520, PXM = 10; // px per metre
+    var W = 760, H = 520, PXM = 10, CX = 380, CY = 260;
     var YELLOW_S = 3.5, ALLRED_S = 3.0, MIN_GREEN = 7, MAX_GREEN = 50;
-    // Production timing formula (src/adaptive_traffic/core/simulation/engine.py
-    // _group_green_times + configs/classes.yaml headways): green =
-    // startup + sum(n_class * headway_class), capped by demand-share ceiling
-    // (cycle_budget * share), efficiency floor 15s, bounds [7, 50]s.
     var HEADWAYS = { bicycle: 1.0, moto: 1.0, auto: 2.0, car: 2.0, bus: 3.2, truck: 3.2 };
     var STARTUP_S = 2.0, CYCLE_BUDGET_S = 120.0, EFF_FLOOR_S = 15.0, BASE_GREEN_S = 30.0;
+    var STOP_DIST_PX = 78; // stop-bar distance from junction centre
+    // Permissive merge uses a time-based gap check — see yieldBlocked().
     var CLASSES = {
-      bicycle: { len: 1.8, wid: 0.7, v0: 5.0,  a: 1.4, b: 2.0, s0: 0.7, T: 0.9, wgt: 0.7, col: "#f472b6", filt: true,  lane1: 0.55 },
-      moto:    { len: 2.1, wid: 0.8, v0: 9.5,  a: 2.8, b: 3.0, s0: 0.9, T: 0.9, wgt: 0.8, col: "#34d399", filt: true,  lane1: 0.55 },
-      auto:    { len: 2.6, wid: 1.4, v0: 8.5,  a: 2.0, b: 2.5, s0: 1.1, T: 1.1, wgt: 1.0, col: "#f59e0b", filt: false, lane1: 0.45 },
-      car:     { len: 4.2, wid: 1.8, v0: 11.0, a: 2.2, b: 2.8, s0: 1.5, T: 1.2, wgt: 1.2, col: "#e2e8f0", filt: false, lane1: 0.25 },
-      bus:     { len: 11.0, wid: 2.5, v0: 9.0, a: 1.4, b: 2.2, s0: 2.0, T: 1.4, wgt: 2.2, col: "#38bdf8", filt: false, lane1: 0.15 },
-      truck:   { len: 10.0, wid: 2.5, v0: 9.0, a: 1.5, b: 2.2, s0: 2.0, T: 1.4, wgt: 2.0, col: "#a78bfa", filt: false, lane1: 0.20 }
+      bicycle: { len: 1.8, wid: 0.7, v0: 5.0,  a: 1.4, b: 2.0, s0: 0.7, T: 0.9, col: "#f472b6", filt: true },
+      moto:    { len: 2.1, wid: 0.8, v0: 9.5,  a: 2.8, b: 3.0, s0: 0.9, T: 0.9, col: "#34d399", filt: true },
+      auto:    { len: 2.6, wid: 1.4, v0: 8.5,  a: 2.0, b: 2.5, s0: 1.1, T: 1.1, col: "#f59e0b", filt: false },
+      car:     { len: 4.2, wid: 1.8, v0: 11.0, a: 2.2, b: 2.8, s0: 1.5, T: 1.2, col: "#e2e8f0", filt: false },
+      bus:     { len: 11.0, wid: 2.5, v0: 9.0,  a: 1.4, b: 2.2, s0: 2.0, T: 1.4, col: "#38bdf8", filt: false },
+      truck:   { len: 10.0, wid: 2.5, v0: 9.0,  a: 1.5, b: 2.2, s0: 2.0, T: 1.4, col: "#a78bfa", filt: false }
     };
     var MIXES = {
       mixed: [["car", .34], ["moto", .26], ["auto", .18], ["bus", .07], ["truck", .05], ["bicycle", .10]],
       car:   [["car", .68], ["moto", .10], ["auto", .05], ["bus", .07], ["truck", .08], ["bicycle", .02]],
       bus:   [["car", .25], ["moto", .15], ["auto", .12], ["bus", .28], ["truck", .15], ["bicycle", .05]]
     };
-    // lanesPx: [lane0 = driver's leftmost, lane1]. stopS in metres from entry edge.
-    var APPROACHES = {
-      W: { axis: "EW", dir: [1, 0],  horiz: true,  lanesPx: [207.5, 242.5], stopS: 30.8, pathLen: 76, farHead: [466, 196], nearHead: [294, 254] },
-      E: { axis: "EW", dir: [-1, 0], horiz: true,  lanesPx: [312.5, 277.5], stopS: 30.8, pathLen: 76, farHead: [294, 264], nearHead: [466, 264] },
-      N: { axis: "NS", dir: [0, 1],  horiz: false, lanesPx: [432.5, 397.5], stopS: 19.6, pathLen: 52, farHead: [384, 346], nearHead: [384, 172] },
-      S: { axis: "NS", dir: [0, -1], horiz: false, lanesPx: [327.5, 362.5], stopS: 19.6, pathLen: 52, farHead: [376, 174], nearHead: [376, 348] }
-    };
-    var BOX_M = 14; // junction box width in metres (140px)
-    // Permissive left-turn (near-side turn in LHT) geometry: lane-0 vehicles may
-    // turn left into the adjacent arm's inner exit lane, merging with the
-    // parallel through stream (yield on permissive green, gap-accepted merge).
-    var TURN_R_PX = 45; // turn arc radius (4.5 m, inner lane)
-    var LEFT_EXIT_LAT = { W: 362.5, E: 397.5, N: 242.5, S: 277.5 }; // exit-lane centre coord along approach axis
-    var MERGE_S = { E: 47.75, W: 47.75, N: 35.75, S: 35.75 }; // straight lane-1 s where inner exit lane receives left turners
-    var LEFT_STREAM = { W: "exitNorth", E: "exitSouth", N: "exitEast", S: "exitWest" };
-    var STREAM1 = { E: "exitWest", W: "exitEast", N: "exitSouth", S: "exitNorth" };
-    var OPPOSITE = { E: "W", W: "E", N: "S", S: "N" };
-    // Critical gap (s) for accepting a permissive merge, by turning class —
-    // HCM permissive-turn critical headway ~4.1s, class-adjusted for demo.
-    var CRIT_GAP_S = { bicycle: 3.0, moto: 3.0, auto: 4.1, car: 4.1, bus: 5.0, truck: 5.0 };
-    var seed = 987654321;
-    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
-    function pickClass(mix) {
-      var r = rnd(), acc = 0, table = MIXES[mix];
-      for (var i = 0; i < table.length; i++) { acc += table[i][1]; if (r <= acc) return table[i][0]; }
-      return "car";
-    }
     var PALETTES = {
       car: ["#e2e8f0", "#cbd5e1", "#94a3b8", "#dc2626", "#2563eb", "#111827", "#0f766e"],
       auto: ["#111827", "#1f2937"],
@@ -303,303 +277,481 @@
       bus: ["#0284c7", "#059669", "#dc2626", "#d97706", "#e2e8f0"],
       truck: ["#dc2626", "#2563eb", "#f59e0b", "#059669", "#e2e8f0"]
     };
-    var state;
-    function mkVeh(cls, lane, s, v, dest) {
-      var c = CLASSES[cls];
-      var pal = PALETTES[cls];
-      return { cls: cls, lane: lane, s: s, v: v, a: 0, len: c.len, wid: c.wid,
-               dest: dest || "S",
-               tint: pal[Math.floor(rnd() * pal.length) % pal.length],
-               blend: 0, latTarget: 0, crossed: false, committed: false,
-               decided: false, waited: 0, latLocked: null };
+    // Geometry presets mirror configs/evals/scenarios.yaml geometries.
+    var GEOMS = {
+      "4way": [["N", 0], ["E", 90], ["S", 180], ["W", 270]],
+      "3way": [["N", 0], ["E", 90], ["W", 270]],
+      "5way": [["N", 0], ["E", 90], ["S", 180], ["SW", 225], ["W", 270]]
+    };
+    var seed = 987654321;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    function pickClass(mix) {
+      var r = rnd(), acc = 0, table = MIXES[mix];
+      for (var i = 0; i < table.length; i++) { acc += table[i][1]; if (r <= acc) return table[i][0]; }
+      return "car";
     }
-    function seedQueue(ap, lane, classesFRONTtoBACK, frontS, v0, destsFRONTtoBACK) {
-      var s = frontS;
-      classesFRONTtoBACK.forEach(function (cls, i) {
-        var veh = mkVeh(cls, lane, s, v0 || 0, destsFRONTtoBACK ? destsFRONTtoBACK[i] : "S");
-        s = s - CLASSES[cls].len - CLASSES[cls].s0 - 0.8;
-        state.queues[ap].push(veh);
+    function rayEdge(px, py, dx, dy) {
+      var t = Infinity;
+      if (dx > 1e-9) t = Math.min(t, (W - px) / dx); else if (dx < -1e-9) t = Math.min(t, (0 - px) / dx);
+      if (dy > 1e-9) t = Math.min(t, (H - py) / dy); else if (dy < -1e-9) t = Math.min(t, (0 - py) / dy);
+      return t;
+    }
+    function circDiff(a, b) { var d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+    var arms = [], armsByName = {};
+    function buildArms(geomKey) {
+      arms = []; armsByName = {};
+      GEOMS[geomKey].forEach(function (def) {
+        var name = def[0], bearing = def[1], rad = bearing * Math.PI / 180;
+        var u = [Math.sin(rad), -Math.cos(rad)]; // outward from centre
+        var h = [-u[0], -u[1]];                  // entry heading (toward centre)
+        var Lv = [h[1], -h[0]];                  // driver-left for entry traffic
+        var edgePx = rayEdge(CX, CY, u[0], u[1]);
+        var arm = { name: name, bearing: bearing, u: u, h: h, Lv: Lv, edgePx: edgePx,
+                    stopS: (edgePx - STOP_DIST_PX) / PXM, moves: {}, routes: {} };
+        arms.push(arm); armsByName[name] = arm;
+      });
+      // Stop-bar distance per arm: never stop vehicles on a neighbouring arm's
+      // exit-lane crossing (diagonal arms cross those lanes before the box).
+      arms.forEach(function (arm, idx) {
+        var sigPt = { x: CX + arm.u[0] * arm.edgePx + arm.Lv[0] * 17.5, y: CY + arm.u[1] * arm.edgePx + arm.Lv[1] * 17.5 };
+        var best = STOP_DIST_PX;
+        [arms[(idx + 1) % arms.length], arms[(idx - 1 + arms.length) % arms.length]].forEach(function (nb) {
+          [1.75, 5.25].forEach(function (offM) {
+            var lv = [nb.u[1], -nb.u[0]];
+            var ep = { x: CX + lv[0] * offM * PXM, y: CY + lv[1] * offM * PXM };
+            var det = arm.h[0] * (-nb.u[1]) - arm.h[1] * (-nb.u[0]);
+            if (Math.abs(det) < 1e-9) return;
+            var dx = ep.x - sigPt.x, dy = ep.y - sigPt.y;
+            var a = (dx * (-nb.u[1]) - dy * (-nb.u[0])) / det;
+            if (a <= 0) return;
+            var X = { x: sigPt.x + arm.h[0] * a, y: sigPt.y + arm.h[1] * a };
+            var distC = (X.x - CX) * arm.u[0] + (X.y - CY) * arm.u[1];
+            if (distC > 40 && distC < arm.edgePx) best = Math.max(best, distC + 12);
+          });
+        });
+        arm.stopDistPx = Math.min(best, arm.edgePx - 120);
+        arm.stopS = (arm.edgePx - arm.stopDistPx) / PXM;
+      });
+      arms.forEach(function (arm) {
+        // straight: exit arm most aligned with entry heading
+        var best = null, bestDot = 0.25;
+        arms.forEach(function (o) {
+          if (o === arm) return;
+          var d = o.u[0] * arm.h[0] + o.u[1] * arm.h[1];
+          if (d > bestDot) { bestDot = d; best = o; }
+        });
+        arm.moves.straight = best;
+        // left (near-side): exit arm bearing closest to bearing+90 (driver's left)
+        arm.moves.left = nearestBearingArm(arm, (arm.bearing + 90) % 360, 50);
+        arm.moves.right = nearestBearingArm(arm, (arm.bearing + 270) % 360, 50);
+      });
+      arms.forEach(function (arm) {
+        arm.routes["F|L"] = arm.moves.left ? buildRoute(arm, "F", "L") : null;
+        arm.routes["S|S"] = arm.moves.straight ? buildRoute(arm, "S", "S") : null;
+        arm.routes["S|R"] = arm.moves.right ? buildRoute(arm, "S", "R") : null;
+        if (arm.routes["F|L"] === null) arm.moves.left = null;
+        if (arm.routes["S|S"] === null) arm.moves.straight = null;
+        if (arm.routes["S|R"] === null) arm.moves.right = null;
       });
     }
-    function reset() {
-      seed = 987654321;
-      state = {
-        t: 0, mode: "fixed", axis: "EW", phase: "GREEN", phaseT: 0, phaseDur: 20,
-        queues: { E: [], W: [], N: [], S: [] },
-        spawnAcc: { E: 0, W: 0, N: 0, S: 0 },
-        done: 0, waitSum: 0, playing: true, doneLeft: 0, yieldViolations: 0,
-        redEntries: 0, safeguards: 0, minGap: 99
-      };
-      seedQueue("E", 0, ["car", "bus", "car"], 29.0, 0, ["S", "S", "L"]);
-      seedQueue("E", 1, ["moto", "auto", "moto"], 29.5);
-      seedQueue("W", 0, ["auto", "car"], 28.5, 0, ["S", "L"]);
-      seedQueue("W", 1, ["moto", "bicycle", "car"], 16.0, 6);
-      seedQueue("N", 0, ["car", "bus"], 18.0, 0, ["S", "S"]);
-      seedQueue("N", 1, ["moto", "moto"], 18.5);
-      seedQueue("S", 0, ["moto", "car"], 8.0, 5, ["L", "S"]);
-      seedQueue("S", 1, ["auto"], 18.0);
-      computePlan();
+    function nearestBearingArm(self, ideal, tol) {
+      var best = null, bestD = tol;
+      arms.forEach(function (o) {
+        if (o === self) return;
+        var d = circDiff(o.bearing, ideal);
+        if (d <= bestD) { bestD = d; best = o; }
+      });
+      return best;
     }
-    function demand() {
-      var ew = +document.getElementById("ewDemand").value, ns = +document.getElementById("nsDemand").value;
-      return { E: ew / 2, W: ew / 2, N: ns / 2, S: ns / 2 };
+    function exitQ0(exitArm, offM) {
+      var lv = [exitArm.u[1], -exitArm.u[0]]; // left of exit heading
+      return { x: CX + exitArm.u[0] * STOP_DIST_PX + lv[0] * offM * PXM,
+               y: CY + exitArm.u[1] * STOP_DIST_PX + lv[1] * offM * PXM };
     }
-    function totalVeh() {
-      return state.queues.E.length + state.queues.W.length + state.queues.N.length + state.queues.S.length;
-    }
-    function trySpawn(ap) {
-      if (totalVeh() > 140) return;
-      var mix = document.getElementById("mixSel").value;
-      var cls = pickClass(mix), c = CLASSES[cls];
-      var lane = rnd() < c.lane1 ? 1 : 0;
-      for (var k = 0; k < 2; k++) {
-        var L = k === 0 ? lane : 1 - lane;
-        var rearMost = null;
-        state.queues[ap].forEach(function (v) {
-          if (v.lane === L && v.blend < 0.5) {
-            var rear = v.s - v.len;
-            if (rearMost === null || rear < rearMost) rearMost = rear;
-          }
-        });
-        if (rearMost === null || rearMost > c.len + 3) {
-          var dest = (L === 0 && c.len < 8 && rnd() < 0.30) ? "L" : "S"; // buses/trucks stay straight (turn sweep too wide)
-          state.queues[ap].push(mkVeh(cls, L, -0.5, c.v0 * 0.8, dest));
-          return;
+    function buildRoute(arm, laneType, dest) {
+      var offM = laneType === "F" ? 5.25 : 1.75;
+      var spawnPt = { x: CX + arm.u[0] * arm.edgePx + arm.Lv[0] * offM * PXM,
+                      y: CY + arm.u[1] * arm.edgePx + arm.Lv[1] * offM * PXM };
+      var h = arm.h;
+      var exArmS = arm.moves.straight;
+      var dotHE = exArmS ? h[0] * exArmS.u[0] + h[1] * exArmS.u[1] : -1;
+      if (dest === "S" && dotHE > 0.996) {
+        var Q0 = exitQ0(exArmS, 1.75);
+        return { type: "straight", spawnPt: spawnPt, h: h, exitArm: exArmS.name, exitLane: "inner",
+                 total: rayEdge(spawnPt.x, spawnPt.y, h[0], h[1]) / PXM, Q0: Q0, uExit: exArmS.u,
+                 mergeS: ((Q0.x - spawnPt.x) * h[0] + (Q0.y - spawnPt.y) * h[1]) / PXM };
+      }
+      var exArm2 = dest === "L" ? arm.moves.left : dest === "R" ? arm.moves.right : exArmS;
+      var exitOffM = dest === "R" ? 5.25 : 1.75;
+      var lvExit = [exArm2.u[1], -exArm2.u[0]];
+      var exitLinePt = { x: CX + lvExit[0] * exitOffM * PXM, y: CY + lvExit[1] * exitOffM * PXM };
+      var dx = exitLinePt.x - spawnPt.x, dy = exitLinePt.y - spawnPt.y;
+      var ue = exArm2.u;
+      var det = h[0] * (-ue[1]) - h[1] * (-ue[0]);
+      if (Math.abs(det) < 1e-9) return null;
+      var a = (dx * (-ue[1]) - dy * (-ue[0])) / det; // spawn -> corner X along h (px)
+      if (a <= 0) return null;
+      var X = { x: spawnPt.x + h[0] * a, y: spawnPt.y + h[1] * a };
+      var R0 = dest === "L" ? 45 : dest === "R" ? 65 : 60;
+      var minStartPx = laneType === "S" ? arm.stopS * PXM + 3 : 10;
+      var R = Math.min(R0, a - minStartPx);
+      if (R < 18) return null;
+      var P0 = { x: X.x - h[0] * R, y: X.y - h[1] * R };
+      var P1 = { x: X.x + ue[0] * R, y: X.y + ue[1] * R };
+      if (rayEdge(P1.x, P1.y, ue[0], ue[1]) < 12) return null;
+      // quadratic Bezier P0 -> X -> P1, sampled for arc-length mapping
+      var pts = [], cum = [0], prev = null, arcPx = 0;
+      for (var i = 0; i <= 24; i++) {
+        var t = i / 24, mt = 1 - t;
+        var bx = mt * mt * P0.x + 2 * mt * t * X.x + t * t * P1.x;
+        var by = mt * mt * P0.y + 2 * mt * t * X.y + t * t * P1.y;
+        if (prev) { arcPx += Math.hypot(bx - prev.x, by - prev.y); cum.push(arcPx); }
+        pts.push({ x: bx, y: by }); prev = pts[pts.length - 1];
+      }
+      var sTurn = (a - R) / PXM;
+      var sExitStart = sTurn + arcPx / PXM;
+      var route = { type: "bezier", spawnPt: spawnPt, h: h, P0: P0, X: X, P1: P1, pts: pts, cum: cum, arcPx: arcPx,
+               sTurn: sTurn, sExitStart: sExitStart,
+               total: sExitStart + rayEdge(P1.x, P1.y, ue[0], ue[1]) / PXM,
+               exitArm: exArm2.name, exitLane: dest === "R" ? "outer" : "inner",
+               mergeS: sExitStart, Q0: exitQ0(exArm2, exitOffM), uExit: ue };
+      if (dest === "L") {
+        // hold before the arc — and before crossing the next arm's exit lanes
+        // (diagonal entries cross those lanes before reaching the junction)
+        route.holdS = sTurn - 2.5;
+        var nb = arms[(arms.indexOf(arm) + 1) % arms.length];
+        var lvNb = [nb.u[1], -nb.u[0]];
+        var ep = { x: CX + lvNb[0] * 52.5, y: CY + lvNb[1] * 52.5 };
+        var det2 = h[0] * (-nb.u[1]) - h[1] * (-nb.u[0]);
+        if (Math.abs(det2) > 1e-9) {
+          var ddx = ep.x - spawnPt.x, ddy = ep.y - spawnPt.y;
+          var a2 = (ddx * (-nb.u[1]) - ddy * (-nb.u[0])) / det2;
+          if (a2 > 0 && a2 / PXM < sTurn) route.holdS = Math.min(route.holdS, a2 / PXM - 7.0);
         }
       }
+      return route;
     }
-    function latPx(ap, v) {
-      if (v.latLocked !== null) return v.latLocked;
-      var L = APPROACHES[ap].lanesPx;
-      return L[v.lane] * (1 - v.blend) + L[1 - v.lane] * v.blend;
+    function bezierPoint(g, distPx) {
+      var cum = g.cum, pts = g.pts;
+      var i = 0;
+      while (i < cum.length - 2 && cum[i + 1] < distPx) i++;
+      var segLen = cum[i + 1] - cum[i] || 1;
+      var f = Math.max(0, Math.min(1, (distPx - cum[i]) / segLen));
+      var t = (i + f) / (pts.length - 1);
+      var mt = 1 - t;
+      var x = mt * mt * g.P0.x + 2 * mt * t * g.X.x + t * t * g.P1.x;
+      var y = mt * mt * g.P0.y + 2 * mt * t * g.X.y + t * t * g.P1.y;
+      var hx = 2 * mt * (g.X.x - g.P0.x) + 2 * t * (g.P1.x - g.X.x);
+      var hy = 2 * mt * (g.X.y - g.P0.y) + 2 * t * (g.P1.y - g.X.y);
+      return { x: x, y: y, ang: Math.atan2(hy, hx) };
     }
-    function effWid(u) { return Math.max(u.wid, CLASSES[u.cls].filt ? 0.9 : 0); }
-    function overlapsLat(ap, x, y) {
-      var d = Math.abs(latPx(ap, x) - latPx(ap, y));
-      return d < (effWid(x) + effWid(y)) / 2 * PXM + 2;
+    function pathPoint(arm, v) {
+      var g = v.route;
+      if (g.type === "straight" || v.s <= g.sTurn) {
+        return { x: g.spawnPt.x + g.h[0] * v.s * PXM, y: g.spawnPt.y + g.h[1] * v.s * PXM,
+                 ang: Math.atan2(g.h[1], g.h[0]) };
+      }
+      if (v.s <= g.sExitStart) return bezierPoint(g, (v.s - g.sTurn) * PXM);
+      var px = g.P1.x + g.uExit[0] * (v.s - g.sExitStart) * PXM;
+      var py = g.P1.y + g.uExit[1] * (v.s - g.sExitStart) * PXM;
+      return { x: px, y: py, ang: Math.atan2(g.uExit[1], g.uExit[0]) };
     }
-    function axisSignal(axis) {
-      if (axis !== state.axis) return "R";
+    function exitCoordOf(v) {
+      var pp = pathPoint(armsByName[v.armName], v), g = v.route;
+      return ((pp.x - g.Q0.x) * g.uExit[0] + (pp.y - g.Q0.y) * g.uExit[1]) / PXM;
+    }
+    function streamKeyOf(v) { return v.route.exitArm + ":" + v.route.exitLane; }
+    function enteredStream(v) {
+      return v.route.type === "straight" ? v.s >= v.route.mergeS : v.s >= v.route.sExitStart;
+    }
+    function armSig(armName) {
+      if (armName !== state.activeArm) return "R";
       if (state.phase === "GREEN") return "G";
       if (state.phase === "YELLOW") return "Y";
       return "R";
     }
-    function axisQueue(axis) {
-      // uncrossed vehicle count on the axis (demand predicate for skip/early-end)
-      var aps = axis === "EW" ? ["E", "W"] : ["N", "S"], n = 0;
-      aps.forEach(function (ap) {
-        n += state.queues[ap].filter(function (v) { return !v.crossed; }).length;
-      });
-      return n;
+    var state;
+    function mkVeh(cls, arm, laneType, dest, s, v, route) {
+      var c = CLASSES[cls], pal = PALETTES[cls];
+      return { cls: cls, armName: arm.name, laneType: laneType, dest: dest, route: route,
+               s: s, v: v, a: 0, len: c.len, wid: c.wid,
+               tint: pal[Math.floor(rnd() * pal.length) % pal.length],
+               crossed: false, committed: false, decided: false, waited: 0 };
     }
-    // Mirror of engine._group_green_times for the two page axes (EW / NS bundles):
-    // raw = startup + sum(n_class * headway) over queued (v<1 m/s, not crossed)
-    // vehicles; ceiling = max(eff_floor, min(max_green, cycle_budget * share));
-    // green = max(eff_floor, clamp(min(raw, ceiling), [min_green, max_green]));
-    // empty axis -> base green (30s), as in production.
-    function computePlan() {
-      var plan = {}, rawByAxis = {}, countsByAxis = {}, totalRaw = 0;
-      ["EW", "NS"].forEach(function (axis) {
-        var aps = axis === "EW" ? ["E", "W"] : ["N", "S"];
-        var counts = {}, demand = 0, slow = 0;
-        aps.forEach(function (ap) {
-          state.queues[ap].forEach(function (v) {
-            if (v.crossed) return;
-            demand++;
-            if (v.v < 1.0) { counts[v.cls] = (counts[v.cls] || 0) + 1; slow++; }
-          });
+    function resolveSignalDest(arm, want) {
+      if (want === "R" && arm.routes["S|R"]) return "R";
+      if (arm.routes["S|S"]) return "S";
+      if (arm.routes["S|R"]) return "R";
+      return null;
+    }
+    function seedArm(arm) {
+      var stopS = arm.stopS;
+      // signal lane: shared straight+right queue, FIFO
+      var s = stopS - 1.5;
+      [["car", "S"], ["bus", "S"], ["car", "R"]].forEach(function (pair) {
+        var dest = resolveSignalDest(arm, pair[1]);
+        if (!dest) return;
+        var route = arm.routes["S|" + dest];
+        state.queues[arm.name].push(mkVeh(pair[0], arm, "S", dest, s, 0, route));
+        s -= CLASSES[pair[0]].len + CLASSES[pair[0]].s0 + 0.8;
+      });
+      // free-left lane
+      if (arm.routes["F|L"]) {
+        var hold = arm.routes["F|L"].holdS !== undefined ? arm.routes["F|L"].holdS : stopS;
+        var f = Math.min(stopS, hold) - 1.5;
+        ["moto", "auto"].forEach(function (cls) {
+          state.queues[arm.name].push(mkVeh(cls, arm, "F", "L", f, 0, arm.routes["F|L"]));
+          f -= CLASSES[cls].len + CLASSES[cls].s0 + 0.8;
         });
-        if (demand > 0 && slow === 0) counts = { car: demand }; // legacy fallback, as in engine
-        countsByAxis[axis] = counts;
-        if (demand <= 0) rawByAxis[axis] = null;
+      }
+    }
+    function reset(keepMode) {
+      seed = 987654321;
+      var geomKey = document.getElementById("geomSel").value;
+      buildArms(geomKey);
+      var queues = {};
+      arms.forEach(function (a) { queues[a.name] = []; });
+      state = {
+        t: 0, mode: keepMode || "fixed", activeArm: arms[0].name, phase: "GREEN", phaseT: 0, phaseDur: 20,
+        queues: queues, spawnAcc: {}, done: 0, waitSum: 0, playing: true, doneLeft: 0,
+        redEntries: 0, safeguards: 0, minGap: 99, yieldViolations: 0, plan: null
+      };
+      arms.forEach(seedArm);
+      computePlan();
+      buildHudRows();
+    }
+    function signalDemand(armName) {
+      return state.queues[armName].filter(function (v) { return v.laneType === "S" && !v.crossed; }).length;
+    }
+    function anySignalDemand() {
+      return arms.some(function (a) { return signalDemand(a.name) > 0; });
+    }
+    function computePlan() {
+      // Production formula per arm (engine._group_green_times), counts queued
+      // signal-lane vehicles (v<1 m/s, not crossed); empty arm -> base green.
+      var plan = {}, rawByArm = {}, countsByArm = {}, totalRaw = 0;
+      arms.forEach(function (arm) {
+        var counts = {}, demand = 0, slow = 0;
+        state.queues[arm.name].forEach(function (v) {
+          if (v.laneType !== "S" || v.crossed) return;
+          demand++;
+          if (v.v < 1.0) { counts[v.cls] = (counts[v.cls] || 0) + 1; slow++; }
+        });
+        if (demand > 0 && slow === 0) counts = { car: demand };
+        countsByArm[arm.name] = counts;
+        if (demand <= 0) rawByArm[arm.name] = null;
         else {
           var raw = STARTUP_S;
           Object.keys(counts).forEach(function (k) { raw += counts[k] * HEADWAYS[k]; });
-          rawByAxis[axis] = raw; totalRaw += raw;
+          rawByArm[arm.name] = raw; totalRaw += raw;
         }
       });
-      ["EW", "NS"].forEach(function (axis) {
-        var raw = rawByAxis[axis];
-        if (raw === null) {
-          plan[axis] = { raw: null, share: 0, ceiling: MAX_GREEN, green: BASE_GREEN_S, counts: {} };
-        } else {
+      arms.forEach(function (arm) {
+        var raw = rawByArm[arm.name];
+        if (raw === null) plan[arm.name] = { raw: null, share: 0, ceiling: MAX_GREEN, green: BASE_GREEN_S, counts: {} };
+        else {
           var share = totalRaw > 0 ? raw / totalRaw : 0;
           var ceiling = Math.max(EFF_FLOOR_S, Math.min(MAX_GREEN, CYCLE_BUDGET_S * share));
           var green = Math.max(EFF_FLOOR_S, Math.max(MIN_GREEN, Math.min(MAX_GREEN, Math.min(raw, ceiling))));
-          plan[axis] = { raw: raw, share: share, ceiling: ceiling, green: green, counts: countsByAxis[axis] };
+          plan[arm.name] = { raw: raw, share: share, ceiling: ceiling, green: green, counts: countsByArm[arm.name] };
         }
       });
       state.plan = plan;
       return plan;
     }
-    function boxOccupied(axis) {
-      var aps = axis === "EW" ? ["E", "W"] : ["N", "S"];
-      for (var i = 0; i < aps.length; i++) {
-        var ap = aps[i], a = APPROACHES[ap];
-        for (var j = 0; j < state.queues[ap].length; j++) {
-          var v = state.queues[ap][j];
-          if (v.crossed && (v.s - v.len) < a.stopS + BOX_M) return true;
+    function startGreen(armName) {
+      state.activeArm = armName; state.phase = "GREEN"; state.phaseT = 0;
+      computePlan();
+      state.phaseDur = state.mode === "fixed" ? 20 : state.plan[armName].green;
+      state.queues[armName].forEach(function (v) { v.committed = false; v.decided = false; });
+    }
+    function startYellow() {
+      state.phase = "YELLOW"; state.phaseT = 0;
+      var arm = armsByName[state.activeArm];
+      state.queues[state.activeArm].forEach(function (v) {
+        if (v.crossed || v.laneType !== "S") return;
+        var c = CLASSES[v.cls];
+        var dist = arm.stopS - v.s;
+        if (dist <= 0) v.committed = true;
+        else {
+          var aReq = (v.v * v.v) / (2 * Math.max(dist - c.s0, 0.2));
+          v.committed = aReq > c.b * 1.7;
+        }
+        v.decided = true;
+      });
+    }
+    function boxOccupied() {
+      // signal vehicles of the outgoing arm still in the junction zone, plus
+      // any vehicle deep in the centre (e.g. mid free-left arc)
+      for (var name in state.queues) {
+        var q = state.queues[name];
+        for (var i = 0; i < q.length; i++) {
+          var v = q[i], pp = pathPoint(armsByName[name], v);
+          var dC = Math.hypot(pp.x - CX, pp.y - CY);
+          if (dC < 72) return true;
+          if (name === state.activeArm && v.laneType === "S" && v.crossed && dC < 110) return true;
         }
       }
       return false;
     }
-    function startGreen(axis) {
-      state.axis = axis; state.phase = "GREEN"; state.phaseT = 0;
-      computePlan();
-      state.phaseDur = state.mode === "fixed" ? 20 : state.plan[axis].green;
-      ["E", "W", "N", "S"].forEach(function (ap) {
-        state.queues[ap].forEach(function (v) { v.committed = false; v.decided = false; });
-      });
+    function nextArmWithDemand() {
+      var idx = arms.findIndex(function (x) { return x.name === state.activeArm; });
+      for (var k = 1; k <= arms.length; k++) {
+        var cand = arms[(idx + k) % arms.length];
+        if (signalDemand(cand.name) > 0) return cand.name;
+      }
+      return arms[(idx + 1) % arms.length].name;
     }
-    function startYellow() {
-      state.phase = "YELLOW"; state.phaseT = 0;
-      ["E", "W", "N", "S"].forEach(function (ap) {
-        var a = APPROACHES[ap];
-        state.queues[ap].forEach(function (v) {
-          if (v.crossed || a.axis !== state.axis) return;
-          var c = CLASSES[v.cls];
-          var dist = a.stopS - v.s;
-          if (dist <= 0) { v.committed = true; }
-          else {
-            var aReq = (v.v * v.v) / (2 * Math.max(dist - c.s0, 0.2));
-            v.committed = aReq > c.b * 1.7; // cannot stop comfortably -> clear legally
+    function yieldSOf(v) { return v.route.holdS !== undefined ? v.route.holdS : v.route.sTurn - 2.5; }
+    function yieldBlocked(v) {
+      if (v.dest !== "L") return false;
+      var g = v.route;
+      if (v.s >= g.sExitStart) return false;
+      var blocked = false;
+      var cm = CLASSES[v.cls];
+      var D = g.sExitStart - v.s + v.len;
+      var tMine = v.v >= cm.v0 ? D / Math.max(v.v, 0.1)
+                : (-v.v + Math.sqrt(v.v * v.v + 2 * cm.a * Math.max(D, 0))) / cm.a;
+      arms.forEach(function (fa) {
+        if (!fa.moves.straight || fa.moves.straight.name !== g.exitArm) return;
+        state.queues[fa.name].forEach(function (u) {
+          if (u.dest !== "S" || u.laneType !== "S") return;
+          var d = -exitCoordOf(u);
+          if (d <= 0) {
+            // just passed the merge point, alongside the arc's final segment
+            if (d > -(u.len + 6)) blocked = true;
+            return;
           }
-          v.decided = true;
+          // feeder time-to-merge (accelerating model) vs my clearing time + buffer
+          var cu = CLASSES[u.cls];
+          var tFeed = u.v >= cu.v0 ? d / u.v
+                    : (-u.v + Math.sqrt(u.v * u.v + 2 * cu.a * d)) / cu.a;
+          if (armSig(fa.name) === "R" && u.v < 1.0) tFeed = Math.max(tFeed, 7); // queued at red: won't move soon
+          if (tFeed < tMine + 0.7) blocked = true;
+          // moving feeders also trigger early by distance so the turner can stop before its hold point
+          if (u.v > 3) {
+            var critT = (v.cls === "bicycle" || v.cls === "moto") ? 3.0 : 4.1;
+            if (d < Math.max(8, u.v * critT * 1.5)) blocked = true;
+          }
         });
       });
-    }
-    function effLatOf(ap, v) { return v.latLocked !== null ? v.latLocked : latPx(ap, v); }
-    function turnGeom(ap, effLat) {
-      var a = APPROACHES[ap], d = a.dir, Lv = [d[1], -d[0]];
-      var corner = a.horiz ? { x: LEFT_EXIT_LAT[ap], y: effLat } : { x: effLat, y: LEFT_EXIT_LAT[ap] };
-      var P0 = { x: corner.x - d[0] * TURN_R_PX, y: corner.y - d[1] * TURN_R_PX };
-      var C = { x: P0.x + Lv[0] * TURN_R_PX, y: P0.y + Lv[1] * TURN_R_PX };
-      var P1 = { x: C.x + d[0] * TURN_R_PX, y: C.y + d[1] * TURN_R_PX };
-      var sTurn = a.horiz ? (ap === "W" ? P0.x / PXM : (W - P0.x) / PXM)
-                          : (ap === "N" ? P0.y / PXM : (H - P0.y) / PXM);
-      var sExitStart = sTurn + (Math.PI / 2) * (TURN_R_PX / PXM);
-      var exitRemain = Lv[0] === 1 ? (W - P1.x) / PXM : Lv[0] === -1 ? P1.x / PXM
-                     : Lv[1] === -1 ? P1.y / PXM : (H - P1.y) / PXM;
-      return { d: d, Lv: Lv, P0: P0, C: C, P1: P1, sTurn: sTurn, sExitStart: sExitStart, total: sExitStart + exitRemain };
-    }
-    function arcPoint(g, s) {
-      var th = (s - g.sTurn) * PXM / TURN_R_PX;
-      var rv = [-g.Lv[0] * Math.cos(th) + g.d[0] * Math.sin(th), -g.Lv[1] * Math.cos(th) + g.d[1] * Math.sin(th)];
-      var hv = [g.Lv[0] * Math.sin(th) + g.d[0] * Math.cos(th), g.Lv[1] * Math.sin(th) + g.d[1] * Math.cos(th)];
-      return { x: g.C.x + rv[0] * TURN_R_PX, y: g.C.y + rv[1] * TURN_R_PX, ang: Math.atan2(hv[1], hv[0]) };
-    }
-    function pathPoint(ap, v) {
-      var a = APPROACHES[ap];
-      if (v.dest !== "L") {
-        var lat = latPx(ap, v), fx, fy;
-        if (ap === "W") { fx = v.s * PXM; fy = lat; }
-        else if (ap === "E") { fx = W - v.s * PXM; fy = lat; }
-        else if (ap === "N") { fx = lat; fy = v.s * PXM; }
-        else { fx = lat; fy = H - v.s * PXM; }
-        return { x: fx, y: fy, ang: Math.atan2(a.dir[1], a.dir[0]) };
+      // right-turn feeders from the opposite arm cross this arc near the merge:
+      // yield to them too (time-to-their-exit-start vs my clearing time)
+      arms.forEach(function (fa) {
+        if (!fa.moves.right || fa.moves.right.name !== g.exitArm) return;
+        state.queues[fa.name].forEach(function (u) {
+          if (u.dest !== "R" || u.laneType !== "S") return;
+          var dR = u.route.sExitStart - u.s;
+          if (dR <= 0) {
+            if (u.s < u.route.sExitStart + u.len) blocked = true;
+            return;
+          }
+          var cu2 = CLASSES[u.cls];
+          var tFeed2 = u.v >= cu2.v0 ? dR / u.v
+                     : (-u.v + Math.sqrt(u.v * u.v + 2 * cu2.a * dR)) / cu2.a;
+          if (armSig(fa.name) === "R" && u.v < 1.0) tFeed2 = Math.max(tFeed2, 7);
+          if (tFeed2 < tMine + 1.5) blocked = true;
+        });
+      });
+      // right-turners exiting to a ring-adjacent arm cross this arc's entry zone
+      // (the block above already carries the same floor; neighbour check below uses a shorter buffer)
+      var myExitIdx = arms.findIndex(function (x) { return x.name === g.exitArm; });
+      arms.forEach(function (fa) {
+        if (!fa.moves.right) return;
+        var rIdx = arms.findIndex(function (x) { return x.name === fa.moves.right.name; });
+        var cyc = Math.abs(rIdx - myExitIdx);
+        if (cyc !== 1 && cyc !== arms.length - 1) return;
+        state.queues[fa.name].forEach(function (u) {
+          if (u.dest !== "R") return;
+          var gu = u.route;
+          var dR = (gu.sExitStart + 2) - u.s;
+          if (dR <= 0) {
+            if (u.s < gu.sExitStart + u.len + 18) blocked = true;
+            return;
+          }
+          var cu2 = CLASSES[u.cls];
+          var tFeed2 = u.v >= cu2.v0 ? dR / u.v
+                     : (-u.v + Math.sqrt(u.v * u.v + 2 * cu2.a * dR)) / cu2.a;
+          if (armSig(fa.name) === "R" && u.v < 1.0) tFeed2 = Math.max(tFeed2, 7);
+          if (tFeed2 < tMine + 0.7) blocked = true;
+        });
+      });
+      // a free-left vehicle already committed in the junction zone blocks my entry
+      // (first-come priority: only applies before I pass my own yield point)
+      if (v.s < yieldSOf(v)) {
+        arms.forEach(function (fa) {
+          state.queues[fa.name].forEach(function (u) {
+            if (u === v || u.dest !== "L") return;
+            if (u.s < yieldSOf(u)) return;
+            var pp = pathPoint(fa, u);
+            if (Math.hypot(pp.x - CX, pp.y - CY) < 110) blocked = true;
+          });
+        });
       }
-      var eff = effLatOf(ap, v), g = turnGeom(ap, eff);
-      if (v.s <= g.sTurn) {
-        var x2, y2;
-        if (ap === "W") { x2 = v.s * PXM; y2 = eff; }
-        else if (ap === "E") { x2 = W - v.s * PXM; y2 = eff; }
-        else if (ap === "N") { x2 = eff; y2 = v.s * PXM; }
-        else { x2 = eff; y2 = H - v.s * PXM; }
-        return { x: x2, y: y2, ang: Math.atan2(a.dir[1], a.dir[0]) };
-      }
-      if (v.s <= g.sExitStart) return arcPoint(g, v.s);
-      var rem = (v.s - g.sExitStart) * PXM;
-      return { x: g.P1.x + g.Lv[0] * rem, y: g.P1.y + g.Lv[1] * rem, ang: Math.atan2(g.Lv[1], g.Lv[0]) };
-    }
-    function moveSignal(ap, v) {
-      var own = axisSignal(APPROACHES[ap].axis);
-      if (v.dest !== "L") return own;
-      if (own === "G" || own === "Y") return own;
-      var otherAxis = APPROACHES[ap].axis === "EW" ? "NS" : "EW";
-      return axisSignal(otherAxis) === "G" ? "G" : "R";
-    }
-    function streamKeyOf(ap, v) {
-      if (v.dest === "L") return LEFT_STREAM[ap];
-      if (v.lane === 1) return STREAM1[ap];
-      return null;
-    }
-    function exitCoordOf(ap, v) {
-      if (v.dest === "L") return v.s - turnGeom(ap, effLatOf(ap, v)).sExitStart;
-      if (v.lane === 1) return v.s - MERGE_S[ap];
-      return null;
-    }
-    function yieldSOf(ap, v) {
-      var g = turnGeom(ap, effLatOf(ap, v));
-      return g.sTurn + (g.sExitStart - g.sTurn) * 0.5;
-    }
-    function yieldBlocked(ap, v) {
-      if (v.dest !== "L") return false;
-      if (axisSignal(APPROACHES[ap].axis) === "G") return false;
-      var otherAxis = APPROACHES[ap].axis === "EW" ? "NS" : "EW";
-      if (axisSignal(otherAxis) !== "G") return false;
-      var g = turnGeom(ap, effLatOf(ap, v));
-      if (v.s >= g.sExitStart) return false;
-      var fa = OPPOSITE[ap], crit = CRIT_GAP_S[v.cls], blocked = false;
-      state.queues[fa].forEach(function (u) {
-        if (u.dest !== "S" || u.lane !== 1) return;
-        var d = MERGE_S[fa] - u.s;
-        if (d > 0 && d < Math.max(8, u.v * crit * 1.5)) blocked = true; // time margin for feeder acceleration
+      // signal vehicles in/approaching an arc exiting to a ring-adjacent arm block entry
+      var myExitIdx2 = arms.findIndex(function (x) { return x.name === g.exitArm; });
+      arms.forEach(function (fa) {
+        state.queues[fa.name].forEach(function (u) {
+          if (u.laneType !== "S" || u.route.type !== "bezier") return;
+          var eIdx = arms.findIndex(function (x) { return x.name === u.route.exitArm; });
+          var cyc2 = Math.abs(eIdx - myExitIdx2);
+          if (cyc2 !== 0 && cyc2 !== 1 && cyc2 !== arms.length - 1) return;
+          if (u.s < u.route.sTurn - 18 || u.s >= u.route.sExitStart + u.len) return;
+          if (u.v < 1.0 && u.s < u.route.sTurn) return; // queued at red: not a threat yet
+          var pp = pathPoint(fa, u);
+          if (Math.hypot(pp.x - CX, pp.y - CY) < 160) blocked = true;
+        });
+      });
+      // adjacent arms' free-left arcs can cross this one (5-way especially):
+      // earlier-in-ring arms have priority once committed past their yield point
+      var myIdx = arms.findIndex(function (x) { return x.name === v.armName; });
+      arms.forEach(function (fa, faIdx) {
+        state.queues[fa.name].forEach(function (u) {
+          if (u.dest !== "L" || u === v) return;
+          var gu = u.route;
+          if (u.s >= gu.sTurn && u.s < gu.sExitStart + u.len) { blocked = true; return; } // already in arc: wait regardless of priority
+          if (faIdx >= myIdx) return;
+          if (u.s >= yieldSOf(u) - 15 && u.s < gu.sExitStart + u.len) blocked = true; // earlier-ring arm approaching its arc
+        });
       });
       return blocked;
     }
-    // Before starting a left turn, hold at the turn start while adjacent-lane
-    // (lane 1) through traffic is in/alongside the junction zone: the turning
-    // vehicle's swept path crosses that lane's entry trajectory.
-    function turnBlocked(ap, v) {
-      if (v.dest !== "L") return false;
-      var a = APPROACHES[ap];
-      var g = turnGeom(ap, effLatOf(ap, v));
-      if (v.s >= g.sTurn) return false;
-      var blocked = false;
-      state.queues[ap].forEach(function (u) {
-        if (u.lane !== 1 || u.dest !== "S") return;
-        var uRear = u.s - u.len;
-        if (u.s > v.s - 18 && u.s < v.s + 28 && uRear < a.stopS + 20) blocked = true;
-      });
-      return blocked;
-    }
-    function leaderInfo(ap, v) {
-      // nearest overlapping vehicle ahead + its gap (bumper-to-bumper, metres)
+    function leaderInfo(v) {
+      var arm = armsByName[v.armName];
       var bestGap = Infinity, bestV = 0;
-      state.queues[ap].forEach(function (u) {
-        if (u === v || u.s <= v.s + 0.01) return;
-        if (!overlapsLat(ap, v, u)) return;
+      // same arm + lane stream (FIFO in signal lane; free lane queue)
+      state.queues[v.armName].forEach(function (u) {
+        if (u === v || u.laneType !== v.laneType || u.s <= v.s + 0.01) return;
         var gap = (u.s - u.len) - v.s;
         if (gap < bestGap) { bestGap = gap; bestV = u.v; }
       });
-      // post-merge: follow vehicles ahead in the shared inner exit-lane stream
-      var merged = (v.dest === "L" && v.s >= turnGeom(ap, effLatOf(ap, v)).sExitStart) ||
-                   (v.dest === "S" && v.lane === 1 && v.s >= MERGE_S[ap]);
-      if (merged) {
-        var myKey = streamKeyOf(ap, v), myCoord = exitCoordOf(ap, v);
-        ["E", "W", "N", "S"].forEach(function (ap2) {
-          state.queues[ap2].forEach(function (u) {
-            if (u === v || streamKeyOf(ap2, u) !== myKey) return;
-            var cu = exitCoordOf(ap2, u);
-            if (cu === null || cu <= myCoord + 0.01) return;
+      // shared exit-lane stream (post-merge following across routes)
+      if (enteredStream(v)) {
+        var myKey = streamKeyOf(v), myCoord = exitCoordOf(v);
+        arms.forEach(function (a2) {
+          state.queues[a2.name].forEach(function (u) {
+            if (u === v || streamKeyOf(u) !== myKey || !enteredStream(u)) return;
+            var cu = exitCoordOf(u);
+            if (cu <= myCoord + 0.01) return;
             var gap2 = (cu - u.len) - myCoord;
             if (gap2 < bestGap) { bestGap = gap2; bestV = u.v; }
           });
         });
       }
-      // straight lane-1 vehicles also brake for a left-turner already in the arc at their merge point
-      if (v.dest === "S" && v.lane === 1) {
-        var feederAp = { E: "S", W: "N", N: "E", S: "W" }[ap];
-        var myCoord2 = v.s - MERGE_S[ap];
-        state.queues[feederAp].forEach(function (u) {
-          if (u.dest !== "L") return;
-          var gu = turnGeom(feederAp, effLatOf(feederAp, u));
-          if (u.s < gu.sTurn - 2 || u.s > gu.sExitStart + u.len) return;
-          var syU = gu.sTurn + (gu.sExitStart - gu.sTurn) * 0.5;
-          if (u.s < syU) return; // not yet at yield point — turner will yield to us
-          if (u.v < 1.0 && u.s < gu.sExitStart) return; // held at yield — we have priority
-          var gapV = (0 - u.len) - myCoord2;
-          if (gapV < bestGap) { bestGap = gapV; bestV = u.v; }
+      // straight/right signal vehicles also brake for a committed free-left vehicle in the arc at their merge
+      if ((v.dest === "S" || v.dest === "R") && v.laneType === "S") {
+        var myCoord2 = v.dest === "S" ? v.s - v.route.mergeS : v.s - v.route.sExitStart;
+        arms.forEach(function (fa) {
+          if (!fa.moves.left || fa.moves.left.name !== v.route.exitArm) return;
+          state.queues[fa.name].forEach(function (u) {
+            if (u.dest !== "L") return;
+            var gu = u.route;
+            if (u.s < gu.sTurn - 2 || u.s > gu.sExitStart + u.len) return;
+            if (u.s < yieldSOf(u)) return;
+            if (u.v < 1.0 && u.s < gu.sExitStart) return;
+            var gapV = (0 - u.len) - myCoord2;
+            if (gapV < bestGap) { bestGap = gapV; bestV = u.v; }
+          });
         });
       }
       return { gap: bestGap, v: bestV };
@@ -612,85 +764,78 @@
       var inter = -c.a * Math.pow(sStar / Math.max(gap, 0.05), 2);
       return Math.max(-6, Math.min(c.a, free + inter));
     }
-    function updateFiltering(ap, v, dt) {
-      if (v.crossed || !CLASSES[v.cls].filt || v.dest === "L") { v.latTarget = 0; return; }
-      var c = CLASSES[v.cls];
-      var want = 0;
-      if (v.v < 2.5) {
-        // slow behind a larger vehicle in my lane, near the stop line?
-        var blockedAhead = false, leaderWid = 0;
-        state.queues[ap].forEach(function (u) {
-          if (u === v || u.lane !== v.lane || u.blend >= 0.5) return;
-          var gap = (u.s - u.len) - v.s;
-          if (u.s > v.s && gap < 10 && CLASSES[u.cls].filt === false) {
-            blockedAhead = true;
-            if (u.wid > leaderWid) leaderWid = u.wid;
-          }
-        });
-        var nearBox = v.s > APPROACHES[ap].stopS - 18;
-        if (blockedAhead && nearBox) {
-          // adjacent lane must be longitudinally clear alongside/ahead of me
-          var adjClear = true;
-          state.queues[ap].forEach(function (u) {
-            if (u === v || u.lane !== (1 - v.lane) || u.blend >= 0.5) return;
-            var uRear = u.s - u.len, uFront = u.s;
-            if (uFront > v.s - v.len - 3 && uRear < v.s + 12) adjClear = false;
-          });
-          if (adjClear) {
-            // squeeze only far enough to clear the leader's drawn width (cap: lane line)
-            var spacingPx = Math.abs(APPROACHES[ap].lanesPx[1] - APPROACHES[ap].lanesPx[0]);
-            var needPx = (Math.max(v.wid, 0.9) + leaderWid) / 2 * PXM + 2;
-            want = Math.min(0.5, needPx / spacingPx);
-          }
-        }
+    function trySpawn(arm, laneType) {
+      var total = 0;
+      arms.forEach(function (a) { total += state.queues[a.name].length; });
+      if (total > 150) return;
+      var mix = document.getElementById("mixSel").value;
+      var cls = pickClass(mix), c = CLASSES[cls];
+      var dest;
+      if (laneType === "F") {
+        if (!arm.routes["F|L"]) return;
+        if (c.len >= 8) {
+          // buses/trucks: turn sweep too wide for the free lane — use signal lane instead
+          laneType = "S";
+          dest = resolveSignalDest(arm, rnd() < 0.20 ? "R" : "S");
+          if (dest === "R" && arm.routes["S|S"]) dest = "S";
+          if (!dest) return;
+        } else dest = "L";
+      } else {
+        dest = resolveSignalDest(arm, rnd() < 0.20 ? "R" : "S");
+        if (dest === "R" && c.len >= 8 && arm.routes["S|S"]) dest = "S";
+        if (!dest) return;
       }
-      v.latTarget = want;
-      var d = v.latTarget - v.blend, stepF = 0.55 * dt;
-      v.blend += Math.max(-stepF, Math.min(stepF, d));
+      var route = arm.routes[laneType + "|" + dest];
+      var rearMost = null;
+      state.queues[arm.name].forEach(function (v) {
+        if (v.laneType !== laneType) return;
+        var rear = v.s - v.len;
+        if (rearMost === null || rear < rearMost) rearMost = rear;
+      });
+      if (rearMost !== null && rearMost <= c.len + 3) return;
+      state.queues[arm.name].push(mkVeh(cls, arm, laneType, dest, -0.5, c.v0 * 0.8, route));
     }
     function step(dt) {
       state.t += dt;
-      // --- signal state machine ---
       state.phaseT += dt;
-      var other = state.axis === "EW" ? "NS" : "EW";
       if (state.phase === "GREEN") {
         var endGreen = state.phaseT >= state.phaseDur;
         if (state.mode === "adaptive" && state.phaseT >= MIN_GREEN &&
-            axisQueue(state.axis) < 0.05 && axisQueue(other) >= 0.05) endGreen = true;
+            signalDemand(state.activeArm) === 0 && anySignalDemand()) endGreen = true;
         if (endGreen) startYellow();
       } else if (state.phase === "YELLOW") {
         if (state.phaseT >= YELLOW_S) { state.phase = "ALLRED"; state.phaseT = 0; }
       } else if (state.phase === "ALLRED") {
-        if (state.phaseT >= ALLRED_S && !boxOccupied(state.axis)) {
-          // skip an empty axis (production order policy); hold/serving current if it still has demand
-          var nxt = (axisQueue(other) === 0 && axisQueue(state.axis) > 0) ? state.axis : other;
-          startGreen(nxt);
-        }
+        if (state.phaseT >= ALLRED_S && !boxOccupied()) startGreen(nextArmWithDemand());
       }
-      // --- spawning ---
-      var dem = demand();
-      ["E", "W", "N", "S"].forEach(function (ap) {
-        state.spawnAcc[ap] += dem[ap] * dt / 60;
-        while (state.spawnAcc[ap] >= 1) { state.spawnAcc[ap] -= 1; trySpawn(ap); }
+      // spawning: demand slider is veh/min per arm; 25% free-left lane when available
+      var dem = +document.getElementById("demandRange").value;
+      arms.forEach(function (arm) {
+        [["F", arm.routes["F|L"] ? dem * 0.25 : 0], ["S", arm.routes["F|L"] ? dem * 0.75 : dem]].forEach(function (lt) {
+          var key = arm.name + "|" + lt[0];
+          state.spawnAcc[key] = (state.spawnAcc[key] || 0) + lt[1] * dt / 60;
+          while (state.spawnAcc[key] >= 1) {
+            state.spawnAcc[key] -= 1;
+            trySpawn(arm, lt[0]);
+          }
+        });
       });
-      // --- vehicle dynamics ---
-      ["E", "W", "N", "S"].forEach(function (ap) {
-        var a = APPROACHES[ap], q = state.queues[ap];
-        q.forEach(function (v) { updateFiltering(ap, v, dt); });
+      arms.forEach(function (arm) {
+        var q = state.queues[arm.name];
         q.forEach(function (v) {
           var c = CLASSES[v.cls];
-          var li = leaderInfo(ap, v);
+          var li = leaderInfo(v);
           var gap = li.gap, leadV = li.v;
-          var sig = moveSignal(ap, v);
-          var mustStop = !v.crossed && (!v.committed && (sig === "R" || (sig === "Y" && v.decided)));
+          var sig = v.laneType === "S" ? armSig(arm.name) : "G";
+          var mustStop = v.laneType === "S" && !v.crossed && !v.committed &&
+                         (sig === "R" || (sig === "Y" && v.decided));
           if (mustStop) {
-            var gapStop = a.stopS - v.s;
+            var gapStop = arm.stopS - v.s;
             if (gapStop < gap) { gap = gapStop; leadV = 0; }
           }
           var prevS = v.s;
-          var yieldNow = v.dest === "L" && yieldBlocked(ap, v);
-          var holdS = yieldNow ? yieldSOf(ap, v)
-                    : (v.dest === "L" && turnBlocked(ap, v)) ? turnGeom(ap, effLatOf(ap, v)).sTurn - 1.0 : null;
+          var holdS = null;
+          if (v.dest === "L" && yieldBlocked(v) && v.s < yieldSOf(v)) holdS = yieldSOf(v); // past yield: clear the arc
           if (holdS !== null) {
             var gapY = holdS - v.s;
             if (gapY < gap) { gap = gapY; leadV = 0; }
@@ -699,40 +844,36 @@
           v.v = Math.max(0, v.v + v.a * dt);
           if (v.v > c.v0 * 1.35) v.v = c.v0 * 1.35;
           v.s += v.v * dt;
-          if (gap !== Infinity && gap > 0) { if (gap < state.minGap) state.minGap = gap; }
+          if (gap !== Infinity && gap > 0 && gap < state.minGap) state.minGap = gap;
           if (!v.crossed && v.v < 0.5) v.waited += dt;
-          if (!v.crossed && sig === "R" && !v.committed) {
-            // hard stop-bar clamp (safety net — IDM should already be stopped)
-            if (v.s > a.stopS - 0.15) {
+          if (v.laneType === "S" && !v.crossed && sig === "R" && !v.committed) {
+            if (v.s > arm.stopS - 0.15) {
               if (v.v > 0.3) state.safeguards++;
-              v.s = a.stopS - 0.15; v.v = 0;
+              v.s = arm.stopS - 0.15; v.v = 0;
             }
           }
-          if (!v.crossed && v.s >= a.stopS) {
-            if (sig === "G" || sig === "Y") {
-              v.crossed = true; v.latLocked = latPx(ap, v);
-            } else if (v.committed && sig === "R" && state.phase === "ALLRED") {
-              v.crossed = true; v.latLocked = latPx(ap, v); // entered on yellow, clearing on all-red
-            } else {
-              state.redEntries++;
-              v.crossed = true; v.latLocked = latPx(ap, v);
-            }
+          if (!v.crossed && v.s >= arm.stopS) {
+            if (v.laneType === "F") { v.crossed = true; }
+            else if (sig === "G" || sig === "Y") { v.crossed = true; }
+            else if (v.committed && sig === "R" && state.phase === "ALLRED") { v.crossed = true; }
+            else { state.redEntries++; v.crossed = true; }
           }
           if (v.dest === "L") {
-            var sy = yieldSOf(ap, v);
-            if (prevS < sy && v.s >= sy && yieldBlocked(ap, v)) state.yieldViolations++;
+            var sy = yieldSOf(v);
             if (holdS !== null && prevS < holdS && v.s > holdS - 0.15) {
               if (v.v > 0.3) state.safeguards++;
               v.s = holdS - 0.15; v.v = 0;
             }
+            // violation only if the vehicle actually ended past the yield point while blocked
+            if (prevS < sy && v.s >= sy && yieldBlocked(v)) state.yieldViolations++;
           }
         });
-        // hard no-overlap safeguard: sort front-first, clamp followers (all pairs)
+        // hard no-overlap safeguard within arm+lane (all pairs, front-first)
         q.sort(function (x, y) { return y.s - x.s; });
         for (var i = 0; i < q.length; i++) {
           for (var j = i + 1; j < q.length; j++) {
             var lead = q[i], fol = q[j];
-            if (!overlapsLat(ap, lead, fol)) continue;
+            if (lead.laneType !== fol.laneType) continue;
             var maxFront = (lead.s - lead.len) - 0.25;
             if (fol.s > maxFront) {
               fol.s = maxFront;
@@ -741,23 +882,45 @@
             }
           }
         }
+        // exit-stream safeguard across routes sharing an inner/outer exit lane
+        var streams = {};
+        arms.forEach(function (a2) {
+          state.queues[a2.name].forEach(function (u) {
+            if (!enteredStream(u)) return;
+            var k = streamKeyOf(u);
+            (streams[k] = streams[k] || []).push(u);
+          });
+        });
+        Object.keys(streams).forEach(function (k) {
+          var list = streams[k].sort(function (x, y) { return exitCoordOf(y) - exitCoordOf(x); });
+          for (var a1 = 0; a1 < list.length; a1++) {
+            for (var b1 = a1 + 1; b1 < list.length; b1++) {
+              var lead2 = list[a1], fol2 = list[b1];
+              var maxF = (exitCoordOf(lead2) - lead2.len) - 0.25;
+              var folCoord = exitCoordOf(fol2);
+              if (folCoord > maxF) {
+                fol2.s -= (folCoord - maxF);
+                if (fol2.v > lead2.v) fol2.v = lead2.v;
+                state.safeguards++;
+              }
+            }
+          }
+        });
         // exit removal
-        for (var j = q.length - 1; j >= 0; j--) {
-          var tot = q[j].dest === "L" ? turnGeom(ap, effLatOf(ap, q[j])).total : a.pathLen;
-          if (q[j].s - q[j].len > tot + 2) {
-            state.done++; if (q[j].dest === "L") state.doneLeft++;
-            state.waitSum += q[j].waited;
-            q.splice(j, 1);
+        for (var r = q.length - 1; r >= 0; r--) {
+          if (q[r].s - q[r].len > q[r].route.total + 2) {
+            state.done++; if (q[r].dest === "L") state.doneLeft++;
+            state.waitSum += q[r].waited;
+            q.splice(r, 1);
           }
         }
       });
     }
-    function drawHead(cx, cy, ap) {
-      var a = APPROACHES[ap], dir = a.dir, right = [-dir[1], dir[0]];
-      var sig = axisSignal(a.axis);
-      var litIdx = sig === "R" ? 0 : sig === "Y" ? 1 : 2;
+    function drawHead(cx, cy, heading, sigChar, arrowMode) {
+      var dir = heading, right = [-dir[1], dir[0]];
+      var litIdx = sigChar === "R" ? 0 : sigChar === "Y" ? 1 : 2;
       var cols = ["#ef4444", "#f59e0b", "#22c55e"];
-      var hw = 23, hd = 8; // half width (along right), half depth (along dir)
+      var hw = 23, hd = 8;
       ctx.beginPath();
       var corners = [
         [cx - right[0] * hw - dir[0] * hd, cy - right[1] * hw - dir[1] * hd],
@@ -770,43 +933,40 @@
       ctx.closePath();
       ctx.fillStyle = "#14110d"; ctx.fill();
       ctx.strokeStyle = "#000"; ctx.lineWidth = 1.5; ctx.stroke();
-      for (var k = 0; k < 3; k++) {
-        var off = (k - 1) * 13;
-        var lx = cx + right[0] * off, ly = cy + right[1] * off;
-        ctx.globalAlpha = k === litIdx ? 1 : 0.16;
-        ctx.fillStyle = cols[k];
-        ctx.beginPath(); ctx.arc(lx, ly, 5.2, 0, 7); ctx.fill();
+      if (arrowMode !== "leftFlash") {
+        for (var k = 0; k < 3; k++) {
+          var off = (k - 1) * 13;
+          ctx.globalAlpha = k === litIdx ? 1 : 0.16;
+          ctx.fillStyle = cols[k];
+          ctx.beginPath(); ctx.arc(cx + right[0] * off, cy + right[1] * off, 5.2, 0, 7); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+      if (arrowMode) {
+        var sign = arrowMode === "rightSolid" ? 1 : -1;
+        var flashOn = Math.floor(state.t * 2) % 2 === 0;
+        var lit = arrowMode === "rightSolid" ? (sigChar === "G") : flashOn;
+        var ax0 = cx + right[0] * sign * 30, ay0 = cy + right[1] * sign * 30;
+        ctx.globalAlpha = lit ? 1 : 0.15;
+        ctx.fillStyle = arrowMode === "rightSolid" ? "#22c55e" : "#f59e0b";
+        ctx.beginPath();
+        ctx.moveTo(ax0 + right[0] * sign * 8, ay0 + right[1] * sign * 8);
+        ctx.lineTo(ax0 - right[0] * sign * 4 - dir[0] * 6, ay0 - right[1] * sign * 4 - dir[1] * 6);
+        ctx.lineTo(ax0 - right[0] * sign * 4 + dir[0] * 6, ay0 - right[1] * sign * 4 + dir[1] * 6);
+        ctx.closePath(); ctx.fill();
         ctx.globalAlpha = 1;
       }
-      // left-turn arrow: solid green on own green, flashing amber when permissive (parallel green)
-      var ownSig = axisSignal(a.axis);
-      var otherAxis2 = a.axis === "EW" ? "NS" : "EW";
-      var arrowMode = ownSig === "G" ? "solid" : (axisSignal(otherAxis2) === "G" ? "flash" : "off");
-      var ax0 = cx - right[0] * 34, ay0 = cy - right[1] * 34;
-      var flashOn = Math.floor(state.t * 2) % 2 === 0;
-      ctx.globalAlpha = arrowMode === "off" ? 0.15 : (arrowMode === "flash" && !flashOn ? 0.25 : 1);
-      ctx.fillStyle = arrowMode === "solid" ? "#22c55e" : "#f59e0b";
-      ctx.beginPath();
-      ctx.moveTo(ax0 - right[0] * 9, ay0 - right[1] * 9);
-      ctx.lineTo(ax0 + right[0] * 4 - dir[0] * 6, ay0 + right[1] * 4 - dir[1] * 6);
-      ctx.lineTo(ax0 + right[0] * 4 + dir[0] * 6, ay0 + right[1] * 4 + dir[1] * 6);
-      ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
     }
-    // Top-down vehicle sprites drawn in a local frame: +x = forward, +y = driver's right.
-    // Proportions follow the metre lengths/widths in CLASSES (two-wheelers drawn
-    // slightly wider than true scale so they stay readable at demo size).
-    function drawVehicle(ap, v) {
-      var a = APPROACHES[ap], c = CLASSES[v.cls];
-      var lat = latPx(ap, v);
+    function drawVehicle(arm, v) {
+      var c = CLASSES[v.cls];
       var L = v.len * PXM;
       var Wd = Math.max(v.wid * PXM, c.filt ? 9 : 0);
-      var pp = pathPoint(ap, v);
+      var pp = pathPoint(arm, v);
       ctx.save();
       ctx.translate(pp.x - Math.cos(pp.ang) * L / 2, pp.y - Math.sin(pp.ang) * L / 2);
       ctx.rotate(pp.ang);
       function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
-      function wheels(wlen, wheight) { // 4 wheels, both sides
+      function wheels(wlen, wheight) {
         ctx.fillStyle = "#0b0b0b";
         rr(L * 0.30, -Wd / 2 - 1.5, wlen, wheight, 1.5); rr(L * 0.30, Wd / 2 - wheight + 1.5, wlen, wheight, 1.5);
         rr(-L * 0.44, -Wd / 2 - 1.5, wlen, wheight, 1.5); rr(-L * 0.44, Wd / 2 - wheight + 1.5, wlen, wheight, 1.5);
@@ -815,66 +975,64 @@
       if (v.cls === "car") {
         wheels(L * 0.16, 3.5);
         ctx.fillStyle = v.tint; rr(-L / 2, -Wd / 2, L, Wd, 6);
-        ctx.fillStyle = "rgba(255,255,255,0.16)"; rr(L * 0.20, -Wd * 0.34, L * 0.27, Wd * 0.68, 3); // hood sheen
-        glass(L * 0.14, L * 0.09); // windshield
-        ctx.fillStyle = v.tint; rr(-L * 0.30, -Wd * 0.40, L * 0.36, Wd * 0.80, 4); // roof
+        ctx.fillStyle = "rgba(255,255,255,0.16)"; rr(L * 0.20, -Wd * 0.34, L * 0.27, Wd * 0.68, 3);
+        glass(L * 0.14, L * 0.09);
+        ctx.fillStyle = v.tint; rr(-L * 0.30, -Wd * 0.40, L * 0.36, Wd * 0.80, 4);
         ctx.fillStyle = "rgba(255,255,255,0.20)"; rr(-L * 0.28, -Wd * 0.40, L * 0.32, Wd * 0.80, 4);
-        glass(-L * 0.36, L * 0.06); // rear window
-        ctx.fillStyle = "#111827"; // mirrors
+        glass(-L * 0.36, L * 0.06);
+        ctx.fillStyle = "#111827";
         rr(L * 0.22, -Wd / 2 - 3, 4, 3, 1); rr(L * 0.22, Wd / 2, 4, 3, 1);
       } else if (v.cls === "auto") {
-        ctx.fillStyle = "#0b0b0b"; // 3 wheels: front centre + rear pair
+        ctx.fillStyle = "#0b0b0b";
         rr(L * 0.36, -2, L * 0.14, 4, 2); rr(-L * 0.46, -Wd / 2 - 1.5, L * 0.16, 3.5, 1.5); rr(-L * 0.46, Wd / 2 - 2, L * 0.16, 3.5, 1.5);
-        ctx.fillStyle = v.tint; rr(-L / 2, -Wd / 2, L, Wd, 8); // black body
-        ctx.fillStyle = "#facc15"; rr(L * 0.26, -Wd * 0.34, L * 0.24, Wd * 0.68, 7); // yellow front cowl
-        glass(L * 0.18, L * 0.07); // windshield
-        ctx.fillStyle = "#374151"; rr(-L * 0.50, -Wd * 0.46, L * 0.62, Wd * 0.92, 8); // canopy
+        ctx.fillStyle = v.tint; rr(-L / 2, -Wd / 2, L, Wd, 8);
+        ctx.fillStyle = "#facc15"; rr(L * 0.26, -Wd * 0.34, L * 0.24, Wd * 0.68, 7);
+        glass(L * 0.18, L * 0.07);
+        ctx.fillStyle = "#374151"; rr(-L * 0.50, -Wd * 0.46, L * 0.62, Wd * 0.92, 8);
         ctx.fillStyle = "rgba(255,255,255,0.10)"; rr(-L * 0.46, -Wd * 0.46, L * 0.54, Wd * 0.92, 8);
-        ctx.fillStyle = "#111827"; rr(-L * 0.10, -Wd * 0.34, L * 0.05, Wd * 0.68, 2); // bench split
+        ctx.fillStyle = "#111827"; rr(-L * 0.10, -Wd * 0.34, L * 0.05, Wd * 0.68, 2);
       } else if (v.cls === "bus") {
         wheels(L * 0.13, 4);
         ctx.fillStyle = v.tint; rr(-L / 2, -Wd / 2, L, Wd, 5);
-        glass(L * 0.39, L * 0.10); // front windshield
-        ctx.fillStyle = "rgba(191,219,254,0.85)"; // side window strips
+        glass(L * 0.39, L * 0.10);
+        ctx.fillStyle = "rgba(191,219,254,0.85)";
         for (var wx = -L * 0.42; wx < L * 0.34; wx += L * 0.135) {
           rr(wx, -Wd / 2 + 2, L * 0.095, 3.5, 1); rr(wx, Wd / 2 - 5.5, L * 0.095, 3.5, 1);
         }
-        ctx.fillStyle = "#fef9c3"; // headlights
+        ctx.fillStyle = "#fef9c3";
         ctx.beginPath(); ctx.arc(L / 2 - 3, -Wd * 0.32, 2.2, 0, 7); ctx.fill();
         ctx.beginPath(); ctx.arc(L / 2 - 3, Wd * 0.32, 2.2, 0, 7); ctx.fill();
       } else if (v.cls === "truck") {
         wheels(L * 0.12, 4);
-        ctx.fillStyle = "#d6d3d1"; rr(-L / 2, -Wd / 2, L * 0.68, Wd, 3); // cargo box
+        ctx.fillStyle = "#d6d3d1"; rr(-L / 2, -Wd / 2, L * 0.68, Wd, 3);
         ctx.strokeStyle = "rgba(0,0,0,0.28)"; ctx.lineWidth = 1.5;
         for (var rx = -L * 0.38; rx < L * 0.16; rx += L * 0.12) {
           ctx.beginPath(); ctx.moveTo(rx, -Wd / 2 + 2); ctx.lineTo(rx, Wd / 2 - 2); ctx.stroke();
         }
-        ctx.fillStyle = v.tint; rr(L * 0.18, -Wd / 2, L * 0.32, Wd, 5); // cab
+        ctx.fillStyle = v.tint; rr(L * 0.18, -Wd / 2, L * 0.32, Wd, 5);
         glass(L * 0.37, L * 0.10);
       } else if (v.cls === "moto" || v.cls === "bicycle") {
         var thin = v.cls === "bicycle";
-        ctx.fillStyle = "#111827"; // wheels (thin fore/aft)
+        ctx.fillStyle = "#111827";
         rr(L * 0.38, -1.6, L * (thin ? 0.10 : 0.16), 3.2, 1.5);
         rr(-L * 0.50, -1.6, L * (thin ? 0.10 : 0.16), 3.2, 1.5);
-        ctx.strokeStyle = v.tint; ctx.lineWidth = thin ? 1.6 : 2.6; // frame spine
+        ctx.strokeStyle = v.tint; ctx.lineWidth = thin ? 1.6 : 2.6;
         ctx.beginPath(); ctx.moveTo(-L * 0.42, 0); ctx.lineTo(L * 0.40, 0); ctx.stroke();
-        ctx.fillStyle = v.tint; rr(-L * 0.28, -Wd * 0.30, L * 0.52, Wd * 0.60, 3); // tank/body
-        ctx.fillStyle = "#111827"; rr(-L * 0.36, -Wd * 0.26, L * 0.22, Wd * 0.52, 3); // seat
-        ctx.strokeStyle = "#111827"; ctx.lineWidth = 2; // handlebar
+        ctx.fillStyle = v.tint; rr(-L * 0.28, -Wd * 0.30, L * 0.52, Wd * 0.60, 3);
+        ctx.fillStyle = "#111827"; rr(-L * 0.36, -Wd * 0.26, L * 0.22, Wd * 0.52, 3);
+        ctx.strokeStyle = "#111827"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(L * 0.34, -Wd * 0.55); ctx.lineTo(L * 0.34, Wd * 0.55); ctx.stroke();
-        // rider: torso ellipse + helmet
         ctx.fillStyle = "#334155";
         ctx.beginPath(); ctx.ellipse(-L * 0.04, 0, L * 0.17, Wd * 0.40, 0, 0, 7); ctx.fill();
         ctx.fillStyle = "#f8fafc";
         ctx.beginPath(); ctx.arc(L * 0.16, 0, Math.max(2.6, Wd * 0.30), 0, 7); ctx.fill();
         if (!thin) { ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(L * 0.20, 0, 1.6, 0, 7); ctx.fill(); }
       }
-      // RHD driver marker (right-hand drive, Indian vehicles) for enclosed vehicles
       if (!c.filt) {
         ctx.fillStyle = "#0f172a";
         ctx.beginPath(); ctx.arc(L * 0.20, Wd * 0.22, 2.4, 0, 7); ctx.fill();
       }
-      if (v.a < -1.2) { // brake lights
+      if (v.a < -1.2) {
         ctx.fillStyle = "#ef4444";
         ctx.beginPath(); ctx.arc(-L / 2 + 2.5, -Wd * 0.32, 2.4, 0, 7); ctx.fill();
         ctx.beginPath(); ctx.arc(-L / 2 + 2.5, Wd * 0.32, 2.4, 0, 7); ctx.fill();
@@ -884,42 +1042,39 @@
     function draw() {
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = "#221e18"; ctx.fillRect(0, 0, W, H);
-      // corner blocks (buildings)
       ctx.fillStyle = "#1e3a2a";
       [[8, 8], [672, 8], [8, 452], [672, 452]].forEach(function (p) { ctx.fillRect(p[0], p[1], 80, 60); });
-      // roads: EW y190-330, NS x310-450 (14m wide)
-      ctx.fillStyle = "#2e2a22";
-      ctx.fillRect(0, 190, W, 140); ctx.fillRect(310, 0, 140, H);
-      // lane dashes
-      ctx.strokeStyle = "rgba(250,246,239,0.55)"; ctx.lineWidth = 2; ctx.setLineDash([16, 14]);
-      [225, 295].forEach(function (y) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
-      [345, 415].forEach(function (x) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); });
-      ctx.setLineDash([]);
-      // centre double lines
-      ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.5;
-      [256, 264].forEach(function (y) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
-      [376, 384].forEach(function (x) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); });
-      // crosswalks (zebra bands just outside the box)
-      ctx.fillStyle = "rgba(250,246,239,0.5)";
-      function zebra(x0, y0, w, h, horizBand) {
-        for (var i = 0; i < 6; i++) {
-          if (horizBand) ctx.fillRect(x0, y0 + i * 23, w, 12);
-          else ctx.fillRect(x0 + i * 23, y0, 12, h);
-        }
-      }
-      zebra(288, 190, 14, 140, true); zebra(458, 190, 14, 140, true);
-      zebra(310, 168, 140, 14, false); zebra(310, 338, 140, 14, false);
-      // stop bars across entry halves
-      ctx.fillStyle = "#faf6ef";
-      ctx.fillRect(306, 190, 4, 70);   // W approach (eastbound, north half)
-      ctx.fillRect(450, 260, 4, 70);   // E approach (westbound, south half)
-      ctx.fillRect(380, 194, 70, 4);   // N approach (southbound, east half)
-      ctx.fillRect(310, 326, 70, 4);   // S approach (northbound, west half)
-      // yield shark-teeth on each left-turn arc (permissive merges yield here)
-      ["W", "E", "N", "S"].forEach(function (ap) {
-        var g = turnGeom(ap, APPROACHES[ap].lanesPx[0]);
-        var sy = g.sTurn + (g.sExitStart - g.sTurn) * 0.5;
-        var pt = arcPoint(g, sy);
+      // roads per arm (local frame: x = outward along arm, y = entry-left)
+      arms.forEach(function (arm) {
+        ctx.save();
+        ctx.translate(CX, CY);
+        ctx.rotate(Math.atan2(arm.u[1], arm.u[0]));
+        ctx.fillStyle = "#2e2a22";
+        ctx.fillRect(-75, -70, arm.edgePx + 75, 140);
+        // lane dividers (entry divider y=+35, exit divider y=-35) + centre lines
+        ctx.strokeStyle = "rgba(250,246,239,0.55)"; ctx.lineWidth = 2; ctx.setLineDash([16, 14]);
+        [35, -35].forEach(function (y) {
+          ctx.beginPath(); ctx.moveTo(arm.stopDistPx + 4, y); ctx.lineTo(arm.edgePx + 4, y); ctx.stroke();
+        });
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.5;
+        [-3, 3].forEach(function (y) {
+          ctx.beginPath(); ctx.moveTo(-75, y); ctx.lineTo(arm.edgePx + 4, y); ctx.stroke();
+        });
+        // crosswalk just outside stop bar
+        ctx.fillStyle = "rgba(250,246,239,0.45)";
+        for (var zy = -66; zy < 66; zy += 20) ctx.fillRect(arm.stopDistPx + 10, zy, 12, 11);
+        // stop bar across signal lane (entry side, y 0..35)
+        ctx.fillStyle = "#faf6ef";
+        ctx.fillRect(arm.stopDistPx - 4, 0, 8, 35);
+        ctx.restore();
+      });
+      // yield shark-teeth on each free-left arc
+      arms.forEach(function (arm) {
+        var g = arm.routes["F|L"];
+        if (!g) return;
+        var sy = g.holdS !== undefined ? g.holdS : g.sTurn - 2.5;
+        var pt = { x: g.spawnPt.x + g.h[0] * sy * PXM, y: g.spawnPt.y + g.h[1] * sy * PXM, ang: Math.atan2(g.h[1], g.h[0]) };
         var hx = Math.cos(pt.ang), hy = Math.sin(pt.ang), px = -hy, py = hx;
         ctx.fillStyle = "rgba(250,246,239,0.85)";
         ctx.beginPath();
@@ -929,44 +1084,69 @@
         ctx.closePath(); ctx.fill();
       });
       // vehicles
-      ["E", "W", "N", "S"].forEach(function (ap) {
-        state.queues[ap].forEach(function (v) { drawVehicle(ap, v); });
+      arms.forEach(function (arm) {
+        state.queues[arm.name].forEach(function (v) { drawVehicle(arm, v); });
       });
-      // signal heads: far-side primary + near-side secondary per approach (equal per arm)
-      ["W", "E", "N", "S"].forEach(function (ap) {
-        drawHead(APPROACHES[ap].farHead[0], APPROACHES[ap].farHead[1], ap);
-        drawHead(APPROACHES[ap].nearHead[0], APPROACHES[ap].nearHead[1], ap);
+      // signal heads: per arm — signal lane near+far, free-left flashing head
+      arms.forEach(function (arm) {
+        var sig = armSig(arm.name);
+        function ptAt(distPx, offPx) {
+          return { x: CX + arm.u[0] * distPx + arm.Lv[0] * offPx,
+                   y: CY + arm.u[1] * distPx + arm.Lv[1] * offPx };
+        }
+        var hd = arm.stopDistPx + 14;
+        var nearS = ptAt(hd, 17.5), farS = ptAt(-hd, 17.5);
+        drawHead(nearS.x, nearS.y, arm.h, sig, arm.routes["S|R"] ? "rightSolid" : null);
+        drawHead(farS.x, farS.y, arm.h, sig, null);
+        if (arm.routes["F|L"]) {
+          var nearF = ptAt(hd, 52.5);
+          drawHead(nearF.x, nearF.y, arm.h, "Y", "leftFlash");
+        }
       });
       ctx.fillStyle = "#faf6ef"; ctx.font = "700 15px system-ui";
       ctx.fillText(state.mode === "fixed" ? "FIXED TIME" : "ADAPTIVE", 14, 24);
     }
-    function counts(ap) {
-      return state.queues[ap].filter(function (v) { return !v.crossed; }).length;
+    function buildHudRows() {
+      var qr = document.getElementById("queueRows");
+      var pr = document.getElementById("armPlanRows");
+      if (!qr || !pr) return;
+      qr.innerHTML = arms.map(function (a) {
+        return '<div class="q-row"><span>' + a.name + '</span><div class="q-track">' +
+          '<div class="q-fill" id="q-' + a.name + '" style="background:#38bdf8"></div></div>' +
+          '<span id="qn-' + a.name + '">0</span></div>';
+      }).join("");
+      pr.innerHTML = arms.map(function (a) {
+        return '<div class="q-row" style="grid-template-columns:64px 1fr 168px;"><span>' + a.name +
+          ' PLAN</span><div class="q-track"><div class="q-fill" id="plan-' + a.name +
+          'Bar" style="background:#38bdf8"></div></div><span id="plan-' + a.name +
+          'n" style="font-size:12px;color:#d6d3d1;">—</span></div>';
+      }).join("");
     }
     var lastHud = 0;
-    function hud(now) {
-      if (now - lastHud < 150) return; lastHud = now;
-      var map = [["E", "qE", "qEn"], ["W", "qW", "qWn"], ["N", "qN", "qNn"], ["S", "qS", "qSn"]];
-      map.forEach(function (m) {
-        var n = counts(m[0]);
-        document.getElementById(m[1]).style.width = Math.min(100, n * 5) + "%";
-        document.getElementById(m[2]).textContent = n;
+    function hud(now, force) {
+      if (!force && now - lastHud < 150) return; lastHud = now;
+      arms.forEach(function (a) {
+        var n = signalDemand(a.name);
+        var qb = document.getElementById("q-" + a.name);
+        if (qb) qb.style.width = Math.min(100, n * 12) + "%";
+        var qn = document.getElementById("qn-" + a.name);
+        if (qn) qn.textContent = n;
       });
       document.getElementById("avgWait").textContent = state.done ? (state.waitSum / state.done).toFixed(1) + "s" : "—";
       document.getElementById("doneN").textContent = state.done + " done";
-      var lbl = { G: "GREEN", Y: "YELLOW", R: "RED" };
       document.getElementById("phaseLbl").textContent =
-        "EW " + lbl[axisSignal("EW")] + " · NS " + lbl[axisSignal("NS")] +
-        (state.phase === "ALLRED" ? " (all-red)" : state.phase === "GREEN" ? " · left turns open" : "");
+        "ACTIVE " + state.activeArm + " " + state.phase + " · free-left always (yield)";
       document.getElementById("physStat").textContent =
         "min gap " + (state.minGap === 99 ? "—" : state.minGap.toFixed(1) + "m") +
-        " · red entries " + state.redEntries + " · yield viol " + state.yieldViolations + " · clamps " + state.safeguards;
+        " · red " + state.redEntries + " · yield viol " + state.yieldViolations + " · clamps " + state.safeguards;
       if (state.plan) {
-        [["EW", "planEWBar", "planEWn"], ["NS", "planNSBar", "planNSn"]].forEach(function (m) {
-          var axis = m[0], p = state.plan[axis];
+        arms.forEach(function (a) {
+          var axis = a.name, p = state.plan[axis];
           var planned = state.mode === "fixed" ? 20 : p.green;
-          var active = axis === state.axis;
-          var bar = document.getElementById(m[1]);
+          var active = axis === state.activeArm;
+          var bar = document.getElementById("plan-" + axis + "Bar");
+          var txtEl = document.getElementById("plan-" + axis + "n");
+          if (!bar || !txtEl) return;
           var pct = active
             ? (state.phase === "GREEN" ? Math.min(100, state.phaseT / state.phaseDur * 100) : 100)
             : Math.min(100, planned / MAX_GREEN * 100);
@@ -978,7 +1158,7 @@
           if (active && state.phase === "GREEN") {
             txt += " · " + Math.max(0, state.phaseDur - state.phaseT).toFixed(0) + "s left";
           }
-          document.getElementById(m[2]).textContent = txt;
+          txtEl.textContent = txt;
           bar.title = Object.keys(p.counts).map(function (k) { return k + "×" + p.counts[k]; }).join(" ") || "empty";
         });
       }
@@ -1004,30 +1184,36 @@
       document.getElementById("modeAdaptive").setAttribute("aria-pressed", mode === "adaptive");
       if (state.phase === "GREEN") {
         computePlan();
-        state.phaseDur = mode === "fixed" ? 20 : state.plan[state.axis].green;
+        state.phaseDur = mode === "fixed" ? 20 : state.plan[state.activeArm].green;
       }
     }
     document.getElementById("modeFixed").addEventListener("click", function () { setMode("fixed"); });
     document.getElementById("modeAdaptive").addEventListener("click", function () { setMode("adaptive"); });
-    ["ewDemand", "nsDemand"].forEach(function (id) {
-      document.getElementById(id).addEventListener("input", function (e) {
-        document.getElementById(id === "ewDemand" ? "ewVal" : "nsVal").textContent = e.target.value;
-      });
+    document.getElementById("geomSel").addEventListener("change", function () {
+      var prevMode = state.mode;
+      reset(prevMode);
+      if (prevMode === "adaptive") setMode("adaptive");
+      draw(); hud(0, true);
+    });
+    document.getElementById("demandRange").addEventListener("input", function (e) {
+      document.getElementById("demandVal").textContent = e.target.value;
     });
     var playBtn = document.getElementById("playBtn");
     playBtn.addEventListener("click", function () {
       state.playing = !state.playing;
       playBtn.textContent = state.playing ? "❚❚ Pause" : "▶ Play";
     });
-    document.getElementById("resetBtn").addEventListener("click", function () { reset(); draw(); hud(99999); });
+    document.getElementById("resetBtn").addEventListener("click", function () { reset(state.mode); draw(); hud(0, true); });
     reset();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       state.playing = false; playBtn.textContent = "▶ Play";
     }
-    draw(); hud(99999);
+    draw(); hud(0, true);
     requestAnimationFrame(loop);
     // Debug/testing handle (used by headless physics verification)
-    window.__junctionSim = { getState: function () { return state; }, step: step, reset: reset, setMode: setMode, pathPoint: pathPoint };
+    window.__junctionSim = { getState: function () { return state; }, step: step, reset: reset,
+                             setMode: setMode, yieldBlocked: yieldBlocked, yieldSOf: yieldSOf,
+                             pathPoint: function (armName, v) { return pathPoint(armsByName[armName], v); } };
   })();
 
 </script>
