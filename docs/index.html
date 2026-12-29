@@ -160,9 +160,9 @@
           </div>
           <label for="geomSel">Junction geometry</label>
           <select id="geomSel">
-            <option value="4way" selected>4-way (N · E · S · W)</option>
-            <option value="3way">3-way T (N · E · W)</option>
-            <option value="5way">5-way (+ SW diagonal)</option>
+            <option value="4way" selected>4-way · square (N · E · S · W)</option>
+            <option value="3way">3-way · triangle (N · SE · SW)</option>
+            <option value="5way">5-way · pentagon (N · E · SE · SW · W)</option>
           </select>
           <label for="demandRange">Demand per arm · <span id="demandVal">9</span> veh/min</label>
           <input id="demandRange" type="range" min="4" max="26" value="9" />
@@ -189,7 +189,7 @@
             <button id="playBtn" type="button">❚❚ Pause</button>
             <button id="resetBtn" type="button">Reset</button>
           </div>
-          <p class="sim-note"><span class="tag sim">ILLUSTRATION</span><br/>Same rule on every arm (left-hand traffic): the signal lane carries straight + right turns and moves only on that arm's green; the free-left lane turns left at any time and yields where it merges (flashing-amber arrow). One arm at a time, clockwise; green sized by the production formula (<code>engine.py</code>): 2 s startup + Σ queued×headway (<code>classes.yaml</code>), demand-share capped (120 s budget), 15 s floor, bounds 7–50 s; gaps out early when the queue discharges. Buses/trucks go straight only (turn sweep). Teaching model, not field-calibrated.</p>
+          <p class="sim-note"><span class="tag sim">ILLUSTRATION</span><br/>Same rule on every arm (left-hand traffic): the signal lane carries straight + right turns and moves only on that arm's green; the free-left lane turns left at any time and yields where it merges. One signal per arm shows direction arrows (straight/right lit on green, left flashing amber). One arm at a time, clockwise; green sized by the production formula (<code>engine.py</code>): 2 s startup + Σ queued×headway (<code>classes.yaml</code>), demand-share capped (120 s budget), 15 s floor, bounds 7–50 s; gaps out early when the queue discharges. Buses/trucks go straight only (turn sweep). Teaching model, not field-calibrated.</p>
         </div>
       </div>
     </div>
@@ -278,10 +278,12 @@
       truck: ["#dc2626", "#2563eb", "#f59e0b", "#059669", "#e2e8f0"]
     };
     // Geometry presets mirror configs/evals/scenarios.yaml geometries.
+    // Regular-polygon arm placement: arms at bearings i*360/n starting north
+    // (3-way triangle, 4-way square, 5-way pentagon).
     var GEOMS = {
       "4way": [["N", 0], ["E", 90], ["S", 180], ["W", 270]],
-      "3way": [["N", 0], ["E", 90], ["W", 270]],
-      "5way": [["N", 0], ["E", 90], ["S", 180], ["SW", 225], ["W", 270]]
+      "3way": [["N", 0], ["SE", 120], ["SW", 240]],
+      "5way": [["N", 0], ["E", 72], ["SE", 144], ["SW", 216], ["W", 288]]
     };
     var seed = 987654321;
     function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
@@ -310,6 +312,7 @@
                     stopS: (edgePx - STOP_DIST_PX) / PXM, moves: {}, routes: {} };
         arms.push(arm); armsByName[name] = arm;
       });
+      arms.sort(function (x, y) { return x.bearing - y.bearing; }); // ring order (clockwise from north)
       // Stop-bar distance per arm: never stop vehicles on a neighbouring arm's
       // exit-lane crossing (diagonal arms cross those lanes before the box).
       arms.forEach(function (arm, idx) {
@@ -338,12 +341,14 @@
         arms.forEach(function (o) {
           if (o === arm) return;
           var d = o.u[0] * arm.h[0] + o.u[1] * arm.h[1];
-          if (d > bestDot) { bestDot = d; best = o; }
+          if (d > bestDot + 1e-9) { bestDot = d; best = o; } // epsilon: first in ring order wins ties
         });
         arm.moves.straight = best;
-        // left (near-side): exit arm bearing closest to bearing+90 (driver's left)
-        arm.moves.left = nearestBearingArm(arm, (arm.bearing + 90) % 360, 50);
-        arm.moves.right = nearestBearingArm(arm, (arm.bearing + 270) % 360, 50);
+        // ring neighbours: driver's left exit = next arm clockwise, right = previous
+        var idx2 = arms.indexOf(arm);
+        var nxt = arms[(idx2 + 1) % arms.length], prv = arms[(idx2 - 1 + arms.length) % arms.length];
+        arm.moves.left = circDiff(nxt.bearing, arm.bearing) <= 135 ? nxt : null;
+        arm.moves.right = circDiff(prv.bearing, arm.bearing) <= 135 ? prv : null;
       });
       arms.forEach(function (arm) {
         arm.routes["F|L"] = arm.moves.left ? buildRoute(arm, "F", "L") : null;
@@ -353,15 +358,6 @@
         if (arm.routes["S|S"] === null) arm.moves.straight = null;
         if (arm.routes["S|R"] === null) arm.moves.right = null;
       });
-    }
-    function nearestBearingArm(self, ideal, tol) {
-      var best = null, bestD = tol;
-      arms.forEach(function (o) {
-        if (o === self) return;
-        var d = circDiff(o.bearing, ideal);
-        if (d <= bestD) { bestD = d; best = o; }
-      });
-      return best;
     }
     function exitQ0(exitArm, offM) {
       var lv = [exitArm.u[1], -exitArm.u[0]]; // left of exit heading
@@ -492,8 +488,12 @@
         var dest = resolveSignalDest(arm, pair[1]);
         if (!dest) return;
         var route = arm.routes["S|" + dest];
-        state.queues[arm.name].push(mkVeh(pair[0], arm, "S", dest, s, 0, route));
-        s -= CLASSES[pair[0]].len + CLASSES[pair[0]].s0 + 0.8;
+        var cls = pair[0];
+        // long vehicles skip steep bends (rear sweep crosses the free lane)
+        if (CLASSES[cls].len >= 8 && route.type === "bezier" &&
+            (route.h[0] * route.uExit[0] + route.h[1] * route.uExit[1]) < 0.707) cls = "car";
+        state.queues[arm.name].push(mkVeh(cls, arm, "S", dest, s, 0, route));
+        s -= CLASSES[cls].len + CLASSES[cls].s0 + 0.8;
       });
       // free-left lane
       if (arm.routes["F|L"]) {
@@ -688,7 +688,8 @@
           });
         });
       }
-      // signal vehicles in/approaching an arc exiting to a ring-adjacent arm block entry
+      // signal vehicles in/approaching an arc block entry on a time basis:
+      // their swept path crosses this arc near the merge zone
       var myExitIdx2 = arms.findIndex(function (x) { return x.name === g.exitArm; });
       arms.forEach(function (fa) {
         state.queues[fa.name].forEach(function (u) {
@@ -696,10 +697,20 @@
           var eIdx = arms.findIndex(function (x) { return x.name === u.route.exitArm; });
           var cyc2 = Math.abs(eIdx - myExitIdx2);
           if (cyc2 !== 0 && cyc2 !== 1 && cyc2 !== arms.length - 1) return;
-          if (u.s < u.route.sTurn - 18 || u.s >= u.route.sExitStart + u.len) return;
-          if (u.v < 1.0 && u.s < u.route.sTurn) return; // queued at red: not a threat yet
-          var pp = pathPoint(fa, u);
-          if (Math.hypot(pp.x - CX, pp.y - CY) < 160) blocked = true;
+          var dArc = u.route.sTurn - u.s;
+          if (dArc <= 0) {
+            if (u.s < u.route.sExitStart + u.len) blocked = true;
+            return;
+          }
+          if (dArc > 32) return;
+          if (u.dest !== "S") return; // right-turners have their own yield checks above
+          var ppF = pathPoint(fa, u);
+          if (Math.hypot(ppF.x - CX, ppF.y - CY) >= 170) return; // still far from the junction zone
+          var cu3 = CLASSES[u.cls];
+          var tF = u.v >= cu3.v0 ? dArc / u.v
+                 : (-u.v + Math.sqrt(u.v * u.v + 2 * cu3.a * dArc)) / cu3.a;
+          if (armSig(fa.name) === "R" && u.v < 1.0) tF = Math.max(tF, 7); // queued at red: won't enter the arc soon
+          if (tF < tMine + 0.7) blocked = true;
         });
       });
       // adjacent arms' free-left arcs can cross this one (5-way especially):
@@ -786,6 +797,10 @@
         if (!dest) return;
       }
       var route = arm.routes[laneType + "|" + dest];
+      if (!route) return;
+      // long vehicles skip steep bends (rear sweep crosses the free lane)
+      if (c.len >= 8 && route.type === "bezier" &&
+          (route.h[0] * route.uExit[0] + route.h[1] * route.uExit[1]) < 0.707) return;
       var rearMost = null;
       state.queues[arm.name].forEach(function (v) {
         if (v.laneType !== laneType) return;
@@ -916,7 +931,9 @@
         }
       });
     }
-    function drawHead(cx, cy, heading, sigChar, arrowMode) {
+    // One signal head per arm: R/Y/G lamps plus direction arrows in front of
+    // the box (straight/right lit on green, left arrow flashing amber = free).
+    function drawHead(cx, cy, heading, sigChar, opts) {
       var dir = heading, right = [-dir[1], dir[0]];
       var litIdx = sigChar === "R" ? 0 : sigChar === "Y" ? 1 : 2;
       var cols = ["#ef4444", "#f59e0b", "#22c55e"];
@@ -933,28 +950,34 @@
       ctx.closePath();
       ctx.fillStyle = "#14110d"; ctx.fill();
       ctx.strokeStyle = "#000"; ctx.lineWidth = 1.5; ctx.stroke();
-      if (arrowMode !== "leftFlash") {
-        for (var k = 0; k < 3; k++) {
-          var off = (k - 1) * 13;
-          ctx.globalAlpha = k === litIdx ? 1 : 0.16;
-          ctx.fillStyle = cols[k];
-          ctx.beginPath(); ctx.arc(cx + right[0] * off, cy + right[1] * off, 5.2, 0, 7); ctx.fill();
-          ctx.globalAlpha = 1;
-        }
+      for (var k = 0; k < 3; k++) {
+        var off = (k - 1) * 13;
+        ctx.globalAlpha = k === litIdx ? 1 : 0.16;
+        ctx.fillStyle = cols[k];
+        ctx.beginPath(); ctx.arc(cx + right[0] * off, cy + right[1] * off, 5.2, 0, 7); ctx.fill();
+        ctx.globalAlpha = 1;
       }
-      if (arrowMode) {
-        var sign = arrowMode === "rightSolid" ? 1 : -1;
-        var flashOn = Math.floor(state.t * 2) % 2 === 0;
-        var lit = arrowMode === "rightSolid" ? (sigChar === "G") : flashOn;
-        var ax0 = cx + right[0] * sign * 30, ay0 = cy + right[1] * sign * 30;
-        ctx.globalAlpha = lit ? 1 : 0.15;
-        ctx.fillStyle = arrowMode === "rightSolid" ? "#22c55e" : "#f59e0b";
+      function arrowAt(offR, avec, color, alpha) {
+        var ax0 = cx + right[0] * offR + dir[0] * 14, ay0 = cy + right[1] * offR + dir[1] * 14;
+        var pv = [-avec[1], avec[0]];
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.moveTo(ax0 + right[0] * sign * 8, ay0 + right[1] * sign * 8);
-        ctx.lineTo(ax0 - right[0] * sign * 4 - dir[0] * 6, ay0 - right[1] * sign * 4 - dir[1] * 6);
-        ctx.lineTo(ax0 - right[0] * sign * 4 + dir[0] * 6, ay0 - right[1] * sign * 4 + dir[1] * 6);
+        ctx.moveTo(ax0 + avec[0] * 9, ay0 + avec[1] * 9);
+        ctx.lineTo(ax0 - avec[0] * 3 + pv[0] * 6.5, ay0 - avec[1] * 3 + pv[1] * 6.5);
+        ctx.lineTo(ax0 - avec[0] * 3 - pv[0] * 6.5, ay0 - avec[1] * 3 - pv[1] * 6.5);
         ctx.closePath(); ctx.fill();
         ctx.globalAlpha = 1;
+      }
+      if (opts.left) {
+        var flashOn = Math.floor(state.t * 2) % 2 === 0;
+        arrowAt(-30, [-right[0], -right[1]], "#f59e0b", flashOn ? 1 : 0.25);
+      }
+      if (opts.straight) {
+        arrowAt(0, dir, sigChar === "Y" ? "#f59e0b" : "#22c55e", sigChar === "R" ? 0.15 : 1);
+      }
+      if (opts.right) {
+        arrowAt(30, right, sigChar === "Y" ? "#f59e0b" : "#22c55e", sigChar === "R" ? 0.15 : 1);
       }
     }
     function drawVehicle(arm, v) {
@@ -1044,13 +1067,25 @@
       ctx.fillStyle = "#221e18"; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = "#1e3a2a";
       [[8, 8], [672, 8], [8, 452], [672, 452]].forEach(function (p) { ctx.fillRect(p[0], p[1], 80, 60); });
+      // central polygon pavement (apothem = stop-line distance)
+      ctx.fillStyle = "#2e2a22";
+      ctx.beginPath();
+      arms.forEach(function (arm, i) {
+        var nb = arms[(i + 1) % arms.length];
+        var midB = (arm.bearing + nb.bearing + (i === arms.length - 1 ? 360 : 0)) / 2;
+        var mr = midB * Math.PI / 180;
+        var vr = STOP_DIST_PX / Math.cos(Math.PI / arms.length);
+        var vx = CX + Math.sin(mr) * vr, vy = CY - Math.cos(mr) * vr;
+        if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+      });
+      ctx.closePath(); ctx.fill();
       // roads per arm (local frame: x = outward along arm, y = entry-left)
       arms.forEach(function (arm) {
         ctx.save();
         ctx.translate(CX, CY);
         ctx.rotate(Math.atan2(arm.u[1], arm.u[0]));
         ctx.fillStyle = "#2e2a22";
-        ctx.fillRect(-75, -70, arm.edgePx + 75, 140);
+        ctx.fillRect(70, -70, arm.edgePx - 65, 140);
         // lane dividers (entry divider y=+35, exit divider y=-35) + centre lines
         ctx.strokeStyle = "rgba(250,246,239,0.55)"; ctx.lineWidth = 2; ctx.setLineDash([16, 14]);
         [35, -35].forEach(function (y) {
@@ -1059,7 +1094,7 @@
         ctx.setLineDash([]);
         ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.5;
         [-3, 3].forEach(function (y) {
-          ctx.beginPath(); ctx.moveTo(-75, y); ctx.lineTo(arm.edgePx + 4, y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(70, y); ctx.lineTo(arm.edgePx + 4, y); ctx.stroke();
         });
         // crosswalk just outside stop bar
         ctx.fillStyle = "rgba(250,246,239,0.45)";
@@ -1087,21 +1122,18 @@
       arms.forEach(function (arm) {
         state.queues[arm.name].forEach(function (v) { drawVehicle(arm, v); });
       });
-      // signal heads: per arm — signal lane near+far, free-left flashing head
+      // one signal head per arm (median pole before the stop bar) with direction arrows + arm label
       arms.forEach(function (arm) {
         var sig = armSig(arm.name);
-        function ptAt(distPx, offPx) {
-          return { x: CX + arm.u[0] * distPx + arm.Lv[0] * offPx,
-                   y: CY + arm.u[1] * distPx + arm.Lv[1] * offPx };
-        }
-        var hd = arm.stopDistPx + 14;
-        var nearS = ptAt(hd, 17.5), farS = ptAt(-hd, 17.5);
-        drawHead(nearS.x, nearS.y, arm.h, sig, arm.routes["S|R"] ? "rightSolid" : null);
-        drawHead(farS.x, farS.y, arm.h, sig, null);
-        if (arm.routes["F|L"]) {
-          var nearF = ptAt(hd, 52.5);
-          drawHead(nearF.x, nearF.y, arm.h, "Y", "leftFlash");
-        }
+        var hp = { x: CX + arm.u[0] * (arm.stopDistPx + 14), y: CY + arm.u[1] * (arm.stopDistPx + 14) };
+        drawHead(hp.x, hp.y, arm.h, sig, {
+          straight: true,
+          right: !!arm.routes["S|R"],
+          left: !!arm.routes["F|L"]
+        });
+        ctx.fillStyle = "#faf6ef"; ctx.font = "700 13px system-ui"; ctx.textAlign = "center";
+        ctx.fillText(arm.name, hp.x - arm.h[0] * 22, hp.y - arm.h[1] * 22);
+        ctx.textAlign = "start";
       });
       ctx.fillStyle = "#faf6ef"; ctx.font = "700 15px system-ui";
       ctx.fillText(state.mode === "fixed" ? "FIXED TIME" : "ADAPTIVE", 14, 24);
