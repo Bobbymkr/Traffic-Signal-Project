@@ -67,6 +67,11 @@
   .q-row { display: grid; grid-template-columns: 52px 1fr 44px; align-items: center; gap: 10px; margin: 8px 0; color: #d6d3d1; }
   .q-track { height: 16px; background: #29241c; border-radius: 8px; overflow: hidden; border: 1px solid #3f3a30; }
   .q-fill { height: 100%; background: var(--amber); width: 0%; transition: width 0.25s linear; }
+  .plan-row { margin: 9px 0; color: #d6d3d1; }
+  .plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; margin-bottom: 4px; flex-wrap: wrap; }
+  .plan-head .plan-name { font-weight: 800; letter-spacing: 0.05em; color: #f5f5f4; }
+  .plan-head .plan-txt { color: #d6d3d1; font-variant-numeric: tabular-nums; }
+  .budget-line { font-size: 12px; color: #a8a29e; margin-top: 10px; font-variant-numeric: tabular-nums; }
   .sim-note { font-size: 13px; color: #a8a29e; margin-top: 16px; }
   .sim-btns { display: flex; gap: 10px; margin-top: 20px; }
   .sim-btns button { padding: 10px 20px; border-radius: 999px; border: 1px solid #57534e; background: transparent; color: #fff; font-weight: 700; cursor: pointer; }
@@ -183,13 +188,14 @@
             <div class="q-row" style="margin-top:14px;"><span>AVG WAIT</span><span id="avgWait" style="font-weight:800;color:#fbbf24;">— sim</span><span id="doneN" style="color:#a8a29e;">0 done</span></div>
             <div class="q-row"><span>PHASE</span><span id="phaseLbl" colspan="2" style="font-weight:800;color:#fbbf24;">EW green</span><span></span></div>
             <div class="q-row" style="grid-template-columns:52px 1fr;"><span>PHYSICS</span><span id="physStat" style="color:#a8a29e;">min gap — · red entries 0 · clamps 0</span></div>
-            <div id="armPlanRows" style="margin-top:14px;"></div>
+            <div id="budgetStat" class="budget-line"></div>
+            <div id="armPlanRows" style="margin-top:6px;"></div>
           </div>
           <div class="sim-btns">
             <button id="playBtn" type="button">❚❚ Pause</button>
             <button id="resetBtn" type="button">Reset</button>
           </div>
-          <p class="sim-note"><span class="tag sim">ILLUSTRATION</span><br/>Same rule on every arm (left-hand traffic): the signal lane carries straight + right turns and moves only on that arm's green; the free-left lane turns left at any time and yields where it merges. One signal per arm shows direction arrows (straight/right lit on green, left flashing amber). One arm at a time, clockwise; green sized by the production formula (<code>engine.py</code>): 2 s startup + Σ queued×headway (<code>classes.yaml</code>), demand-share capped (120 s budget), 15 s floor, bounds 7–50 s; gaps out early when the queue discharges. Buses/trucks go straight only (turn sweep). Teaching model, not field-calibrated.</p>
+          <p class="sim-note"><span class="tag sim">ILLUSTRATION</span><br/>Same rule on every arm (left-hand traffic): the signal lane carries straight + right turns and moves only on that arm's green; the free-left lane turns left at any time and yields where it merges. One signal per arm shows direction arrows (straight/right lit on green, left flashing amber). One arm at a time, clockwise; green sized by the production formula (<code>engine.py</code>): 2 s startup + Σ queued×headway (<code>classes.yaml</code>), demand-share capped with cycle budget <code>clamp(30×n, 90, 180) s</code> (90 s at 3-way, 120 s at 4-way matching <code>engine.py</code>, 150 s at 5-way), 15 s floor, demo bounds 7–50 s (city profiles use 10–60 to 15–90 s). Plan refreshes live every 0.5 sim-s with extension-only actuation during green and early gap-out when the queue discharges. Buses/trucks go straight only (turn sweep). Teaching model, not field-calibrated.</p>
         </div>
       </div>
     </div>
@@ -253,7 +259,9 @@
     var W = 760, H = 520, PXM = 10, CX = 380, CY = 260;
     var YELLOW_S = 3.5, ALLRED_S = 3.0, MIN_GREEN = 7, MAX_GREEN = 50;
     var HEADWAYS = { bicycle: 1.0, moto: 1.0, auto: 2.0, car: 2.0, bus: 3.2, truck: 3.2 };
-    var STARTUP_S = 2.0, CYCLE_BUDGET_S = 120.0, EFF_FLOOR_S = 15.0, BASE_GREEN_S = 30.0;
+    var STARTUP_S = 2.0, EFF_FLOOR_S = 15.0, BASE_GREEN_S = 30.0, FIXED_GREEN_S = 20.0;
+    var PLAN_REFRESH_S = 0.5;
+    function cycleBudgetFor(nArms) { return Math.max(90, Math.min(180, 30 * nArms)); }
     var STOP_DIST_PX = 78; // stop-bar distance from junction centre
     // Permissive merge uses a time-based gap check — see yieldBlocked().
     var CLASSES = {
@@ -512,9 +520,10 @@
       var queues = {};
       arms.forEach(function (a) { queues[a.name] = []; });
       state = {
-        t: 0, mode: keepMode || "fixed", activeArm: arms[0].name, phase: "GREEN", phaseT: 0, phaseDur: 20,
+        t: 0, mode: keepMode || "fixed", activeArm: arms[0].name, phase: "GREEN", phaseT: 0, phaseDur: FIXED_GREEN_S,
         queues: queues, spawnAcc: {}, done: 0, waitSum: 0, playing: true, doneLeft: 0,
-        redEntries: 0, safeguards: 0, minGap: 99, yieldViolations: 0, plan: null
+        redEntries: 0, safeguards: 0, minGap: 99, yieldViolations: 0, plan: null, planAcc: 0,
+        cycleBudget: cycleBudgetFor(arms.length)
       };
       arms.forEach(seedArm);
       computePlan();
@@ -546,23 +555,25 @@
           rawByArm[arm.name] = raw; totalRaw += raw;
         }
       });
+      var budget = cycleBudgetFor(arms.length);
+      state.cycleBudget = budget;
       arms.forEach(function (arm) {
         var raw = rawByArm[arm.name];
-        if (raw === null) plan[arm.name] = { raw: null, share: 0, ceiling: MAX_GREEN, green: BASE_GREEN_S, counts: {} };
+        if (raw === null) plan[arm.name] = { raw: null, share: 0, ceiling: MAX_GREEN, green: BASE_GREEN_S, budget: budget, counts: {} };
         else {
           var share = totalRaw > 0 ? raw / totalRaw : 0;
-          var ceiling = Math.max(EFF_FLOOR_S, Math.min(MAX_GREEN, CYCLE_BUDGET_S * share));
+          var ceiling = Math.max(EFF_FLOOR_S, Math.min(MAX_GREEN, budget * share));
           var green = Math.max(EFF_FLOOR_S, Math.max(MIN_GREEN, Math.min(MAX_GREEN, Math.min(raw, ceiling))));
-          plan[arm.name] = { raw: raw, share: share, ceiling: ceiling, green: green, counts: countsByArm[arm.name] };
+          plan[arm.name] = { raw: raw, share: share, ceiling: ceiling, green: green, budget: budget, counts: countsByArm[arm.name] };
         }
       });
       state.plan = plan;
       return plan;
     }
     function startGreen(armName) {
-      state.activeArm = armName; state.phase = "GREEN"; state.phaseT = 0;
+      state.activeArm = armName; state.phase = "GREEN"; state.phaseT = 0; state.planAcc = 0;
       computePlan();
-      state.phaseDur = state.mode === "fixed" ? 20 : state.plan[armName].green;
+      state.phaseDur = state.mode === "fixed" ? FIXED_GREEN_S : state.plan[armName].green;
       state.queues[armName].forEach(function (v) { v.committed = false; v.decided = false; });
     }
     function startYellow() {
@@ -813,6 +824,18 @@
     function step(dt) {
       state.t += dt;
       state.phaseT += dt;
+      state.planAcc = (state.planAcc || 0) + dt;
+      if (state.planAcc >= PLAN_REFRESH_S) {
+        state.planAcc = 0;
+        computePlan();
+        // Extension-only actuation during adaptive GREEN: grow up to live ceiling if queue builds
+        if (state.mode === "adaptive" && state.phase === "GREEN") {
+          var live = state.plan[state.activeArm];
+          if (live && live.raw !== null && live.green > state.phaseDur) {
+            state.phaseDur = Math.min(live.ceiling, live.green);
+          }
+        }
+      }
       if (state.phase === "GREEN") {
         var endGreen = state.phaseT >= state.phaseDur;
         if (state.mode === "adaptive" && state.phaseT >= MIN_GREEN &&
@@ -1148,10 +1171,10 @@
           '<span id="qn-' + a.name + '">0</span></div>';
       }).join("");
       pr.innerHTML = arms.map(function (a) {
-        return '<div class="q-row" style="grid-template-columns:64px 1fr 168px;"><span>' + a.name +
-          ' PLAN</span><div class="q-track"><div class="q-fill" id="plan-' + a.name +
-          'Bar" style="background:#38bdf8"></div></div><span id="plan-' + a.name +
-          'n" style="font-size:12px;color:#d6d3d1;">—</span></div>';
+        return '<div class="plan-row"><div class="plan-head"><span class="plan-name">' + a.name +
+          '</span><span class="plan-txt" id="plan-' + a.name + 'n">—</span></div>' +
+          '<div class="q-track"><div class="q-fill" id="plan-' + a.name +
+          'Bar" style="background:#38bdf8"></div></div></div>';
       }).join("");
     }
     var lastHud = 0;
@@ -1171,22 +1194,38 @@
       document.getElementById("physStat").textContent =
         "min gap " + (state.minGap === 99 ? "—" : state.minGap.toFixed(1) + "m") +
         " · red " + state.redEntries + " · yield viol " + state.yieldViolations + " · clamps " + state.safeguards;
+      var bs = document.getElementById("budgetStat");
+      if (bs) {
+        var bud = state.cycleBudget || cycleBudgetFor(arms.length);
+        bs.textContent = (state.mode === "fixed" ? "FIXED 20s applied" : "ADAPTIVE live") +
+          " · budget " + bud + "s (" + arms.length + "-way · " + (bud / arms.length).toFixed(0) + "s/arm) · bounds " + MIN_GREEN + "–" + MAX_GREEN + "s";
+      }
       if (state.plan) {
         arms.forEach(function (a) {
           var axis = a.name, p = state.plan[axis];
-          var planned = state.mode === "fixed" ? 20 : p.green;
+          var planned = state.mode === "fixed" ? FIXED_GREEN_S : p.green;
           var active = axis === state.activeArm;
           var bar = document.getElementById("plan-" + axis + "Bar");
           var txtEl = document.getElementById("plan-" + axis + "n");
           if (!bar || !txtEl) return;
           var pct = active
-            ? (state.phase === "GREEN" ? Math.min(100, state.phaseT / state.phaseDur * 100) : 100)
+            ? (state.phase === "GREEN" ? Math.min(100, state.phaseT / Math.max(state.phaseDur, 0.1) * 100) : 100)
             : Math.min(100, planned / MAX_GREEN * 100);
           bar.style.width = pct + "%";
+          bar.style.background = state.mode === "fixed"
+            ? (active ? "#a8a29e" : "#78716c")
+            : (active ? "#34d399" : "#f59e0b");
           var txt;
-          if (state.mode === "fixed") txt = "fixed 20s";
-          else if (p.raw === null) txt = "base 30s (empty)";
-          else txt = p.green.toFixed(1) + "s · raw " + p.raw.toFixed(1) + " · share " + Math.round(p.share * 100) + "%";
+          if (state.mode === "fixed") {
+            var ghost = p.raw === null
+              ? "adaptive base " + BASE_GREEN_S.toFixed(0) + "s (empty)"
+              : "would-be " + p.green.toFixed(1) + "s · raw " + p.raw.toFixed(1) + " · cap " + p.ceiling.toFixed(0) + "s · " + Math.round(p.share * 100) + "%";
+            txt = "fixed " + FIXED_GREEN_S + "s · " + ghost;
+          } else if (p.raw === null) {
+            txt = "base " + BASE_GREEN_S.toFixed(0) + "s (empty) · cap " + p.ceiling.toFixed(0) + "s";
+          } else {
+            txt = p.green.toFixed(1) + "s · raw " + p.raw.toFixed(1) + " · cap " + p.ceiling.toFixed(0) + "s · " + Math.round(p.share * 100) + "%";
+          }
           if (active && state.phase === "GREEN") {
             txt += " · " + Math.max(0, state.phaseDur - state.phaseT).toFixed(0) + "s left";
           }
@@ -1214,10 +1253,12 @@
       state.mode = mode;
       document.getElementById("modeFixed").setAttribute("aria-pressed", mode === "fixed");
       document.getElementById("modeAdaptive").setAttribute("aria-pressed", mode === "adaptive");
+      computePlan();
       if (state.phase === "GREEN") {
-        computePlan();
-        state.phaseDur = mode === "fixed" ? 20 : state.plan[state.activeArm].green;
+        state.phaseDur = mode === "fixed" ? FIXED_GREEN_S : state.plan[state.activeArm].green;
       }
+      draw();
+      hud(0, true);
     }
     document.getElementById("modeFixed").addEventListener("click", function () { setMode("fixed"); });
     document.getElementById("modeAdaptive").addEventListener("click", function () { setMode("adaptive"); });
@@ -1244,7 +1285,8 @@
     requestAnimationFrame(loop);
     // Debug/testing handle (used by headless physics verification)
     window.__junctionSim = { getState: function () { return state; }, step: step, reset: reset,
-                             setMode: setMode, yieldBlocked: yieldBlocked, yieldSOf: yieldSOf,
+                             setMode: setMode, computePlan: computePlan, cycleBudgetFor: cycleBudgetFor,
+                             yieldBlocked: yieldBlocked, yieldSOf: yieldSOf,
                              pathPoint: function (armName, v) { return pathPoint(armsByName[armName], v); } };
   })();
 
