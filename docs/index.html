@@ -272,7 +272,8 @@
             <div>
               <label for="mixSel">Vehicle mix</label>
               <select id="mixSel">
-                <option value="mixed" selected>Mixed Indian traffic</option>
+                <option value="city" selected>City profile mix</option>
+                <option value="mixed">Mixed Indian traffic</option>
                 <option value="car">Car-heavy</option>
                 <option value="bus">Bus/truck-heavy</option>
               </select>
@@ -297,7 +298,7 @@
           </div>
           <details class="sim-details">
             <summary><span><span class="tag sim" style="margin-top:0;margin-right:8px;">ILLUSTRATION</span> Model rules &amp; ceiling formula</span><span>▾</span></summary>
-            <p class="sim-note">Same rule on every arm (left-hand traffic, 1-arm protected phasing so right-turners never collide head-on with opposing straight traffic): the signal lane carries straight + right turns and moves on that arm's green; the free-left lane turns left continuously when its merge is clear (e.g., East → South during South green). Fixed mode holds a static 20 s timer with detection off. Clicking <b>Adaptive</b> enables live per-arm vehicle detection (50 m ROI, per-class counts) driving <code>engine.py</code>: 2 s startup + Σ detected×headway (<code>classes.yaml</code>) + right-turn crossing clearance, <code>DemandShareCap</code> ceiling with budget <code>clamp(30×n, 90, 180) s</code> (120 s at 4-way matches <code>engine.py</code>; scaled for per-arm phasing up to 8 arms), 15 s floor, city bounds, <code>_maybe_preempt</code> (&gt;25% surge early-cut), starvation-bounded order, and <code>SafetyEnvelope</code> cycle checks.</p>
+            <p class="sim-note">Same rule on every arm (left-hand traffic, 1-arm protected phasing so right-turners never collide head-on with opposing straight traffic): the signal lane carries straight + right turns and moves on that arm's green; the free-left lane turns left continuously when its merge is clear (e.g., East → South during South green). Fixed mode holds a static 20 s timer with detection off. Clicking <b>Adaptive</b> enables live per-arm vehicle detection (50 m ROI, per-class counts) driving <code>engine.py</code>: 2 s startup + Σ detected×per-city headway (<code>CityProfile.discharge_headways</code>) + right-turn crossing clearance, <code>DemandShareCap</code> ceiling with per-city budget (<code>CityProfile.cycle_budget_s</code> scaled × N/4), 15 s floor, city min/max/yellow/all-red bounds, weather &amp; discipline speed multipliers, city vehicle mix, <code>_maybe_preempt</code> (&gt;25% surge early-cut), starvation-bounded order, and <code>SafetyEnvelope</code> cycle checks.</p>
           </details>
         </div>
       </div>
@@ -441,22 +442,67 @@
   (function () {
     var cv = document.getElementById("junction"), ctx = cv.getContext("2d");
     var W = 760, H = 520, PXM = 10, CX = 380, CY = 260;
-    var YELLOW_S = 3.5, ALLRED_S = 3.0;
+    var WEATHER_MULT = {
+      "clear":         { speed: 1.00, decel: 1.00, label: "clear" },
+      "light_rain":    { speed: 0.85, decel: 0.85, label: "light_rain" },
+      "heavy_monsoon": { speed: 0.65, decel: 0.70, label: "heavy_monsoon" },
+      "waterlogged":   { speed: 0.45, decel: 0.55, label: "waterlogged" }
+    };
+    var DISCIPLINE_MULT = {
+      "disciplined":      { speed: 0.90, label: "disciplined" },
+      "typical_urban":    { speed: 1.00, label: "typical_urban" },
+      "aggressive_metro": { speed: 1.15, label: "aggressive_metro" }
+    };
     var CITY_BOUNDS = {
-      "default":       { min: 7,  max: 50, label: "default" },
-      "tier2_default": { min: 10, max: 60, label: "tier2_default" },
-      "bangalore":     { min: 10, max: 70, label: "bangalore" },
-      "delhi":         { min: 15, max: 80, label: "delhi" },
-      "mumbai":        { min: 15, max: 90, label: "mumbai" }
+      "default": {
+        min: 7, max: 50, yellow: 5, allRed: 2, budgetS: 120,
+        weather: "clear", preset: "typical_urban", label: "default",
+        headways: { bicycle: 1.0, moto: 1.0, auto: 2.0, car: 2.0, bus: 3.2, truck: 3.2 },
+        mix: null
+      },
+      "tier2_default": {
+        min: 10, max: 60, yellow: 5, allRed: 2, budgetS: 100,
+        weather: "clear", preset: "typical_urban", label: "tier2_default",
+        headways: { bicycle: 1.0, moto: 1.0, auto: 2.0, car: 2.0, bus: 3.2, truck: 3.2 },
+        mix: [["car", .55], ["moto", .17], ["auto", .10], ["bus", .06], ["truck", .09], ["bicycle", .03]]
+      },
+      "bangalore": {
+        min: 10, max: 70, yellow: 5, allRed: 2, budgetS: 120,
+        weather: "light_rain", preset: "typical_urban", label: "bangalore",
+        headways: { bicycle: 1.0, moto: 0.9, auto: 1.9, car: 2.0, bus: 3.2, truck: 3.2 },
+        mix: [["car", .55], ["moto", .22], ["auto", .07], ["bus", .085], ["truck", .055], ["bicycle", .02]]
+      },
+      "delhi": {
+        min: 15, max: 80, yellow: 5, allRed: 2, budgetS: 140,
+        weather: "clear", preset: "typical_urban", label: "delhi",
+        headways: { bicycle: 1.0, moto: 1.0, auto: 2.0, car: 1.95, bus: 3.0, truck: 3.2 },
+        mix: [["car", .50], ["moto", .20], ["auto", .08], ["bus", .11], ["truck", .08], ["bicycle", .03]]
+      },
+      "mumbai": {
+        min: 15, max: 90, yellow: 5, allRed: 3, budgetS: 150,
+        weather: "heavy_monsoon", preset: "aggressive_metro", label: "mumbai",
+        headways: { bicycle: 1.1, moto: 0.95, auto: 2.1, car: 2.1, bus: 3.4, truck: 3.5 },
+        mix: [["car", .45], ["moto", .25], ["auto", .12], ["bus", .09], ["truck", .06], ["bicycle", .03]]
+      }
     };
     function activeBounds() {
       var sel = document.getElementById("citySel");
       return CITY_BOUNDS[sel ? sel.value : "default"] || CITY_BOUNDS["default"];
     }
+    function envMultFor(bnd) {
+      var wm = WEATHER_MULT[bnd.weather] || WEATHER_MULT["clear"];
+      var dm = DISCIPLINE_MULT[bnd.preset] || DISCIPLINE_MULT["typical_urban"];
+      return { vMult: wm.speed * dm.speed, bMult: wm.decel };
+    }
     var HEADWAYS = { bicycle: 1.0, moto: 1.0, auto: 2.0, car: 2.0, bus: 3.2, truck: 3.2 };
     var STARTUP_S = 2.0, RIGHT_CROSS_S = 0.5, EFF_FLOOR_S = 15.0, BASE_GREEN_S = 30.0, FIXED_GREEN_S = 20.0;
     var PLAN_REFRESH_S = 0.5;
-    function cycleBudgetFor(nArms) { return Math.max(90, Math.min(180, 30 * nArms)); }
+    function cycleBudgetFor(nArms) {
+      var base = activeBounds().budgetS || 120;
+      var lo = Math.min(90, Math.round(base * 0.75));
+      var hi = Math.max(180, Math.round(base * 1.5));
+      return Math.max(lo, Math.min(hi, Math.round(base * nArms / 4)));
+    }
     function armDemandScale(arm) {
       var imb = document.getElementById("imbalanceSel");
       if (imb && imb.value === "heavy_n" && arms.length && arm.name === arms[0].name) return 3.0;
@@ -511,7 +557,9 @@
     var seed = 987654321;
     function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
     function pickClass(mix) {
-      var r = rnd(), acc = 0, table = MIXES[mix];
+      var bnd = activeBounds();
+      var table = (mix === "city" && bnd.mix) ? bnd.mix : (MIXES[mix] || MIXES["mixed"]);
+      var r = rnd(), acc = 0;
       for (var i = 0; i < table.length; i++) { acc += table[i][1]; if (r <= acc) return table[i][0]; }
       return "car";
     }
@@ -794,7 +842,9 @@
     }
     function computePlan() {
       // Production formula per arm (engine._group_green_times + DemandShareCap + SafetyEnvelope):
-      // raw = startup + sum(detected_class * headway) + right-turn oncoming-lane clearance.
+      // raw = startup + sum(detected_class * city_headway) + right-turn oncoming-lane clearance.
+      var bnd = activeBounds();
+      var hws = bnd.headways || HEADWAYS;
       var plan = {}, rawByArm = {}, detByArm = {}, totalRaw = 0;
       arms.forEach(function (arm) {
         var det = detectArm(arm);
@@ -802,13 +852,12 @@
         if (det.total <= 0) rawByArm[arm.name] = null;
         else {
           var raw = STARTUP_S + det.rightCount * RIGHT_CROSS_S;
-          Object.keys(det.byClass).forEach(function (k) { raw += det.byClass[k] * HEADWAYS[k]; });
+          Object.keys(det.byClass).forEach(function (k) { raw += det.byClass[k] * (hws[k] || HEADWAYS[k]); });
           rawByArm[arm.name] = raw; totalRaw += raw;
         }
       });
       var budget = cycleBudgetFor(arms.length);
-      var bnd = activeBounds();
-      var maxCycleS = Math.max(240, arms.length * (bnd.max + YELLOW_S + ALLRED_S));
+      var maxCycleS = Math.max(240, arms.length * (bnd.max + bnd.yellow + bnd.allRed));
       var sumCycle = 0;
       state.cycleBudget = budget;
       state.maxCycleS = maxCycleS;
@@ -817,13 +866,13 @@
         var det = detByArm[arm.name];
         if (raw === null) {
           plan[arm.name] = { detected: 0, raw: null, share: 0, ceiling: bnd.max, green: BASE_GREEN_S, budget: budget, clamped: false, counts: {} };
-          sumCycle += BASE_GREEN_S + YELLOW_S + ALLRED_S;
+          sumCycle += BASE_GREEN_S + bnd.yellow + bnd.allRed;
         } else {
           var share = totalRaw > 0 ? raw / totalRaw : 0;
           var ceiling = Math.max(EFF_FLOOR_S, Math.min(bnd.max, budget * share));
           var green = Math.max(EFF_FLOOR_S, Math.max(bnd.min, Math.min(bnd.max, Math.min(raw, ceiling))));
           plan[arm.name] = { detected: det.total, raw: raw, share: share, ceiling: ceiling, green: green, budget: budget, clamped: raw > ceiling + 1e-9, counts: det.byClass };
-          sumCycle += green + YELLOW_S + ALLRED_S;
+          sumCycle += green + bnd.yellow + bnd.allRed;
         }
       });
       state.plan = plan;
@@ -1066,11 +1115,13 @@
       }
       return { gap: bestGap, v: bestV };
     }
-    function idmAccel(v, c, gap, leadV) {
-      var free = c.a * (1 - Math.pow(v.v / c.v0, 4));
+    function idmAccel(v, c, gap, leadV, v0Eff, bEff) {
+      var vTop = v0Eff || c.v0;
+      var bCap = bEff || c.b;
+      var free = c.a * (1 - Math.pow(v.v / vTop, 4));
       if (gap === Infinity) return Math.max(-6, Math.min(c.a, free));
       var dv = Math.max(0, v.v - leadV);
-      var sStar = c.s0 + Math.max(0, v.v * c.T + (v.v * dv) / (2 * Math.sqrt(c.a * c.b)));
+      var sStar = c.s0 + Math.max(0, v.v * c.T + (v.v * dv) / (2 * Math.sqrt(c.a * bCap)));
       var inter = -c.a * Math.pow(sStar / Math.max(gap, 0.05), 2);
       return Math.max(-6, Math.min(c.a, free + inter));
     }
@@ -1153,10 +1204,11 @@
         }
         if (endGreen) startYellow();
       } else if (state.phase === "YELLOW") {
-        if (state.phaseT >= YELLOW_S) { state.phase = "ALLRED"; state.phaseT = 0; }
+        if (state.phaseT >= activeBounds().yellow) { state.phase = "ALLRED"; state.phaseT = 0; }
       } else if (state.phase === "ALLRED") {
-        if (state.phaseT >= ALLRED_S && !boxOccupied()) startGreen(nextArmWithDemand());
+        if (state.phaseT >= activeBounds().allRed && !boxOccupied()) startGreen(nextArmWithDemand());
       }
+      var envStep = envMultFor(activeBounds());
       // spawning: demand slider is veh/min per arm; ~1/3 free-left, ~1/3 straight, ~1/3 right
       var dem = +document.getElementById("demandRange").value;
       arms.forEach(function (arm) {
@@ -1190,9 +1242,10 @@
             var gapY = holdS - v.s;
             if (gapY < gap) { gap = gapY; leadV = 0; }
           }
-          v.a = idmAccel(v, c, gap, leadV);
+          var v0Eff = c.v0 * envStep.vMult, bEff = c.b * envStep.bMult;
+          v.a = idmAccel(v, c, gap, leadV, v0Eff, bEff);
           v.v = Math.max(0, v.v + v.a * dt);
-          if (v.v > c.v0 * 1.35) v.v = c.v0 * 1.35;
+          if (v.v > v0Eff * 1.35) v.v = v0Eff * 1.35;
           v.s += v.v * dt;
           if (gap !== Infinity && gap > 0 && gap < state.minGap) state.minGap = gap;
           if (!v.crossed && v.v < 0.5) v.waited += dt;
@@ -1536,7 +1589,8 @@
         bs.textContent = state.mode === "fixed"
           ? "FIXED " + FIXED_GREEN_S + "s · static timer (detection & ceiling off)"
           : "ADAPTIVE live · budget " + bud + "s (" + arms.length + "-way · " + (bud / arms.length).toFixed(0) + "s/arm) · " +
-            bnd.label + " " + bnd.min + "–" + bnd.max + "s · gate " + (state.gateReason || "ok");
+            bnd.label + " " + bnd.min + "–" + bnd.max + "s (y" + bnd.yellow + "/r" + bnd.allRed + ") · " +
+            bnd.preset + " · " + bnd.weather + " · gate " + (state.gateReason || "ok");
       }
       if (state.plan) {
         arms.forEach(function (a) {
@@ -2153,6 +2207,7 @@
         state.phaseDur = state.plan[state.activeArm].green;
       }
       draw(); hud(0, true);
+      renderCeilingChart(activeBounds(), true);
     });
     document.getElementById("imbalanceSel").addEventListener("change", function () {
       var prevMode = state.mode;
