@@ -53,29 +53,80 @@
   .step .n { font-size: 13px; font-weight: 800; color: var(--amber); letter-spacing: 0.14em; }
   .step h3 { margin: 8px 0 8px; font-size: 20px; }
   .step p { margin: 0; color: var(--muted); font-size: 15px; }
-  .sim-shell { background: var(--dark); border-radius: 20px; padding: 24px; margin-top: 28px; color: #e7e5e4; box-shadow: 0 18px 50px rgba(28,25,23,0.22); }
-  .sim-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
-  @media (min-width: 980px) { .sim-grid { grid-template-columns: 760px 1fr; } }
+  .sim-shell { background: var(--dark); border-radius: 20px; padding: 20px 22px; margin-top: 24px; color: #e7e5e4; box-shadow: 0 18px 50px rgba(28,25,23,0.22); }
+  .sim-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+  @media (min-width: 980px) { .sim-grid { grid-template-columns: minmax(0, 650px) 1fr; } }
+  .sim-stage { min-width: 0; }
   canvas#junction { width: 100%; max-width: 760px; height: auto; display: block; background: #221e18; border-radius: 14px; border: 1px solid #3f3a30; }
-  .ctl label { display: block; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; color: #d6d3d1; margin: 18px 0 8px; text-transform: uppercase; }
+  .stage-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #242019; border: 1px solid #3f3a30; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .stage-btns { display: flex; gap: 8px; }
+  .stage-btns button { padding: 7px 14px; border-radius: 999px; border: 1px solid #57534e; background: transparent; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .stage-btns button:hover { border-color: var(--amber); }
+  .stage-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: #d6d3d1; }
+  .stage-meta strong { color: #fbbf24; }
+  .stage-box { background: #242019; border: 1px solid #3f3a30; border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-top: 12px; }
+  .stage-box-hdr { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #a8a29e; margin-bottom: 6px; }
+  #queueRows.is-many { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+  #queueRows.is-many .q-row { margin: 0; }
+  .ctl { min-width: 0; }
+  .ctl label { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #d6d3d1; margin: 0 0 5px; text-transform: uppercase; }
+  .ctl-block { margin-bottom: 12px; }
+  .ctl-grid { display: grid; grid-template-columns: 1fr; gap: 10px 12px; margin-bottom: 12px; }
+  @media (min-width: 480px) { .ctl-grid { grid-template-columns: 1fr 1fr; } }
   .ctl input[type="range"], .ctl select { width: 100%; accent-color: var(--amber); }
-  .ctl select { padding: 10px; border-radius: 10px; border: 1px solid #57534e; background: var(--dark-surface); color: #fff; }
-  .seg { display: flex; gap: 10px; }
-  .seg button { flex: 1; padding: 12px; border-radius: 999px; border: 1px solid #57534e; background: transparent; color: #e7e5e4; font-weight: 800; cursor: pointer; font-size: 15px; }
+  .ctl select { padding: 8px 10px; border-radius: 10px; border: 1px solid #57534e; background: var(--dark-surface); color: #fff; font-size: 13px; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid #57534e; background: transparent; color: #e7e5e4; font-weight: 800; cursor: pointer; font-size: 14px; }
   .seg button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #16130f; }
-  .readout { margin-top: 20px; font-size: 14px; }
-  .q-row { display: grid; grid-template-columns: 52px 1fr 44px; align-items: center; gap: 10px; margin: 8px 0; color: #d6d3d1; }
-  .q-track { height: 16px; background: #29241c; border-radius: 8px; overflow: hidden; border: 1px solid #3f3a30; }
+  .q-row { display: grid; grid-template-columns: 36px 1fr 24px; align-items: center; gap: 8px; margin: 5px 0; color: #d6d3d1; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .q-track { height: 10px; background: #1c1813; border-radius: 6px; overflow: hidden; border: 1px solid #3f3a30; }
   .q-fill { height: 100%; background: var(--amber); width: 0%; transition: width 0.25s linear; }
-  .plan-row { margin: 9px 0; color: #d6d3d1; }
-  .plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; margin-bottom: 4px; flex-wrap: wrap; }
+  #armPlanRows.is-many { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .plan-row { margin: 5px 0; color: #d6d3d1; }
+  #armPlanRows.is-many .plan-row { margin: 0; }
+  .plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11px; margin-bottom: 3px; flex-wrap: wrap; }
   .plan-head .plan-name { font-weight: 800; letter-spacing: 0.05em; color: #f5f5f4; }
   .plan-head .plan-txt { color: #d6d3d1; font-variant-numeric: tabular-nums; }
-  .budget-line { font-size: 12px; color: #a8a29e; margin-top: 10px; font-variant-numeric: tabular-nums; }
-  .sim-note { font-size: 13px; color: #a8a29e; margin-top: 16px; }
-  .sim-btns { display: flex; gap: 10px; margin-top: 20px; }
-  .sim-btns button { padding: 10px 20px; border-radius: 999px; border: 1px solid #57534e; background: transparent; color: #fff; font-weight: 700; cursor: pointer; }
-  .sim-btns button:hover { border-color: var(--amber); }
+  .budget-line { font-size: 11px; color: #a8a29e; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .sim-details { margin-top: 10px; border: 1px solid #3f3a30; border-radius: 12px; background: #242019; padding: 10px 12px; }
+  .sim-details summary { cursor: pointer; font-size: 12px; font-weight: 700; color: #fbbf24; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sim-details summary::-webkit-details-marker { display: none; }
+  .sim-note { font-size: 12px; color: #a8a29e; margin: 10px 0 0; line-height: 1.45; }
+  .tele-shell { background: #1b1712; border: 1px solid #3f3a30; border-radius: 20px; padding: 22px 24px; margin-top: 18px; color: #e7e5e4; box-shadow: 0 12px 34px rgba(28,25,23,0.14); }
+  .tele-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .tele-title { font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #fbbf24; }
+  .tele-sentence { margin: 10px 0 16px; padding: 12px 14px; border-radius: 12px; background: #242019; border-left: 4px solid var(--amber); font-size: 14px; color: #f5f5f4; line-height: 1.45; }
+  .tele-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .tele-kpi { background: #242019; border: 1px solid #3f3a30; border-radius: 14px; padding: 14px 16px; }
+  .tele-kpi .k { font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: #a8a29e; }
+  .tele-kpi .v { font-size: 20px; font-weight: 800; color: #faf6ef; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tele-kpi .s { font-size: 12px; color: #d6d3d1; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tele-charts { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
+  @media (min-width: 900px) { .tele-charts { grid-template-columns: 1fr 1fr; } }
+  .tele-card { background: #242019; border: 1px solid #3f3a30; border-radius: 14px; padding: 14px 16px; }
+  .tele-card h4 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #e7e5e4; }
+  .chart-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chart-wrap { position: relative; }
+  .tele-card canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #1c1813; cursor: crosshair; }
+  .chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 9px; font-size: 11px; color: #d6d3d1; font-variant-numeric: tabular-nums; }
+  .leg-btn { background: #1c1813; border: 1px solid #3f3a30; border-radius: 999px; padding: 3px 9px; color: #e7e5e4; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .leg-btn:hover { border-color: #78716c; }
+  .leg-btn.is-off { opacity: 0.42; }
+  .leg-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+  .norm-btn { background: #1c1813; border: 1px solid #57534e; border-radius: 999px; padding: 3px 10px; color: #d6d3d1; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .norm-btn[aria-pressed="true"] { border-color: var(--amber); color: #fbbf24; background: rgba(251,191,36,0.12); }
+  .chart-tip { position: absolute; pointer-events: none; z-index: 5; background: rgba(22,19,15,0.96); border: 1px solid #57534e; border-radius: 10px; padding: 8px 10px; font-size: 11px; line-height: 1.45; color: #f5f5f4; box-shadow: 0 8px 20px rgba(0,0,0,0.45); min-width: 175px; max-width: 245px; display: none; font-variant-numeric: tabular-nums; }
+  .chart-tip strong { color: #fbbf24; }
+  .tele-table-wrap { margin-top: 16px; overflow-x: auto; border: 1px solid #3f3a30; border-radius: 14px; background: #242019; }
+  table.tele-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.tele-table th, table.tele-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #332e26; white-space: nowrap; }
+  table.tele-table th { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #a8a29e; background: #1e1a15; }
+  table.tele-table tr:last-child td { border-bottom: none; }
+  table.tele-table tr.is-active { background: rgba(52, 211, 153, 0.10); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pill.ok { background: rgba(52,211,153,0.16); color: #34d399; }
+  .pill.clamp { background: rgba(245,158,11,0.18); color: #fbbf24; }
+  .pill.muted { background: rgba(168,162,158,0.16); color: #a8a29e; }
   .lib-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 26px; }
   .lib-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
   .lib-card h3 { margin: 8px 0 8px; }
@@ -156,47 +207,180 @@
     <p class="lead">One arm gets green at a time (straight + right turns from its signal lane); left turns run free from every arm and yield where they merge. Raise demand, switch geometry, then compare fixed vs adaptive — green follows the queue the production formula computes.</p>
     <div class="sim-shell">
       <div class="sim-grid">
-        <canvas id="junction" width="760" height="520" role="img" aria-label="Top-down animated simulation of an n-way junction: one arm green at a time for straight and right turns, free left turns yielding on merge"></canvas>
-        <div class="ctl">
-          <label>Control mode</label>
-          <div class="seg">
-            <button id="modeFixed" type="button" aria-pressed="true">Fixed time</button>
-            <button id="modeAdaptive" type="button" aria-pressed="false">Adaptive</button>
+        <div class="sim-stage">
+          <canvas id="junction" width="760" height="520" role="img" aria-label="Top-down animated simulation of an n-way junction: one arm green at a time for straight and right turns, free left turns yielding on merge"></canvas>
+          <div class="stage-bar" aria-live="off">
+            <div class="stage-btns">
+              <button id="playBtn" type="button">❚❚ Pause</button>
+              <button id="resetBtn" type="button">Reset</button>
+            </div>
+            <div class="stage-meta">
+              <span>WAIT <strong id="avgWait">— sim</strong> · <span id="doneN">0 done</span></span>
+              <span>PHASE <strong id="phaseLbl">EW green</strong></span>
+              <span id="physStat" style="color:#a8a29e;">min gap — · red 0 · yield viol 0 · preempts 0</span>
+            </div>
           </div>
-          <label for="geomSel">Junction geometry</label>
-          <select id="geomSel">
-            <option value="4way" selected>4-way · square (N · E · S · W)</option>
-            <option value="3way">3-way · triangle (N · SE · SW)</option>
-            <option value="5way">5-way · pentagon (N · E · SE · SW · W)</option>
-          </select>
-          <label for="demandRange">Demand per arm · <span id="demandVal">9</span> veh/min</label>
-          <input id="demandRange" type="range" min="4" max="26" value="9" />
-          <label for="mixSel">Vehicle mix</label>
-          <select id="mixSel">
-            <option value="mixed" selected>Mixed Indian traffic (default)</option>
-            <option value="car">Car-heavy</option>
-            <option value="bus">Bus/truck-heavy</option>
-          </select>
-          <label for="speedSel">Playback speed</label>
-          <select id="speedSel">
-            <option value="1">1× real time</option>
-            <option value="2">2×</option>
-            <option value="5" selected>5× (default)</option>
-          </select>
-          <div class="readout" aria-live="off">
+          <div class="stage-box" aria-live="off">
+            <div class="stage-box-hdr">Live Approach Queues</div>
             <div id="queueRows"></div>
-            <div class="q-row" style="margin-top:14px;"><span>AVG WAIT</span><span id="avgWait" style="font-weight:800;color:#fbbf24;">— sim</span><span id="doneN" style="color:#a8a29e;">0 done</span></div>
-            <div class="q-row"><span>PHASE</span><span id="phaseLbl" colspan="2" style="font-weight:800;color:#fbbf24;">EW green</span><span></span></div>
-            <div class="q-row" style="grid-template-columns:52px 1fr;"><span>PHYSICS</span><span id="physStat" style="color:#a8a29e;">min gap — · red entries 0 · clamps 0</span></div>
-            <div id="budgetStat" class="budget-line"></div>
-            <div id="armPlanRows" style="margin-top:6px;"></div>
           </div>
-          <div class="sim-btns">
-            <button id="playBtn" type="button">❚❚ Pause</button>
-            <button id="resetBtn" type="button">Reset</button>
-          </div>
-          <p class="sim-note"><span class="tag sim">ILLUSTRATION</span><br/>Same rule on every arm (left-hand traffic): the signal lane carries straight + right turns and moves only on that arm's green; the free-left lane turns left at any time and yields where it merges. One signal per arm shows direction arrows (straight/right lit on green, left flashing amber). One arm at a time, clockwise; green sized by the production formula (<code>engine.py</code>): 2 s startup + Σ queued×headway (<code>classes.yaml</code>), demand-share capped with cycle budget <code>clamp(30×n, 90, 180) s</code> (90 s at 3-way, 120 s at 4-way matching <code>engine.py</code>, 150 s at 5-way), 15 s floor, demo bounds 7–50 s (city profiles use 10–60 to 15–90 s). Plan refreshes live every 0.5 sim-s with extension-only actuation during green and early gap-out when the queue discharges. Buses/trucks go straight only (turn sweep). Teaching model, not field-calibrated.</p>
         </div>
+        <div class="ctl">
+          <div class="ctl-block">
+            <label>Control mode</label>
+            <div class="seg">
+              <button id="modeFixed" type="button" aria-pressed="true">Fixed time</button>
+              <button id="modeAdaptive" type="button" aria-pressed="false">Adaptive</button>
+            </div>
+          </div>
+          <div class="ctl-grid">
+            <div>
+              <label for="geomSel">Junction geometry</label>
+              <select id="geomSel">
+                <option value="3way">3-way · triangle (N · SE · SW)</option>
+                <option value="4way" selected>4-way · square (N · E · S · W)</option>
+                <option value="5way">5-way · pentagon (N · E · SE · SW · W)</option>
+                <option value="6way">6-way · hexagon (6 arms)</option>
+                <option value="7way">7-way · heptagon (7 arms)</option>
+                <option value="8way">8-way · octagon (8 arms)</option>
+              </select>
+            </div>
+            <div>
+              <label for="citySel">City profile bounds</label>
+              <select id="citySel">
+                <option value="default" selected>Default fallback (7–50 s)</option>
+                <option value="tier2_default">Tier-2 default (10–60 s)</option>
+                <option value="bangalore">Bangalore (10–70 s)</option>
+                <option value="delhi">Delhi (15–80 s)</option>
+                <option value="mumbai">Mumbai (15–90 s)</option>
+              </select>
+            </div>
+            <div>
+              <label for="imbalanceSel">Approach split</label>
+              <select id="imbalanceSel">
+                <option value="equal" selected>Balanced (1× every arm)</option>
+                <option value="heavy_n">Heavy North (3× on N)</option>
+              </select>
+            </div>
+            <div>
+              <label for="orderSel">Phase order policy</label>
+              <select id="orderSel">
+                <option value="clockwise" selected>Clockwise right-hand</option>
+                <option value="argmax">Argmax + starvation bound</option>
+              </select>
+            </div>
+            <div>
+              <label for="mixSel">Vehicle mix</label>
+              <select id="mixSel">
+                <option value="mixed" selected>Mixed Indian traffic</option>
+                <option value="car">Car-heavy</option>
+                <option value="bus">Bus/truck-heavy</option>
+              </select>
+            </div>
+            <div>
+              <label for="speedSel">Playback speed</label>
+              <select id="speedSel">
+                <option value="1">1× real time</option>
+                <option value="2">2×</option>
+                <option value="5" selected>5× (default)</option>
+              </select>
+            </div>
+          </div>
+          <div class="ctl-block">
+            <label for="demandRange">Demand per arm · <span id="demandVal">15</span> veh/min</label>
+            <input id="demandRange" type="range" min="4" max="30" value="15" />
+          </div>
+          <div class="stage-box" aria-live="off" style="margin-top:0;">
+            <div class="stage-box-hdr">Signal Plan &amp; Ceilings</div>
+            <div id="budgetStat" class="budget-line"></div>
+            <div id="armPlanRows"></div>
+          </div>
+          <details class="sim-details">
+            <summary><span><span class="tag sim" style="margin-top:0;margin-right:8px;">ILLUSTRATION</span> Model rules &amp; ceiling formula</span><span>▾</span></summary>
+            <p class="sim-note">Same rule on every arm (left-hand traffic, 1-arm protected phasing so right-turners never collide head-on with opposing straight traffic): the signal lane carries straight + right turns and moves on that arm's green; the free-left lane turns left continuously when its merge is clear (e.g., East → South during South green). Fixed mode holds a static 20 s timer with detection off. Clicking <b>Adaptive</b> enables live per-arm vehicle detection (50 m ROI, per-class counts) driving <code>engine.py</code>: 2 s startup + Σ detected×headway (<code>classes.yaml</code>) + right-turn crossing clearance, <code>DemandShareCap</code> ceiling with budget <code>clamp(30×n, 90, 180) s</code> (120 s at 4-way matches <code>engine.py</code>; scaled for per-arm phasing up to 8 arms), 15 s floor, city bounds, <code>_maybe_preempt</code> (&gt;25% surge early-cut), starvation-bounded order, and <code>SafetyEnvelope</code> cycle checks.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE TELEMETRY & EXPLAINABILITY UNDER SIMULATION -->
+    <div class="tele-shell" id="telePanel" aria-live="off">
+      <div class="tele-top">
+        <div class="tele-title">Live Telemetry &amp; Explainability</div>
+        <span class="tag sim" style="margin-top:0;">ILLUSTRATION · REAL-TIME READOUT</span>
+      </div>
+      <div class="tele-sentence" id="teleSentence">Waiting for simulation telemetry…</div>
+      <div class="tele-kpis">
+        <div class="tele-kpi">
+          <div class="k">Active Decision</div>
+          <div class="v" id="kpiPhaseVal">—</div>
+          <div class="s" id="kpiPhaseSub">—</div>
+        </div>
+        <div class="tele-kpi">
+          <div class="k">Avg Wait &amp; Flow</div>
+          <div class="v" id="kpiWaitVal">—</div>
+          <div class="s" id="kpiWaitSub">—</div>
+        </div>
+        <div class="tele-kpi">
+          <div class="k">Queued &amp; Preempts</div>
+          <div class="v" id="kpiQueueVal">—</div>
+          <div class="s" id="kpiQueueSub">—</div>
+        </div>
+        <div class="tele-kpi">
+          <div class="k">Budget &amp; Ceiling Gate</div>
+          <div class="v" id="kpiBudgetVal">—</div>
+          <div class="s" id="kpiBudgetSub">—</div>
+        </div>
+      </div>
+      <div class="tele-charts">
+        <div class="tele-card">
+          <div class="chart-hdr">
+            <h4>Per-Arm Signal Plan: Split Monitor &amp; Ceiling</h4>
+            <span style="font-size:11px;color:#a8a29e;">Hover row for breakdown</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="ceilingChart" width="520" height="270" role="img" aria-label="Split monitor bullet chart comparing floor, raw demand, DemandShareCap ceiling, allowed green, and live green sweep per arm"></canvas>
+            <div class="chart-tip" id="ceilingTip"></div>
+          </div>
+          <div class="chart-legend" id="ceilingLegend">
+            <span><span class="leg-dot" style="background:#34d399;"></span> Allowed Green (+ live sweep)</span>
+            <span><span class="leg-dot" style="background:#fbbf24;border-radius:1px;width:3px;height:10px;"></span> Ceiling (Cap)</span>
+            <span><span class="leg-dot" style="background:rgba(56,189,248,0.6);border:1px solid #38bdf8;"></span> Raw Demand</span>
+            <span><span class="leg-dot" style="background:#f87171;"></span> Excess Clamped</span>
+          </div>
+        </div>
+        <div class="tele-card">
+          <div class="chart-hdr">
+            <h4>Total Queue &amp; Avg Wait Over Time (Last 120s)</h4>
+            <button class="norm-btn" id="histNormBtn" type="button" aria-pressed="false" title="Toggle dual-axis raw units vs 0–100% normalized scale">Normalize %</button>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="historyChart" width="520" height="270" role="img" aria-label="Time series chart of total queued vehicles and average waiting time over simulation seconds with regime shading and hover crosshair"></canvas>
+            <div class="chart-tip" id="historyTip"></div>
+          </div>
+          <div class="chart-legend" id="historyLegend">
+            <button class="leg-btn" id="legQueueBtn" type="button" aria-pressed="true"><span class="leg-dot" style="background:#fbbf24;"></span><span id="legQueueTxt">Queued Veh</span></button>
+            <button class="leg-btn" id="legWaitBtn" type="button" aria-pressed="true"><span class="leg-dot" style="background:#38bdf8;"></span><span id="legWaitTxt">Avg Wait (s)</span></button>
+            <span style="color:#a8a29e;">Shading: Fixed vs Adaptive · P Preempt</span>
+          </div>
+        </div>
+      </div>
+      <div class="tele-table-wrap">
+        <table class="tele-table">
+          <thead>
+            <tr>
+              <th>Approach</th>
+              <th>Detected (Class Mix)</th>
+              <th>Raw (s)</th>
+              <th>Share</th>
+              <th>Ceiling (s)</th>
+              <th>Allowed Green</th>
+              <th>Queued / Waits</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="teleTableBody"></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -257,11 +441,27 @@
   (function () {
     var cv = document.getElementById("junction"), ctx = cv.getContext("2d");
     var W = 760, H = 520, PXM = 10, CX = 380, CY = 260;
-    var YELLOW_S = 3.5, ALLRED_S = 3.0, MIN_GREEN = 7, MAX_GREEN = 50;
+    var YELLOW_S = 3.5, ALLRED_S = 3.0;
+    var CITY_BOUNDS = {
+      "default":       { min: 7,  max: 50, label: "default" },
+      "tier2_default": { min: 10, max: 60, label: "tier2_default" },
+      "bangalore":     { min: 10, max: 70, label: "bangalore" },
+      "delhi":         { min: 15, max: 80, label: "delhi" },
+      "mumbai":        { min: 15, max: 90, label: "mumbai" }
+    };
+    function activeBounds() {
+      var sel = document.getElementById("citySel");
+      return CITY_BOUNDS[sel ? sel.value : "default"] || CITY_BOUNDS["default"];
+    }
     var HEADWAYS = { bicycle: 1.0, moto: 1.0, auto: 2.0, car: 2.0, bus: 3.2, truck: 3.2 };
-    var STARTUP_S = 2.0, EFF_FLOOR_S = 15.0, BASE_GREEN_S = 30.0, FIXED_GREEN_S = 20.0;
+    var STARTUP_S = 2.0, RIGHT_CROSS_S = 0.5, EFF_FLOOR_S = 15.0, BASE_GREEN_S = 30.0, FIXED_GREEN_S = 20.0;
     var PLAN_REFRESH_S = 0.5;
     function cycleBudgetFor(nArms) { return Math.max(90, Math.min(180, 30 * nArms)); }
+    function armDemandScale(arm) {
+      var imb = document.getElementById("imbalanceSel");
+      if (imb && imb.value === "heavy_n" && arms.length && arm.name === arms[0].name) return 3.0;
+      return 1.0;
+    }
     var STOP_DIST_PX = 78; // stop-bar distance from junction centre
     // Permissive merge uses a time-based gap check — see yieldBlocked().
     var CLASSES = {
@@ -285,14 +485,29 @@
       bus: ["#0284c7", "#059669", "#dc2626", "#d97706", "#e2e8f0"],
       truck: ["#dc2626", "#2563eb", "#f59e0b", "#059669", "#e2e8f0"]
     };
-    // Geometry presets mirror configs/evals/scenarios.yaml geometries.
-    // Regular-polygon arm placement: arms at bearings i*360/n starting north
-    // (3-way triangle, 4-way square, 5-way pentagon).
+    // Geometry presets + regular-polygon generator for arbitrary N (3..8 arms).
     var GEOMS = {
-      "4way": [["N", 0], ["E", 90], ["S", 180], ["W", 270]],
       "3way": [["N", 0], ["SE", 120], ["SW", 240]],
-      "5way": [["N", 0], ["E", 72], ["SE", 144], ["SW", 216], ["W", 288]]
+      "4way": [["N", 0], ["E", 90], ["S", 180], ["W", 270]],
+      "5way": [["N", 0], ["E", 72], ["SE", 144], ["SW", 216], ["W", 288]],
+      "6way": [["N", 0], ["NE", 60], ["SE", 120], ["S", 180], ["SW", 240], ["NW", 300]],
+      "7way": [["N", 0], ["NE", 360 / 7], ["E", 720 / 7], ["SE", 1080 / 7], ["SW", 1440 / 7], ["W", 1800 / 7], ["NW", 2160 / 7]],
+      "8way": [["N", 0], ["NE", 45], ["E", 90], ["SE", 135], ["S", 180], ["SW", 225], ["W", 270], ["NW", 315]]
     };
+    var _COMPASS_8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    function geomDefsFor(geomKey) {
+      if (GEOMS[geomKey]) return GEOMS[geomKey];
+      var m = /^(\d+)way$/.exec(String(geomKey));
+      var n = m ? Math.max(3, Math.min(8, parseInt(m[1], 10))) : 4;
+      var out = [];
+      for (var i = 0; i < n; i++) {
+        var b = i * 360 / n;
+        var lbl = _COMPASS_8[Math.round(b / 45) % 8];
+        if (out.some(function (x) { return x[0] === lbl; })) lbl = "A" + (i + 1);
+        out.push([lbl, b]);
+      }
+      return out;
+    }
     var seed = 987654321;
     function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
     function pickClass(mix) {
@@ -310,7 +525,7 @@
     var arms = [], armsByName = {};
     function buildArms(geomKey) {
       arms = []; armsByName = {};
-      GEOMS[geomKey].forEach(function (def) {
+      geomDefsFor(geomKey).forEach(function (def) {
         var name = def[0], bearing = def[1], rad = bearing * Math.PI / 180;
         var u = [Math.sin(rad), -Math.cos(rad)]; // outward from centre
         var h = [-u[0], -u[1]];                  // entry heading (toward centre)
@@ -340,7 +555,7 @@
             if (distC > 40 && distC < arm.edgePx) best = Math.max(best, distC + 12);
           });
         });
-        arm.stopDistPx = Math.min(best, arm.edgePx - 120);
+        arm.stopDistPx = Math.min(best, arm.edgePx - 95);
         arm.stopS = (arm.edgePx - arm.stopDistPx) / PXM;
       });
       arms.forEach(function (arm) {
@@ -492,7 +707,11 @@
       var stopS = arm.stopS;
       // signal lane: shared straight+right queue, FIFO
       var s = stopS - 1.5;
-      [["car", "S"], ["bus", "S"], ["car", "R"]].forEach(function (pair) {
+      var baseSeed = [["car", "S"], ["car", "R"], ["bus", "S"], ["car", "R"]];
+      if (armDemandScale(arm) > 1.5) {
+        baseSeed = [["car", "S"], ["auto", "R"], ["moto", "S"], ["car", "R"], ["car", "S"], ["auto", "R"], ["bus", "S"]];
+      }
+      baseSeed.forEach(function (pair) {
         var dest = resolveSignalDest(arm, pair[1]);
         if (!dest) return;
         var route = arm.routes["S|" + dest];
@@ -500,6 +719,7 @@
         // long vehicles skip steep bends (rear sweep crosses the free lane)
         if (CLASSES[cls].len >= 8 && route.type === "bezier" &&
             (route.h[0] * route.uExit[0] + route.h[1] * route.uExit[1]) < 0.707) cls = "car";
+        if (s < 0.5) return;
         state.queues[arm.name].push(mkVeh(cls, arm, "S", dest, s, 0, route));
         s -= CLASSES[cls].len + CLASSES[cls].s0 + 0.8;
       });
@@ -519,15 +739,38 @@
       buildArms(geomKey);
       var queues = {};
       arms.forEach(function (a) { queues[a.name] = []; });
+      var waits = {};
+      arms.forEach(function (a) { waits[a.name] = 0; });
       state = {
         t: 0, mode: keepMode || "fixed", activeArm: arms[0].name, phase: "GREEN", phaseT: 0, phaseDur: FIXED_GREEN_S,
-        queues: queues, spawnAcc: {}, done: 0, waitSum: 0, playing: true, doneLeft: 0,
-        redEntries: 0, safeguards: 0, minGap: 99, yieldViolations: 0, plan: null, planAcc: 0,
-        cycleBudget: cycleBudgetFor(arms.length)
+        queues: queues, spawnAcc: {}, waits: waits, done: 0, waitSum: 0, playing: true, doneLeft: 0,
+        redEntries: 0, safeguards: 0, preempts: 0, preemptTick: -1, lastPreemptNote: "",
+        minGap: 99, yieldViolations: 0, plan: null, planAcc: 0, histAcc: 0, pendingEvent: null,
+        history: [], cycleBudget: cycleBudgetFor(arms.length), gateReason: "static"
       };
       arms.forEach(seedArm);
       computePlan();
+      recordHistorySample();
+      if (typeof chartUi !== "undefined" && chartUi) {
+        chartUi.smooth = {}; chartUi.hoverArmIdx = -1; chartUi.hoverHistIdx = -1;
+      }
       buildHudRows();
+    }
+    function totalQueuedSignal() {
+      var tot = 0;
+      arms.forEach(function (a) { tot += signalDemand(a.name); });
+      return tot;
+    }
+    function recordHistorySample(evTag) {
+      if (!state) return;
+      state.history.push({
+        t: state.t,
+        mode: state.mode,
+        totalQ: totalQueuedSignal(),
+        avgWait: state.done ? state.waitSum / state.done : 0,
+        ev: evTag || null
+      });
+      if (state.history.length > 120) state.history.shift();
     }
     function signalDemand(armName) {
       return state.queues[armName].filter(function (v) { return v.laneType === "S" && !v.crossed; }).length;
@@ -535,43 +778,65 @@
     function anySignalDemand() {
       return arms.some(function (a) { return signalDemand(a.name) > 0; });
     }
+    function detectArm(arm) {
+      // Mirrors QueueEstimator + engine._group_class_counts: all uncrossed
+      // signal-lane vehicles within 50 m of the stop bar, counted by real class
+      // and movement direction (straight + right clearance).
+      var minS = Math.max(0, arm.stopS - 50);
+      var byClass = {}, total = 0, rightCount = 0;
+      state.queues[arm.name].forEach(function (v) {
+        if (v.laneType !== "S" || v.crossed || v.s < minS) return;
+        byClass[v.cls] = (byClass[v.cls] || 0) + 1;
+        if (v.dest === "R") rightCount++;
+        total++;
+      });
+      return { total: total, byClass: byClass, rightCount: rightCount };
+    }
     function computePlan() {
-      // Production formula per arm (engine._group_green_times), counts queued
-      // signal-lane vehicles (v<1 m/s, not crossed); empty arm -> base green.
-      var plan = {}, rawByArm = {}, countsByArm = {}, totalRaw = 0;
+      // Production formula per arm (engine._group_green_times + DemandShareCap + SafetyEnvelope):
+      // raw = startup + sum(detected_class * headway) + right-turn oncoming-lane clearance.
+      var plan = {}, rawByArm = {}, detByArm = {}, totalRaw = 0;
       arms.forEach(function (arm) {
-        var counts = {}, demand = 0, slow = 0;
-        state.queues[arm.name].forEach(function (v) {
-          if (v.laneType !== "S" || v.crossed) return;
-          demand++;
-          if (v.v < 1.0) { counts[v.cls] = (counts[v.cls] || 0) + 1; slow++; }
-        });
-        if (demand > 0 && slow === 0) counts = { car: demand };
-        countsByArm[arm.name] = counts;
-        if (demand <= 0) rawByArm[arm.name] = null;
+        var det = detectArm(arm);
+        detByArm[arm.name] = det;
+        if (det.total <= 0) rawByArm[arm.name] = null;
         else {
-          var raw = STARTUP_S;
-          Object.keys(counts).forEach(function (k) { raw += counts[k] * HEADWAYS[k]; });
+          var raw = STARTUP_S + det.rightCount * RIGHT_CROSS_S;
+          Object.keys(det.byClass).forEach(function (k) { raw += det.byClass[k] * HEADWAYS[k]; });
           rawByArm[arm.name] = raw; totalRaw += raw;
         }
       });
       var budget = cycleBudgetFor(arms.length);
+      var bnd = activeBounds();
+      var maxCycleS = Math.max(240, arms.length * (bnd.max + YELLOW_S + ALLRED_S));
+      var sumCycle = 0;
       state.cycleBudget = budget;
+      state.maxCycleS = maxCycleS;
       arms.forEach(function (arm) {
         var raw = rawByArm[arm.name];
-        if (raw === null) plan[arm.name] = { raw: null, share: 0, ceiling: MAX_GREEN, green: BASE_GREEN_S, budget: budget, counts: {} };
-        else {
+        var det = detByArm[arm.name];
+        if (raw === null) {
+          plan[arm.name] = { detected: 0, raw: null, share: 0, ceiling: bnd.max, green: BASE_GREEN_S, budget: budget, clamped: false, counts: {} };
+          sumCycle += BASE_GREEN_S + YELLOW_S + ALLRED_S;
+        } else {
           var share = totalRaw > 0 ? raw / totalRaw : 0;
-          var ceiling = Math.max(EFF_FLOOR_S, Math.min(MAX_GREEN, budget * share));
-          var green = Math.max(EFF_FLOOR_S, Math.max(MIN_GREEN, Math.min(MAX_GREEN, Math.min(raw, ceiling))));
-          plan[arm.name] = { raw: raw, share: share, ceiling: ceiling, green: green, budget: budget, counts: countsByArm[arm.name] };
+          var ceiling = Math.max(EFF_FLOOR_S, Math.min(bnd.max, budget * share));
+          var green = Math.max(EFF_FLOOR_S, Math.max(bnd.min, Math.min(bnd.max, Math.min(raw, ceiling))));
+          plan[arm.name] = { detected: det.total, raw: raw, share: share, ceiling: ceiling, green: green, budget: budget, clamped: raw > ceiling + 1e-9, counts: det.byClass };
+          sumCycle += green + YELLOW_S + ALLRED_S;
         }
       });
       state.plan = plan;
+      state.gateReason = state.mode === "fixed"
+        ? "static"
+        : (sumCycle <= maxCycleS + 1e-6 ? "ok" : "outside_envelope");
       return plan;
     }
     function startGreen(armName) {
-      state.activeArm = armName; state.phase = "GREEN"; state.phaseT = 0; state.planAcc = 0;
+      state.activeArm = armName; state.phase = "GREEN"; state.phaseT = 0; state.planAcc = 0; state.preemptTick = -1;
+      arms.forEach(function (a) {
+        state.waits[a.name] = a.name === armName ? 0 : (state.waits[a.name] || 0) + 1;
+      });
       computePlan();
       state.phaseDur = state.mode === "fixed" ? FIXED_GREEN_S : state.plan[armName].green;
       state.queues[armName].forEach(function (v) { v.committed = false; v.decided = false; });
@@ -607,11 +872,34 @@
     }
     function nextArmWithDemand() {
       var idx = arms.findIndex(function (x) { return x.name === state.activeArm; });
+      if (state.mode === "fixed") return arms[(idx + 1) % arms.length].name;
+      if (!anySignalDemand()) {
+        arms.forEach(function (a) { state.waits[a.name] = 0; });
+        return state.activeArm; // D7 all-zero hold (policies.ClockwiseOrder/ArgmaxOrder)
+      }
+      var orderSel = document.getElementById("orderSel");
+      if (orderSel && orderSel.value === "argmax") {
+        // ArgmaxOrder: starvation bound forces service once waited >= nArms rotations
+        var forced = arms.filter(function (a) {
+          return signalDemand(a.name) > 0 && (state.waits[a.name] || 0) >= arms.length;
+        });
+        if (forced.length) {
+          forced.sort(function (a, b) { return (state.waits[b.name] || 0) - (state.waits[a.name] || 0); });
+          return forced[0].name;
+        }
+        var best = null, bestD = 0;
+        for (var k2 = 1; k2 <= arms.length; k2++) {
+          var cand2 = arms[(idx + k2) % arms.length];
+          var d2 = signalDemand(cand2.name);
+          if (d2 > bestD) { bestD = d2; best = cand2.name; }
+        }
+        return best || state.activeArm;
+      }
       for (var k = 1; k <= arms.length; k++) {
         var cand = arms[(idx + k) % arms.length];
         if (signalDemand(cand.name) > 0) return cand.name;
       }
-      return arms[(idx + 1) % arms.length].name;
+      return state.activeArm;
     }
     function yieldSOf(v) { return v.route.holdS !== undefined ? v.route.holdS : v.route.sTurn - 2.5; }
     function yieldBlocked(v) {
@@ -627,6 +915,7 @@
         if (!fa.moves.straight || fa.moves.straight.name !== g.exitArm) return;
         state.queues[fa.name].forEach(function (u) {
           if (u.dest !== "S" || u.laneType !== "S") return;
+          if (!u.crossed && armSig(fa.name) === "R") return; // held behind RED stop bar
           var d = -exitCoordOf(u);
           if (d <= 0) {
             // just passed the merge point, alongside the arc's final segment
@@ -637,7 +926,6 @@
           var cu = CLASSES[u.cls];
           var tFeed = u.v >= cu.v0 ? d / u.v
                     : (-u.v + Math.sqrt(u.v * u.v + 2 * cu.a * d)) / cu.a;
-          if (armSig(fa.name) === "R" && u.v < 1.0) tFeed = Math.max(tFeed, 7); // queued at red: won't move soon
           if (tFeed < tMine + 0.7) blocked = true;
           // moving feeders also trigger early by distance so the turner can stop before its hold point
           if (u.v > 3) {
@@ -652,6 +940,7 @@
         if (!fa.moves.right || fa.moves.right.name !== g.exitArm) return;
         state.queues[fa.name].forEach(function (u) {
           if (u.dest !== "R" || u.laneType !== "S") return;
+          if (!u.crossed && armSig(fa.name) === "R") return;
           var dR = u.route.sExitStart - u.s;
           if (dR <= 0) {
             if (u.s < u.route.sExitStart + u.len) blocked = true;
@@ -660,20 +949,20 @@
           var cu2 = CLASSES[u.cls];
           var tFeed2 = u.v >= cu2.v0 ? dR / u.v
                      : (-u.v + Math.sqrt(u.v * u.v + 2 * cu2.a * dR)) / cu2.a;
-          if (armSig(fa.name) === "R" && u.v < 1.0) tFeed2 = Math.max(tFeed2, 7);
           if (tFeed2 < tMine + 1.5) blocked = true;
         });
       });
-      // right-turners exiting to a ring-adjacent arm cross this arc's entry zone
-      // (the block above already carries the same floor; neighbour check below uses a shorter buffer)
+      // diagonal right-turners exiting to a ring-adjacent arm can cross this arc on 5–8way
+      // (on 4way, e.g. S->E exits across the box and never crosses E->S's corner)
       var myExitIdx = arms.findIndex(function (x) { return x.name === g.exitArm; });
-      arms.forEach(function (fa) {
+      if (arms.length >= 5) arms.forEach(function (fa) {
         if (!fa.moves.right) return;
         var rIdx = arms.findIndex(function (x) { return x.name === fa.moves.right.name; });
         var cyc = Math.abs(rIdx - myExitIdx);
         if (cyc !== 1 && cyc !== arms.length - 1) return;
         state.queues[fa.name].forEach(function (u) {
           if (u.dest !== "R") return;
+          if (!u.crossed && armSig(fa.name) === "R") return;
           var gu = u.route;
           var dR = (gu.sExitStart + 2) - u.s;
           if (dR <= 0) {
@@ -683,17 +972,16 @@
           var cu2 = CLASSES[u.cls];
           var tFeed2 = u.v >= cu2.v0 ? dR / u.v
                      : (-u.v + Math.sqrt(u.v * u.v + 2 * cu2.a * dR)) / cu2.a;
-          if (armSig(fa.name) === "R" && u.v < 1.0) tFeed2 = Math.max(tFeed2, 7);
           if (tFeed2 < tMine + 0.7) blocked = true;
         });
       });
-      // a free-left vehicle already committed in the junction zone blocks my entry
-      // (first-come priority: only applies before I pass my own yield point)
+      // a free-left vehicle already committed to the SAME exit or crossing diagonal blocks entry
       if (v.s < yieldSOf(v)) {
         arms.forEach(function (fa) {
           state.queues[fa.name].forEach(function (u) {
             if (u === v || u.dest !== "L") return;
             if (u.s < yieldSOf(u)) return;
+            if (arms.length <= 4 && u.route.exitArm !== g.exitArm) return;
             var pp = pathPoint(fa, u);
             if (Math.hypot(pp.x - CX, pp.y - CY) < 110) blocked = true;
           });
@@ -705,6 +993,7 @@
       arms.forEach(function (fa) {
         state.queues[fa.name].forEach(function (u) {
           if (u.laneType !== "S" || u.route.type !== "bezier") return;
+          if (!u.crossed && armSig(fa.name) === "R") return;
           var eIdx = arms.findIndex(function (x) { return x.name === u.route.exitArm; });
           var cyc2 = Math.abs(eIdx - myExitIdx2);
           if (cyc2 !== 0 && cyc2 !== 1 && cyc2 !== arms.length - 1) return;
@@ -720,7 +1009,6 @@
           var cu3 = CLASSES[u.cls];
           var tF = u.v >= cu3.v0 ? dArc / u.v
                  : (-u.v + Math.sqrt(u.v * u.v + 2 * cu3.a * dArc)) / cu3.a;
-          if (armSig(fa.name) === "R" && u.v < 1.0) tF = Math.max(tF, 7); // queued at red: won't enter the arc soon
           if (tF < tMine + 0.7) blocked = true;
         });
       });
@@ -798,12 +1086,12 @@
         if (c.len >= 8) {
           // buses/trucks: turn sweep too wide for the free lane — use signal lane instead
           laneType = "S";
-          dest = resolveSignalDest(arm, rnd() < 0.20 ? "R" : "S");
+          dest = resolveSignalDest(arm, rnd() < 0.50 ? "R" : "S");
           if (dest === "R" && arm.routes["S|S"]) dest = "S";
           if (!dest) return;
         } else dest = "L";
       } else {
-        dest = resolveSignalDest(arm, rnd() < 0.20 ? "R" : "S");
+        dest = resolveSignalDest(arm, rnd() < 0.50 ? "R" : "S");
         if (dest === "R" && c.len >= 8 && arm.routes["S|S"]) dest = "S";
         if (!dest) return;
       }
@@ -828,28 +1116,52 @@
       if (state.planAcc >= PLAN_REFRESH_S) {
         state.planAcc = 0;
         computePlan();
-        // Extension-only actuation during adaptive GREEN: grow up to live ceiling if queue builds
+        // Live detection-driven green bounded by live ceiling & SafetyEnvelope bounds
         if (state.mode === "adaptive" && state.phase === "GREEN") {
           var live = state.plan[state.activeArm];
-          if (live && live.raw !== null && live.green > state.phaseDur) {
-            state.phaseDur = Math.min(live.ceiling, live.green);
+          var bndLive = activeBounds();
+          if (live && live.raw !== null) {
+            var allowed = Math.max(EFF_FLOOR_S, Math.max(bndLive.min, Math.min(bndLive.max, Math.min(live.ceiling, live.green))));
+            state.phaseDur = Math.max(state.phaseT, allowed);
           }
         }
       }
       if (state.phase === "GREEN") {
+        var bndPre = activeBounds();
         var endGreen = state.phaseT >= state.phaseDur;
-        if (state.mode === "adaptive" && state.phaseT >= MIN_GREEN &&
-            signalDemand(state.activeArm) === 0 && anySignalDemand()) endGreen = true;
+        if (state.mode === "adaptive" && state.phaseT >= bndPre.min) {
+          if (signalDemand(state.activeArm) === 0 && anySignalDemand()) {
+            endGreen = true;
+          } else {
+            // engine._maybe_preempt: ~1s cadence check for >25% cross-arm surge
+            var tick = Math.floor(state.phaseT);
+            if (state.preemptTick !== tick) {
+              state.preemptTick = tick;
+              var curDem = signalDemand(state.activeArm);
+              var bestOther = 0;
+              arms.forEach(function (a) {
+                if (a.name !== state.activeArm) bestOther = Math.max(bestOther, signalDemand(a.name));
+              });
+              if (bestOther > curDem && (bestOther - curDem) / Math.max(curDem, 1) > 0.25) {
+                state.preempts++;
+                state.lastPreemptNote = "Cut " + state.activeArm + " early (>25% demand surge on cross arm)";
+                state.pendingEvent = "P";
+                endGreen = true;
+              }
+            }
+          }
+        }
         if (endGreen) startYellow();
       } else if (state.phase === "YELLOW") {
         if (state.phaseT >= YELLOW_S) { state.phase = "ALLRED"; state.phaseT = 0; }
       } else if (state.phase === "ALLRED") {
         if (state.phaseT >= ALLRED_S && !boxOccupied()) startGreen(nextArmWithDemand());
       }
-      // spawning: demand slider is veh/min per arm; 25% free-left lane when available
+      // spawning: demand slider is veh/min per arm; ~1/3 free-left, ~1/3 straight, ~1/3 right
       var dem = +document.getElementById("demandRange").value;
       arms.forEach(function (arm) {
-        [["F", arm.routes["F|L"] ? dem * 0.25 : 0], ["S", arm.routes["F|L"] ? dem * 0.75 : dem]].forEach(function (lt) {
+        var armDem = dem * armDemandScale(arm);
+        [["F", arm.routes["F|L"] ? armDem * 0.34 : 0], ["S", arm.routes["F|L"] ? armDem * 0.66 : armDem]].forEach(function (lt) {
           var key = arm.name + "|" + lt[0];
           state.spawnAcc[key] = (state.spawnAcc[key] || 0) + lt[1] * dt / 60;
           while (state.spawnAcc[key] >= 1) {
@@ -953,6 +1265,13 @@
           }
         }
       });
+      state.histAcc = (state.histAcc || 0) + dt;
+      if (state.histAcc >= 1.0) {
+        state.histAcc -= 1.0;
+        var ev = state.pendingEvent;
+        state.pendingEvent = null;
+        recordHistorySample(ev);
+      }
     }
     // One signal head per arm: R/Y/G lamps plus direction arrows in front of
     // the box (straight/right lit on green, left arrow flashing amber = free).
@@ -1090,14 +1409,16 @@
       ctx.fillStyle = "#221e18"; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = "#1e3a2a";
       [[8, 8], [672, 8], [8, 452], [672, 452]].forEach(function (p) { ctx.fillRect(p[0], p[1], 80, 60); });
-      // central polygon pavement (apothem = stop-line distance)
+      // central polygon pavement (apothem reaches inner stop-bar ring cleanly for any N)
       ctx.fillStyle = "#2e2a22";
+      var minStopPx = arms.reduce(function (m, a) { return Math.min(m, a.stopDistPx); }, 999);
+      var apothem = Math.max(STOP_DIST_PX, minStopPx - 8);
       ctx.beginPath();
       arms.forEach(function (arm, i) {
         var nb = arms[(i + 1) % arms.length];
         var midB = (arm.bearing + nb.bearing + (i === arms.length - 1 ? 360 : 0)) / 2;
         var mr = midB * Math.PI / 180;
-        var vr = STOP_DIST_PX / Math.cos(Math.PI / arms.length);
+        var vr = apothem / Math.cos(Math.PI / arms.length);
         var vx = CX + Math.sin(mr) * vr, vy = CY - Math.cos(mr) * vr;
         if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
       });
@@ -1125,6 +1446,14 @@
         // stop bar across signal lane (entry side, y 0..35)
         ctx.fillStyle = "#faf6ef";
         ctx.fillRect(arm.stopDistPx - 4, 0, 8, 35);
+        // camera ROI detection overlay when Adaptive is active
+        if (state.mode === "adaptive") {
+          ctx.strokeStyle = "rgba(56,189,248,0.65)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(arm.stopDistPx + 4, 2, Math.max(12, arm.edgePx - arm.stopDistPx - 8), 31);
+          ctx.setLineDash([]);
+        }
         ctx.restore();
       });
       // yield shark-teeth on each free-left arc
@@ -1155,7 +1484,10 @@
           left: !!arm.routes["F|L"]
         });
         ctx.fillStyle = "#faf6ef"; ctx.font = "700 13px system-ui"; ctx.textAlign = "center";
-        ctx.fillText(arm.name, hp.x - arm.h[0] * 22, hp.y - arm.h[1] * 22);
+        var armLbl = state.mode === "adaptive" && state.plan && state.plan[arm.name]
+          ? arm.name + " [" + state.plan[arm.name].detected + "]"
+          : arm.name;
+        ctx.fillText(armLbl, hp.x - arm.h[0] * 22, hp.y - arm.h[1] * 22);
         ctx.textAlign = "start";
       });
       ctx.fillStyle = "#faf6ef"; ctx.font = "700 15px system-ui";
@@ -1165,11 +1497,13 @@
       var qr = document.getElementById("queueRows");
       var pr = document.getElementById("armPlanRows");
       if (!qr || !pr) return;
+      qr.className = arms.length >= 5 ? "is-many" : "";
       qr.innerHTML = arms.map(function (a) {
         return '<div class="q-row"><span>' + a.name + '</span><div class="q-track">' +
           '<div class="q-fill" id="q-' + a.name + '" style="background:#38bdf8"></div></div>' +
           '<span id="qn-' + a.name + '">0</span></div>';
       }).join("");
+      pr.className = arms.length >= 5 ? "is-many" : "";
       pr.innerHTML = arms.map(function (a) {
         return '<div class="plan-row"><div class="plan-head"><span class="plan-name">' + a.name +
           '</span><span class="plan-txt" id="plan-' + a.name + 'n">—</span></div>' +
@@ -1193,12 +1527,16 @@
         "ACTIVE " + state.activeArm + " " + state.phase + " · free-left always (yield)";
       document.getElementById("physStat").textContent =
         "min gap " + (state.minGap === 99 ? "—" : state.minGap.toFixed(1) + "m") +
-        " · red " + state.redEntries + " · yield viol " + state.yieldViolations + " · clamps " + state.safeguards;
+        " · red " + state.redEntries + " · yield viol " + state.yieldViolations +
+        " · preempts " + (state.preempts || 0) + " · clamps " + state.safeguards;
       var bs = document.getElementById("budgetStat");
+      var bnd = activeBounds();
       if (bs) {
         var bud = state.cycleBudget || cycleBudgetFor(arms.length);
-        bs.textContent = (state.mode === "fixed" ? "FIXED 20s applied" : "ADAPTIVE live") +
-          " · budget " + bud + "s (" + arms.length + "-way · " + (bud / arms.length).toFixed(0) + "s/arm) · bounds " + MIN_GREEN + "–" + MAX_GREEN + "s";
+        bs.textContent = state.mode === "fixed"
+          ? "FIXED " + FIXED_GREEN_S + "s · static timer (detection & ceiling off)"
+          : "ADAPTIVE live · budget " + bud + "s (" + arms.length + "-way · " + (bud / arms.length).toFixed(0) + "s/arm) · " +
+            bnd.label + " " + bnd.min + "–" + bnd.max + "s · gate " + (state.gateReason || "ok");
       }
       if (state.plan) {
         arms.forEach(function (a) {
@@ -1210,21 +1548,18 @@
           if (!bar || !txtEl) return;
           var pct = active
             ? (state.phase === "GREEN" ? Math.min(100, state.phaseT / Math.max(state.phaseDur, 0.1) * 100) : 100)
-            : Math.min(100, planned / MAX_GREEN * 100);
+            : Math.min(100, planned / bnd.max * 100);
           bar.style.width = pct + "%";
           bar.style.background = state.mode === "fixed"
             ? (active ? "#a8a29e" : "#78716c")
             : (active ? "#34d399" : "#f59e0b");
           var txt;
           if (state.mode === "fixed") {
-            var ghost = p.raw === null
-              ? "adaptive base " + BASE_GREEN_S.toFixed(0) + "s (empty)"
-              : "would-be " + p.green.toFixed(1) + "s · raw " + p.raw.toFixed(1) + " · cap " + p.ceiling.toFixed(0) + "s · " + Math.round(p.share * 100) + "%";
-            txt = "fixed " + FIXED_GREEN_S + "s · " + ghost;
+            txt = "fixed " + FIXED_GREEN_S + "s · static timer (detection off)";
           } else if (p.raw === null) {
-            txt = "base " + BASE_GREEN_S.toFixed(0) + "s (empty) · cap " + p.ceiling.toFixed(0) + "s";
+            txt = "det 0 · base " + BASE_GREEN_S.toFixed(0) + "s (empty) · cap " + p.ceiling.toFixed(0) + "s";
           } else {
-            txt = p.green.toFixed(1) + "s · raw " + p.raw.toFixed(1) + " · cap " + p.ceiling.toFixed(0) + "s · " + Math.round(p.share * 100) + "%";
+            txt = "det " + p.detected + " · " + p.green.toFixed(1) + "s · raw " + p.raw.toFixed(1) + " · cap " + p.ceiling.toFixed(0) + "s" + (p.clamped ? " (clamped)" : "") + " · " + Math.round(p.share * 100) + "%";
           }
           if (active && state.phase === "GREEN") {
             txt += " · " + Math.max(0, state.phaseDur - state.phaseT).toFixed(0) + "s left";
@@ -1232,6 +1567,473 @@
           txtEl.textContent = txt;
           bar.title = Object.keys(p.counts).map(function (k) { return k + "×" + p.counts[k]; }).join(" ") || "empty";
         });
+      }
+      renderTelemetry();
+    }
+    var chartUi = {
+      smooth: {},
+      hoverArmIdx: -1,
+      hoverHistIdx: -1,
+      showQueue: true,
+      showWait: true,
+      normalize: false
+    };
+    function setupHiDpiCanvas(c, w, h) {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+      if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+      var g = c.getContext("2d");
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return g;
+    }
+    function roundRectPath(g, x, y, w, h, r) {
+      var rr = Math.max(0, Math.min(r, w / 2, h / 2));
+      g.beginPath();
+      if (g.roundRect) g.roundRect(x, y, w, h, rr);
+      else g.rect(x, y, w, h);
+    }
+    function renderCeilingChart(bnd, snapLerp) {
+      var c = document.getElementById("ceilingChart");
+      if (!c || !state.plan) return;
+      var cw = 520, ch = 270;
+      var g = setupHiDpiCanvas(c, cw, ch);
+      g.clearRect(0, 0, cw, ch);
+      g.fillStyle = "#1c1813"; g.fillRect(0, 0, cw, ch);
+
+      var padL = 44, padR = 26, padT = 20, padB = 26;
+      var plotW = cw - padL - padR, plotH = ch - padT - padB;
+      var scaleMax = Math.max(bnd.max, 30);
+      var floorS = Math.max(EFF_FLOOR_S, bnd.min);
+      var alpha = snapLerp ? 1.0 : 0.25;
+
+      // Vertical grid & axis ticks
+      g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 1; g.font = "600 10px system-ui";
+      for (var t = 0; t <= scaleMax; t += 15) {
+        var gx = padL + (t / scaleMax) * plotW;
+        g.beginPath(); g.moveTo(gx, padT); g.lineTo(gx, padT + plotH); g.stroke();
+        g.fillStyle = "#a8a29e"; g.fillText(t + "s", gx - 7, ch - 8);
+      }
+
+      // Floor reference line (15s / minGreen)
+      var floorX = padL + Math.min(1, floorS / scaleMax) * plotW;
+      if (state.mode === "adaptive") {
+        g.strokeStyle = "rgba(52,211,153,0.45)";
+        g.setLineDash([4, 3]);
+        g.beginPath(); g.moveTo(floorX, padT - 4); g.lineTo(floorX, padT + plotH); g.stroke();
+        g.setLineDash([]);
+        g.fillStyle = "#34d399"; g.font = "700 9px system-ui";
+        g.fillText("FLOOR " + floorS.toFixed(0) + "s", floorX - 18, 12);
+      }
+
+      var rowH = plotH / Math.max(1, arms.length);
+      var bandH = Math.min(24, Math.max(13, rowH * 0.72));
+      var barH = Math.max(8, bandH * 0.56);
+      chartUi.rowBounds = { padL: padL, padT: padT, rowH: rowH, plotW: plotW, scaleMax: scaleMax };
+
+      arms.forEach(function (arm, idx) {
+        var p = state.plan[arm.name];
+        var yMid = padT + (idx + 0.5) * rowH;
+        var bandTop = yMid - bandH / 2;
+        var barTop = yMid - barH / 2;
+        var isAct = arm.name === state.activeArm;
+        var isHov = idx === chartUi.hoverArmIdx;
+
+        // Smooth value interpolation per arm
+        var tgtRaw = (state.mode === "fixed" || p.raw === null) ? 0 : p.raw;
+        var tgtGreen = state.mode === "fixed" ? FIXED_GREEN_S : p.green;
+        var tgtCeil = state.mode === "fixed" ? FIXED_GREEN_S : p.ceiling;
+        var sm = chartUi.smooth[arm.name] || (chartUi.smooth[arm.name] = { raw: tgtRaw, green: tgtGreen, ceiling: tgtCeil });
+        sm.raw += (tgtRaw - sm.raw) * alpha;
+        sm.green += (tgtGreen - sm.green) * alpha;
+        sm.ceiling += (tgtCeil - sm.ceiling) * alpha;
+
+        if (isHov) {
+          g.fillStyle = "rgba(255,255,255,0.05)";
+          roundRectPath(g, 4, yMid - rowH / 2 + 1, cw - 8, rowH - 2, 6);
+          g.fill();
+        }
+
+        // Arm label
+        g.fillStyle = isAct ? "#34d399" : "#f5f5f4";
+        g.font = "700 11px system-ui";
+        g.fillText(arm.name + (isAct ? " ●" : ""), 8, yMid + 4);
+
+        if (state.mode === "fixed") {
+          g.fillStyle = "#26211a";
+          roundRectPath(g, padL, bandTop, plotW, bandH, 4); g.fill();
+          var fw = Math.min(1, sm.green / scaleMax) * plotW;
+          g.fillStyle = isAct ? "#a8a29e" : "#78716c";
+          roundRectPath(g, padL, barTop, fw, barH, 3); g.fill();
+          if (isAct && state.phase === "GREEN") {
+            var swF = fw * Math.min(1, state.phaseT / Math.max(state.phaseDur, 0.1));
+            g.fillStyle = "rgba(250,246,239,0.28)";
+            roundRectPath(g, padL, barTop, swF, barH, 3); g.fill();
+          }
+          g.fillStyle = "#d6d3d1"; g.font = "600 10px system-ui";
+          g.fillText("20s fixed", padL + fw + 8, yMid + 3);
+          return;
+        }
+
+        // 3 Qualitative Bullet Bands: 0..floor, floor..ceiling, ceiling..max
+        var ceilX = padL + Math.min(1, sm.ceiling / scaleMax) * plotW;
+        var flW = Math.max(0, Math.min(floorX - padL, ceilX - padL));
+        g.fillStyle = "rgba(52,211,153,0.08)";
+        g.fillRect(padL, bandTop, flW, bandH);
+        if (ceilX > floorX) {
+          g.fillStyle = "rgba(56,189,248,0.08)";
+          g.fillRect(floorX, bandTop, ceilX - floorX, bandH);
+        }
+        g.fillStyle = "rgba(245,158,11,0.07)";
+        g.fillRect(ceilX, bandTop, Math.max(0, padL + plotW - ceilX), bandH);
+        // Subtle diagonal hatch in starvation-blocked zone (past ceiling)
+        g.save();
+        g.beginPath(); g.rect(ceilX, bandTop, Math.max(0, padL + plotW - ceilX), bandH); g.clip();
+        g.strokeStyle = "rgba(245,158,11,0.14)"; g.lineWidth = 1;
+        for (var hx = ceilX - bandH; hx < padL + plotW; hx += 8) {
+          g.beginPath(); g.moveTo(hx, bandTop + bandH); g.lineTo(hx + bandH, bandTop); g.stroke();
+        }
+        g.restore();
+
+        // Raw demand ghost bar + clamped excess highlight
+        if (p.raw !== null) {
+          var rw = Math.min(1, sm.raw / scaleMax) * plotW;
+          var rOver = Math.max(0, padL + rw - ceilX);
+          g.fillStyle = "rgba(56,189,248,0.18)";
+          g.fillRect(padL, bandTop + 2, Math.min(rw, Math.max(0, ceilX - padL)), bandH - 4);
+          if (rOver > 1) {
+            g.fillStyle = "rgba(248,113,113,0.32)";
+            g.fillRect(ceilX, bandTop + 2, rOver, bandH - 4);
+          }
+          g.strokeStyle = rOver > 1 ? "rgba(248,113,113,0.85)" : "rgba(56,189,248,0.85)";
+          g.lineWidth = 1.25;
+          g.strokeRect(padL, bandTop + 2, rw, bandH - 4);
+        }
+
+        // Allowed Green gradient bar
+        var gw = Math.min(1, sm.green / scaleMax) * plotW;
+        var grad = g.createLinearGradient(padL, 0, padL + Math.max(gw, 10), 0);
+        if (p.clamped) { grad.addColorStop(0, "#d97706"); grad.addColorStop(1, "#fbbf24"); }
+        else { grad.addColorStop(0, "#059669"); grad.addColorStop(1, "#34d399"); }
+        g.fillStyle = grad;
+        roundRectPath(g, padL, barTop, gw, barH, 3); g.fill();
+
+        // Live phase sweep inside active GREEN bar
+        if (isAct && state.phase === "GREEN") {
+          var prog = Math.min(1, state.phaseT / Math.max(state.phaseDur, 0.1));
+          var sweepW = gw * prog;
+          g.fillStyle = "rgba(255,255,255,0.26)";
+          roundRectPath(g, padL, barTop, sweepW, barH, 3); g.fill();
+          g.fillStyle = "#faf6ef";
+          g.fillRect(padL + sweepW - 1.5, barTop - 1, 2.5, barH + 2);
+        }
+
+        // High-contrast Ceiling (Cap) perpendicular tick + diamond
+        g.fillStyle = "#fbbf24";
+        g.fillRect(ceilX - 1.25, bandTop - 2, 2.5, bandH + 4);
+        g.beginPath();
+        g.moveTo(ceilX, bandTop - 5); g.lineTo(ceilX + 3.5, bandTop - 1.5);
+        g.lineTo(ceilX, bandTop + 2); g.lineTo(ceilX - 3.5, bandTop - 1.5);
+        g.closePath(); g.fill();
+
+        // Crisp value + delta tag
+        g.fillStyle = p.clamped ? "#f87171" : "#d6d3d1";
+        g.font = "600 10px system-ui";
+        var tag = p.raw === null
+          ? "30s (empty)"
+          : p.green.toFixed(0) + "s / cap " + p.ceiling.toFixed(0) + "s" +
+            (p.clamped ? " (+" + (p.raw - p.ceiling).toFixed(0) + "s cut)" : "");
+        var tw = g.measureText(tag).width;
+        var anchorR = Math.max(padL + gw, ceilX) + 8;
+        var tx = (anchorR + tw <= cw - 6) ? anchorR : Math.max(padL + 4, ceilX - 8 - tw);
+        g.fillText(tag, tx, yMid + 3);
+      });
+
+      // Update floating tooltip if hovered
+      var tip = document.getElementById("ceilingTip");
+      if (tip) {
+        if (chartUi.hoverArmIdx >= 0 && chartUi.hoverArmIdx < arms.length) {
+          var ha = arms[chartUi.hoverArmIdx], hp = state.plan[ha.name];
+          var mix = Object.keys(hp.counts).map(function (k) { return hp.counts[k] + " " + k; }).join(", ") || "none";
+          var deltaLine = state.mode === "fixed"
+            ? "Static 20.0s (detection off)"
+            : (hp.raw === null
+              ? "Empty approach — skipped clockwise"
+              : (hp.clamped
+                ? "<span style='color:#f87171;'>Clamped −" + (hp.raw - hp.ceiling).toFixed(1) + "s</span> by DemandShareCap"
+                : "<span style='color:#34d399;'>Headroom +" + (hp.ceiling - hp.green).toFixed(1) + "s</span> below cap"));
+          tip.innerHTML = "<strong>" + ha.name + (ha.name === state.activeArm ? " (ACTIVE " + state.phase + ")" : "") + "</strong><br>" +
+            "Detected: " + hp.detected + " (" + mix + ")<br>" +
+            "Raw: " + (hp.raw === null ? "—" : hp.raw.toFixed(1) + "s") + " · Share: " + Math.round(hp.share * 100) + "%<br>" +
+            "Ceiling: " + hp.ceiling.toFixed(1) + "s · Allowed: <b>" + (state.mode === "fixed" ? "20.0s" : hp.green.toFixed(1) + "s") + "</b><br>" +
+            deltaLine;
+          var ty = Math.max(6, Math.min(ch - 90, padT + chartUi.hoverArmIdx * rowH - 12));
+          tip.style.display = "block";
+          tip.style.left = Math.min(c.clientWidth - 210, Math.max(54, c.clientWidth * 0.42)) + "px";
+          tip.style.top = ty + "px";
+        } else {
+          tip.style.display = "none";
+        }
+      }
+    }
+    function drawSmoothCurve(g, pts) {
+      if (pts.length < 2) return;
+      g.moveTo(pts[0].x, pts[0].y);
+      if (pts.length === 2) { g.lineTo(pts[1].x, pts[1].y); return; }
+      for (var i = 1; i < pts.length - 1; i++) {
+        var mx = (pts[i].x + pts[i + 1].x) / 2;
+        var my = (pts[i].y + pts[i + 1].y) / 2;
+        g.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      }
+      var last = pts[pts.length - 1];
+      g.lineTo(last.x, last.y);
+    }
+    function renderHistoryChart() {
+      var c = document.getElementById("historyChart");
+      if (!c) return;
+      var cw = 520, ch = 270;
+      var g = setupHiDpiCanvas(c, cw, ch);
+      g.clearRect(0, 0, cw, ch);
+      g.fillStyle = "#1c1813"; g.fillRect(0, 0, cw, ch);
+      var padL = 38, padR = 40, padT = 22, padB = 26;
+      var plotW = cw - padL - padR, plotH = ch - padT - padB;
+      var hist = state.history || [];
+
+      var lqTxt = document.getElementById("legQueueTxt");
+      var lwTxt = document.getElementById("legWaitTxt");
+      if (hist.length < 2) {
+        g.fillStyle = "#a8a29e"; g.font = "600 12px system-ui";
+        g.fillText("Collecting live queue & wait history…", padL + 10, padT + plotH / 2);
+        return;
+      }
+
+      var maxQ = Math.max(8, hist.reduce(function (m, p) { return Math.max(m, p.totalQ); }, 0));
+      var maxW = Math.max(8, hist.reduce(function (m, p) { return Math.max(m, p.avgWait); }, 0));
+      var sumQ = 0, sumW = 0;
+      hist.forEach(function (p) { sumQ += p.totalQ; sumW += p.avgWait; });
+      var latest = hist[hist.length - 1];
+      if (lqTxt) lqTxt.textContent = "Queued: " + latest.totalQ + " (avg " + (sumQ / hist.length).toFixed(0) + ", max " + maxQ + ")";
+      if (lwTxt) lwTxt.textContent = "Wait: " + latest.avgWait.toFixed(1) + "s (avg " + (sumW / hist.length).toFixed(1) + "s, max " + maxW.toFixed(0) + "s)";
+
+      var t0 = hist[0].t, t1 = Math.max(t0 + 10, latest.t);
+      function xOf(t) { return padL + ((t - t0) / (t1 - t0)) * plotW; }
+
+      // Regime background shading (Fixed vs Adaptive spans)
+      var spanStart = 0;
+      for (var si = 1; si <= hist.length; si++) {
+        if (si === hist.length || hist[si].mode !== hist[spanStart].mode) {
+          var sx0 = xOf(hist[spanStart].t);
+          var sx1 = si < hist.length ? xOf(hist[si].t) : xOf(latest.t);
+          var rm = hist[spanStart].mode;
+          g.fillStyle = rm === "adaptive" ? "rgba(52,211,153,0.08)" : "rgba(168,162,158,0.08)";
+          g.fillRect(sx0, padT, Math.max(2, sx1 - sx0), plotH);
+          if (sx1 - sx0 >= 44) {
+            g.fillStyle = rm === "adaptive" ? "rgba(52,211,153,0.65)" : "rgba(168,162,158,0.65)";
+            g.font = "700 9px system-ui";
+            g.fillText(rm === "adaptive" ? "ADAPTIVE" : "FIXED", sx0 + 5, padT + 11);
+          }
+          spanStart = si;
+        }
+      }
+
+      // Horizontal grid + axis labels
+      g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 1; g.font = "600 10px system-ui";
+      for (var k = 0; k <= 4; k++) {
+        var gy = padT + (k / 4) * plotH;
+        g.beginPath(); g.moveTo(padL, gy); g.lineTo(padL + plotW, gy); g.stroke();
+        var pctLbl = Math.round((1 - k / 4) * 100) + "%";
+        g.fillStyle = "#fbbf24"; g.fillText(chartUi.normalize ? pctLbl : Math.round(maxQ * (1 - k / 4)), 6, gy + 3);
+        g.fillStyle = "#38bdf8"; g.fillText(chartUi.normalize ? pctLbl : Math.round(maxW * (1 - k / 4)) + "s", cw - padR + 5, gy + 3);
+      }
+      g.fillStyle = "#a8a29e";
+      g.fillText(t0.toFixed(0) + "s", padL, ch - 8);
+      g.fillText(t1.toFixed(0) + "s", padL + plotW - 26, ch - 8);
+
+      // Build smooth point arrays
+      var qPts = hist.map(function (pt) {
+        return { x: xOf(pt.t), y: padT + plotH - (pt.totalQ / maxQ) * plotH };
+      });
+      var wPts = hist.map(function (pt) {
+        return { x: xOf(pt.t), y: padT + plotH - (pt.avgWait / maxW) * plotH };
+      });
+      chartUi.histGeom = { padL: padL, padT: padT, plotW: plotW, plotH: plotH, t0: t0, t1: t1, qPts: qPts, wPts: wPts };
+
+      if (chartUi.showQueue) {
+        g.beginPath();
+        drawSmoothCurve(g, qPts);
+        g.strokeStyle = "#fbbf24"; g.lineWidth = 2.2; g.stroke();
+        g.lineTo(qPts[qPts.length - 1].x, padT + plotH);
+        g.lineTo(qPts[0].x, padT + plotH);
+        g.closePath();
+        var qGrad = g.createLinearGradient(0, padT, 0, padT + plotH);
+        qGrad.addColorStop(0, "rgba(251,191,36,0.28)");
+        qGrad.addColorStop(1, "rgba(251,191,36,0.0)");
+        g.fillStyle = qGrad; g.fill();
+        // Live tip pulse dot
+        var ql = qPts[qPts.length - 1];
+        g.fillStyle = "rgba(251,191,36,0.25)"; g.beginPath(); g.arc(ql.x, ql.y, 6, 0, 7); g.fill();
+        g.fillStyle = "#fbbf24"; g.beginPath(); g.arc(ql.x, ql.y, 3, 0, 7); g.fill();
+      }
+
+      if (chartUi.showWait) {
+        g.beginPath();
+        drawSmoothCurve(g, wPts);
+        g.strokeStyle = "#38bdf8"; g.lineWidth = 2.2; g.stroke();
+        g.lineTo(wPts[wPts.length - 1].x, padT + plotH);
+        g.lineTo(wPts[0].x, padT + plotH);
+        g.closePath();
+        var wGrad = g.createLinearGradient(0, padT, 0, padT + plotH);
+        wGrad.addColorStop(0, "rgba(56,189,248,0.16)");
+        wGrad.addColorStop(1, "rgba(56,189,248,0.0)");
+        g.fillStyle = wGrad; g.fill();
+        var wl = wPts[wPts.length - 1];
+        g.fillStyle = "rgba(56,189,248,0.25)"; g.beginPath(); g.arc(wl.x, wl.y, 6, 0, 7); g.fill();
+        g.fillStyle = "#38bdf8"; g.beginPath(); g.arc(wl.x, wl.y, 3, 0, 7); g.fill();
+      }
+
+      // Event markers (Mode switch / Preempt)
+      hist.forEach(function (pt) {
+        if (!pt.ev) return;
+        var ex = xOf(pt.t);
+        g.strokeStyle = pt.ev === "P" ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.8)";
+        g.setLineDash([3, 3]);
+        g.beginPath(); g.moveTo(ex, padT); g.lineTo(ex, padT + plotH); g.stroke();
+        g.setLineDash([]);
+        g.fillStyle = pt.ev === "P" ? "#f87171" : "#34d399";
+        g.font = "700 10px system-ui";
+        g.fillText(pt.ev, ex + 3, padT + 22);
+      });
+
+      // Precision Crosshair + Axis Tracking Pills + Unified Tooltip
+      var tip = document.getElementById("historyTip");
+      if (chartUi.hoverHistIdx >= 0 && chartUi.hoverHistIdx < hist.length) {
+        var hp = hist[chartUi.hoverHistIdx];
+        var qp = qPts[chartUi.hoverHistIdx], wp = wPts[chartUi.hoverHistIdx];
+        var cx = qp.x;
+        g.strokeStyle = "rgba(255,255,255,0.45)"; g.lineWidth = 1;
+        g.setLineDash([3, 3]);
+        g.beginPath(); g.moveTo(cx, padT); g.lineTo(cx, padT + plotH); g.stroke();
+        g.setLineDash([]);
+
+        if (chartUi.showQueue) {
+          g.fillStyle = "#fbbf24"; g.beginPath(); g.arc(qp.x, qp.y, 4.5, 0, 7); g.fill();
+          g.fillStyle = "#fbbf24"; roundRectPath(g, 2, qp.y - 8, 32, 16, 4); g.fill();
+          g.fillStyle = "#16130f"; g.font = "800 9px system-ui";
+          g.fillText(chartUi.normalize ? Math.round((hp.totalQ / maxQ) * 100) + "%" : String(hp.totalQ), 6, qp.y + 3);
+        }
+        if (chartUi.showWait) {
+          g.fillStyle = "#38bdf8"; g.beginPath(); g.arc(wp.x, wp.y, 4.5, 0, 7); g.fill();
+          g.fillStyle = "#38bdf8"; roundRectPath(g, cw - padR + 2, wp.y - 8, 36, 16, 4); g.fill();
+          g.fillStyle = "#16130f"; g.font = "800 9px system-ui";
+          g.fillText(chartUi.normalize ? Math.round((hp.avgWait / maxW) * 100) + "%" : hp.avgWait.toFixed(1) + "s", cw - padR + 5, wp.y + 3);
+        }
+        // X-axis timestamp pill
+        g.fillStyle = "#f5f5f4"; roundRectPath(g, Math.max(padL, Math.min(cw - padR - 36, cx - 18)), padT + plotH + 4, 36, 15, 4); g.fill();
+        g.fillStyle = "#16130f"; g.font = "800 9px system-ui";
+        g.fillText(hp.t.toFixed(0) + "s", Math.max(padL + 6, Math.min(cw - padR - 30, cx - 11)), padT + plotH + 14);
+
+        if (tip) {
+          var evTxt = hp.ev === "P" ? "Preempt (>25% surge)" : hp.ev === "A" ? "Switched to Adaptive" : hp.ev === "F" ? "Switched to Fixed" : "";
+          tip.innerHTML = "<strong>t = " + hp.t.toFixed(1) + "s · " + (hp.mode === "adaptive" ? "Adaptive" : "Fixed") + "</strong><br>" +
+            "<span style='color:#fbbf24;'>●</span> Queued: <b>" + hp.totalQ + " veh</b><br>" +
+            "<span style='color:#38bdf8;'>●</span> Avg Wait: <b>" + hp.avgWait.toFixed(1) + "s</b>" +
+            (evTxt ? "<br><span style='color:#34d399;'>⚑ " + evTxt + "</span>" : "");
+          tip.style.display = "block";
+          var scaleX = c.clientWidth / cw;
+          var px = cx * scaleX;
+          tip.style.left = (cx > cw * 0.55 ? Math.max(8, px - 190) : Math.min(c.clientWidth - 190, px + 14)) + "px";
+          tip.style.top = "12px";
+        }
+      } else if (tip) {
+        tip.style.display = "none";
+      }
+    }
+    function renderTelemetry() {
+      if (!state || !state.plan) return;
+      var bnd = activeBounds();
+      var bud = state.cycleBudget || cycleBudgetFor(arms.length);
+      var totQ = totalQueuedSignal();
+      var avgW = state.done ? (state.waitSum / state.done).toFixed(1) + "s" : "—";
+      var flow = state.t > 1 ? (state.done / (state.t / 60)).toFixed(1) + " veh/min" : "0.0 veh/min";
+      var actP = state.plan[state.activeArm];
+      var remS = state.phase === "GREEN" ? Math.max(0, state.phaseDur - state.phaseT).toFixed(0) + "s left" : state.phase;
+
+      // Dominant arm
+      var domArm = arms[0].name, domP = state.plan[domArm];
+      arms.forEach(function (a) {
+        var ap = state.plan[a.name];
+        if (ap && (!domP || ap.share > domP.share)) { domArm = a.name; domP = ap; }
+      });
+
+      var kPV = document.getElementById("kpiPhaseVal");
+      var kPS = document.getElementById("kpiPhaseSub");
+      var kWV = document.getElementById("kpiWaitVal");
+      var kWS = document.getElementById("kpiWaitSub");
+      var kQV = document.getElementById("kpiQueueVal");
+      var kQS = document.getElementById("kpiQueueSub");
+      var kBV = document.getElementById("kpiBudgetVal");
+      var kBS = document.getElementById("kpiBudgetSub");
+      var sent = document.getElementById("teleSentence");
+
+      if (kPV) kPV.textContent = state.activeArm + " " + state.phase + " · " + remS;
+      if (kPS) {
+        kPS.textContent = state.mode === "fixed"
+          ? "Static 20s timer (detection & cap off)"
+          : (actP && actP.raw !== null
+            ? actP.detected + " det · " + (actP.clamped ? "clamped at " : "within ") + actP.ceiling.toFixed(0) + "s cap"
+            : "0 det · base 30s (empty)");
+      }
+      if (kWV) kWV.textContent = avgW + " · " + flow;
+      if (kWS) kWS.textContent = "done " + state.done + " (free-left " + state.doneLeft + ")";
+      if (kQV) kQV.textContent = totQ + " queued";
+      if (kQS) kQS.textContent = "preempts " + (state.preempts || 0) + " · red " + state.redEntries + " · yield viol " + state.yieldViolations;
+      if (kBV) kBV.textContent = bud + "s budget · gate " + (state.gateReason || "ok");
+      if (kBS) {
+        kBS.textContent = state.mode === "fixed"
+          ? bnd.label + " " + bnd.min + "–" + bnd.max + "s (unused in fixed)"
+          : "highest: " + domArm + " (" + Math.round((domP ? domP.share : 0) * 100) + "% → cap " + (domP ? domP.ceiling.toFixed(0) : bnd.max) + "s)";
+      }
+      if (sent) {
+        if (state.mode === "fixed") {
+          sent.textContent = "Fixed baseline: every arm receives a static 20.0s green regardless of queued count. Click Adaptive above to let live 50 m vehicle detection drive ceilings and greens.";
+        } else if (state.lastPreemptNote && state.phase !== "GREEN") {
+          sent.textContent = state.lastPreemptNote + " · next phase selected by " + document.getElementById("orderSel").value + " order inside " + bud + "s cycle budget.";
+        } else if (actP && actP.raw !== null) {
+          var reason = actP.clamped
+            ? "clamped by its " + actP.ceiling.toFixed(0) + "s DemandShareCap ceiling (raw " + actP.raw.toFixed(1) + "s)"
+            : (actP.raw < Math.max(EFF_FLOOR_S, bnd.min)
+              ? "floored at " + Math.max(EFF_FLOOR_S, bnd.min).toFixed(0) + "s minimum (raw " + actP.raw.toFixed(1) + "s)"
+              : "sized directly by detected queue (" + actP.raw.toFixed(1) + "s within " + actP.ceiling.toFixed(0) + "s cap)");
+          sent.textContent = "Adaptive active on " + state.activeArm + ": " + actP.detected + " detected vehicles (" +
+            Math.round(actP.share * 100) + "% share) → " + actP.green.toFixed(1) + "s allowed green (" + reason + "). Non-conflicting free-left turns flow continuously.";
+        } else {
+          sent.textContent = "Adaptive idle: no signal-lane vehicles detected on " + state.activeArm + "; holding or skipping empty arms clockwise.";
+        }
+      }
+
+      renderCeilingChart(bnd);
+      renderHistoryChart();
+
+      var tb = document.getElementById("teleTableBody");
+      if (tb) {
+        tb.innerHTML = arms.map(function (arm) {
+          var p = state.plan[arm.name];
+          var isAct = arm.name === state.activeArm;
+          var mixStr = Object.keys(p.counts).map(function (k) { return p.counts[k] + " " + k; }).join(", ") || "—";
+          var rawStr = p.raw === null ? "—" : p.raw.toFixed(1) + "s";
+          var shareStr = state.mode === "fixed" ? "—" : Math.round(p.share * 100) + "%";
+          var capStr = state.mode === "fixed" ? "off" : p.ceiling.toFixed(1) + "s";
+          var greenStr = state.mode === "fixed" ? FIXED_GREEN_S.toFixed(1) + "s" : p.green.toFixed(1) + "s";
+          var qWait = signalDemand(arm.name) + " q / w=" + (state.waits[arm.name] || 0);
+          var badge;
+          if (state.mode === "fixed") badge = '<span class="pill muted">Fixed 20s</span>';
+          else if (p.raw === null) badge = '<span class="pill muted">Empty</span>';
+          else if (p.clamped) badge = '<span class="pill clamp">Clamped</span>';
+          else if (p.raw < Math.max(EFF_FLOOR_S, bnd.min)) badge = '<span class="pill ok">Min floor</span>';
+          else badge = '<span class="pill ok">Within cap</span>';
+          return '<tr class="' + (isAct ? "is-active" : "") + '"><td><strong>' + arm.name + '</strong>' + (isAct ? " ●" : "") +
+            '</td><td>' + p.detected + ' (' + mixStr + ')</td><td>' + rawStr + '</td><td>' + shareStr +
+            '</td><td>' + capStr + '</td><td>' + greenStr + '</td><td>' + qWait + '</td><td>' + badge + '</td></tr>';
+        }).join("");
       }
     }
     function speedFactor() { return +document.getElementById("speedSel").value; }
@@ -1245,24 +2047,114 @@
           for (var i = 0; i < steps; i++) step(h);
         }
         draw(); hud(ts);
+        renderCeilingChart(activeBounds(), false);
       }
       lastTs = ts;
       requestAnimationFrame(loop);
     }
     function setMode(mode) {
       state.mode = mode;
+      state.pendingEvent = mode === "adaptive" ? "A" : "F";
+      state.lastPreemptNote = "";
       document.getElementById("modeFixed").setAttribute("aria-pressed", mode === "fixed");
       document.getElementById("modeAdaptive").setAttribute("aria-pressed", mode === "adaptive");
       computePlan();
       if (state.phase === "GREEN") {
-        state.phaseDur = mode === "fixed" ? FIXED_GREEN_S : state.plan[state.activeArm].green;
+        if (mode === "fixed") {
+          state.phaseDur = FIXED_GREEN_S;
+        } else {
+          var live = state.plan[state.activeArm];
+          state.phaseDur = live ? Math.min(live.ceiling, live.green) : BASE_GREEN_S;
+          if (state.phaseT >= state.phaseDur) startYellow();
+        }
       }
+      recordHistorySample(state.pendingEvent);
+      state.pendingEvent = null;
       draw();
       hud(0, true);
+      renderCeilingChart(activeBounds(), true);
     }
+    // Interactive chart hover & legend controls
+    (function wireChartEvents() {
+      var cc = document.getElementById("ceilingChart");
+      if (cc) {
+        cc.addEventListener("mousemove", function (e) {
+          var rb = chartUi.rowBounds;
+          if (!rb) return;
+          var rect = cc.getBoundingClientRect();
+          var y = (e.clientY - rect.top) * (270 / rect.height);
+          var idx = Math.floor((y - rb.padT) / rb.rowH);
+          chartUi.hoverArmIdx = (idx >= 0 && idx < arms.length) ? idx : -1;
+          renderCeilingChart(activeBounds(), true);
+        });
+        cc.addEventListener("mouseleave", function () {
+          chartUi.hoverArmIdx = -1;
+          renderCeilingChart(activeBounds(), true);
+        });
+      }
+      var hc = document.getElementById("historyChart");
+      if (hc) {
+        hc.addEventListener("mousemove", function (e) {
+          var hg = chartUi.histGeom, hist = state.history || [];
+          if (!hg || hist.length < 2) return;
+          var rect = hc.getBoundingClientRect();
+          var x = (e.clientX - rect.left) * (520 / rect.width);
+          var frac = Math.max(0, Math.min(1, (x - hg.padL) / hg.plotW));
+          var targetT = hg.t0 + frac * (hg.t1 - hg.t0);
+          var best = 0, bestD = Infinity;
+          for (var i = 0; i < hist.length; i++) {
+            var d = Math.abs(hist[i].t - targetT);
+            if (d < bestD) { bestD = d; best = i; }
+          }
+          chartUi.hoverHistIdx = best;
+          renderHistoryChart();
+        });
+        hc.addEventListener("mouseleave", function () {
+          chartUi.hoverHistIdx = -1;
+          renderHistoryChart();
+        });
+      }
+      var lq = document.getElementById("legQueueBtn");
+      var lw = document.getElementById("legWaitBtn");
+      var nb = document.getElementById("histNormBtn");
+      if (lq) lq.addEventListener("click", function () {
+        chartUi.showQueue = !chartUi.showQueue;
+        if (!chartUi.showQueue && !chartUi.showWait) chartUi.showWait = true;
+        lq.classList.toggle("is-off", !chartUi.showQueue);
+        lq.setAttribute("aria-pressed", chartUi.showQueue);
+        if (lw) { lw.classList.toggle("is-off", !chartUi.showWait); lw.setAttribute("aria-pressed", chartUi.showWait); }
+        renderHistoryChart();
+      });
+      if (lw) lw.addEventListener("click", function () {
+        chartUi.showWait = !chartUi.showWait;
+        if (!chartUi.showQueue && !chartUi.showWait) chartUi.showQueue = true;
+        lw.classList.toggle("is-off", !chartUi.showWait);
+        lw.setAttribute("aria-pressed", chartUi.showWait);
+        if (lq) { lq.classList.toggle("is-off", !chartUi.showQueue); lq.setAttribute("aria-pressed", chartUi.showQueue); }
+        renderHistoryChart();
+      });
+      if (nb) nb.addEventListener("click", function () {
+        chartUi.normalize = !chartUi.normalize;
+        nb.setAttribute("aria-pressed", chartUi.normalize);
+        renderHistoryChart();
+      });
+    })();
     document.getElementById("modeFixed").addEventListener("click", function () { setMode("fixed"); });
     document.getElementById("modeAdaptive").addEventListener("click", function () { setMode("adaptive"); });
     document.getElementById("geomSel").addEventListener("change", function () {
+      var prevMode = state.mode;
+      reset(prevMode);
+      if (prevMode === "adaptive") setMode("adaptive");
+      draw(); hud(0, true);
+    });
+    document.getElementById("citySel").addEventListener("change", function () {
+      computePlan();
+      if (state.mode === "adaptive" && state.phase === "GREEN") {
+        state.phaseDur = state.plan[state.activeArm].green;
+      }
+      draw(); hud(0, true);
+    });
+    document.getElementById("imbalanceSel").addEventListener("change", function () {
       var prevMode = state.mode;
       reset(prevMode);
       if (prevMode === "adaptive") setMode("adaptive");
@@ -1285,8 +2177,10 @@
     requestAnimationFrame(loop);
     // Debug/testing handle (used by headless physics verification)
     window.__junctionSim = { getState: function () { return state; }, step: step, reset: reset,
-                             setMode: setMode, computePlan: computePlan, cycleBudgetFor: cycleBudgetFor,
-                             yieldBlocked: yieldBlocked, yieldSOf: yieldSOf,
+                             setMode: setMode, computePlan: computePlan, detectArm: detectArm,
+                             renderTelemetry: renderTelemetry, chartUi: chartUi,
+                             cycleBudgetFor: cycleBudgetFor, activeBounds: activeBounds,
+                             geomDefsFor: geomDefsFor, yieldBlocked: yieldBlocked, yieldSOf: yieldSOf,
                              pathPoint: function (armName, v) { return pathPoint(armsByName[armName], v); } };
   })();
 
