@@ -9,8 +9,8 @@
 | Command (Windows: run the underlying command directly) | What it proves |
 |---|---|
 | `pytest tests/unit tests/integration -q -x --no-header -p no:cacheprovider` (`make loop-fast`) | Unit + integration green, <30s target |
-| `pytest -q` (`make verify`) | Full suite (`loop-fast` scope today — perf/security dirs hold only the live classes below) |
-| `python evals/runner.py` (`make eval`) | 11 scenarios × adaptive/fixed, `dec_p95` regression flag (>10ms fails), >5% wait regression flag |
+| `pytest -q` (`make verify`) | Full suite + `flake8 --max-line-length=100 --extend-ignore=E203,W503 src/adaptive_traffic --count` (`0` errors) |
+| `python evals/runner.py` (`make eval`) | 15 scenarios (11 baseline + 4 city profiles) × adaptive/fixed, `dec_p95` regression flag (>10ms fails), >5% wait regression flag |
 | `python scripts/bench_sim.py` | Sim throughput (baseline 28,503 steps/s, 57× the 500 target) |
 | `python scripts/bench_detect.py --backend onnx --registry models/registry/india-yolov8n-final` | Detection latency on **synthetic noise** (fps varies by hardware; 0 detections expected — NOT a quality proof). For quality: `--frames-dir` on real frames (TrafficCAM val: fp32 finds vehicles on every frame) |
 | `python scripts/bench_detect.py --backend onnx --registry models/registry/india-yolov8n-final --frames-dir <dir> [--max-frames N]` | Detection latency + per-frame histogram + per-class counts on disk frames (rendered set or recorded footage) |
@@ -53,9 +53,10 @@
 | `tests/performance/test_performance.py` (3) | `TestSystemStress`: threads×FFT, memory-growth loop, alloc-then-free recovery | Synthetic load only — says nothing about detect/estimate/decide throughput. Weak; real perf signal is `bench_*` + eval. |
 | `tests/unit/test_bench_footage.py` (6) | `load_frames` sort/limit/corrupt-skip, histogram quantiles, weather-tag parse, RMSE/MAE/bias, YOLO-GT counting, hand-count CSV parse | Pure helpers, no model. Keep. |
 | `tests/unit/test_policies.py` (10) | weighted discharge math, class aliases + city override, factory defaults/legacy escape, clockwise skip/hold, argmax parity + starvation, demand-share cap, route-scoped manual-suppresses-EVP, estimator `by_class`, mixed-class engine green, manual hold | Proves policy seams without model/camera. Keep. |
-| `tests/security/test_security.py` (4) | masking toy dicts, protocol allow-list, log-pattern scan, sanitizer unit | Generic helpers only — does NOT prove API input validation or auth (no auth exists on the API). Needs dedicated boundary tests. |
+| `tests/security/test_security.py` (4) | masking toy dicts, protocol allow-list, log-pattern scan, sanitizer unit | Generic helpers only; production API auth, bounded inputs, STMP sender checks, and lease integrity live in `tests/unit/test_security_hardening.py` (14) and `tests/integration/test_analytics_api.py` (4). |
 | `tests/unit/test_ui_api_routes.py` (3) | every route the UI lists is served by the FastAPI app, every served route is listed, known HTTP verbs | Locks the UI's API table to the real app in both directions, so the dashboard cannot claim routes that do not exist. Keep. |
 | `tests/unit/test_ui_india_costs.py` (10) | Indian digit grouping (1,23,45,678), lakh/crore compaction, hour units, carbon value derived from the IISD USD figure, per-city fuel coverage incl. tier-2 fallback, rates line carries the as-of date, gallon constant, and **no `$` or `gal` in any rendered view** | Locks the dashboard to Indian units and dated rates, and keeps US dollars/gallons out of the UI. Keep. |
+| `tests/unit/test_robustness_eval.py` (2) | `RobustnessEvaluator.evaluate()` end-to-end with `WebsterController` + legacy `src/ui/` absence and repo link check | Proves incident perturbation wiring + clean UI footer. Keep. |
 | `tests/unit/test_gpu_cli.py` (32) | `scripts/gpu.py` notebook prep (params injection incl. bare-string auto-quote + last-assignment, paren-aware download neutralize, cleanup-first ordering), argv-recording fake-colab train/smoke flows (provision/download/stop, SHA, keep-on-failure, upload retries, heartbeat), promote staging, status/stop/checkpoint/inspect/logs/usage | Fake-backend only — no real Colab spend in tests; live verification is via ledger evidence in `evals/results/gpu_jobs/`. Keep. |
 
 ## Known gaps (lab-only status)
@@ -84,6 +85,14 @@
 4. Run once per threshold: `python scripts/score_queue.py --frames-dir footage/<run>/frames --gt-csv footage/<run>/ground_truth.csv --conf 0.45 --out-csv evals/results/queue_phone_<run>_045.csv` (repeat with `--conf 0.5`).
 5. Record the RMSE row in BENCHMARKS.md. If queue RMSE > 0.5 with a non-blind
    detector, the tier-low hybrid trigger FIRES.
+
+## Metric & class terminology (avoiding term drift)
+
+| Term | Exact meaning | Source |
+|---|---|---|
+| `queue_error` | Simulation-internal mean `|true_queue_length - observed_queue_length|` caused by synthetic weather/encroachment drops | `evals/runner.py` |
+| `queue RMSE` | Camera-estimated queue count vs ground-truth hand count (`--gt-csv`) or YOLO label proxy (`--labels-dir`, which counts all visible vehicles, not queue-zone only) | `scripts/score_queue.py`, `scripts/run_shadow.py` |
+| Model classes vs headway keys | Detector emits `car, motorcycle, bus, truck, bicycle, auto`; timing policy discharges `car, two_wheeler, bus, truck, cycle, autorickshaw` (unknown classes map to `unknown` with `0.0s` headway) | `configs/classes.yaml`, `core/control/policies.py` |
 
 ## Policy
 

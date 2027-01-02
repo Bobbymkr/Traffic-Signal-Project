@@ -14,7 +14,7 @@ LINK_FILES = ["README.md", "docs/README.md", "docs/FILM.md", "llms.txt"]
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 # Canonical pins: detector mAP50 (BENCHMARKS.md) and gate counts (AGENTS.md).
-README_PINS = ["0.8477", "270 passed", "277 passed"]
+README_PINS = ["0.8477", "297 passed", "304 passed"]
 
 
 def _broken_relative_links(path: Path) -> list[str]:
