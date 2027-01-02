@@ -2,12 +2,23 @@
 Analytics and forecasting endpoints
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
+from adaptive_traffic.config.india_rates import (
+    AS_OF,
+    BASE_ANNUAL_CO2_TONNES,
+    BASE_ANNUAL_FUEL_LITRES,
+    BASE_ANNUAL_TIME_HOURS,
+    CARBON_INR_PER_TONNE,
+    CO2_T_PER_CAR_YEAR,
+    VALUE_OF_TIME_INR_PER_HOUR,
+    fuel_rates,
+)
+from adaptive_traffic.config.settings import get_settings
 from adaptive_traffic.core.analytics.forecaster import create_predictive_analytics
 
 router = APIRouter()
@@ -93,50 +104,64 @@ async def ingest_sensor_data(intersection_id: str, data: dict):
 
 @router.get("/metrics/{intersection_id}")
 async def get_metrics(intersection_id: str, window_hours: int = Query(1, ge=1, le=168)):
-    """Get traffic metrics for time window"""
-    # In real implementation, query from database
-    # Return mock data
+    """Get traffic metrics for time window (ingested state if available, else illustration)."""
+    twin_state = analytics_engine.digital_twin.current_state
+    if twin_state and twin_state.get("intersection_id") == intersection_id:
+        flows = twin_state.get("flows", {})
+        speeds = twin_state.get("speeds", {})
+        return {
+            "intersection_id": intersection_id,
+            "window_hours": window_hours,
+            "source": "ingested",
+            "avg_flow": flows,
+            "avg_speed": speeds,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
     return {
         "intersection_id": intersection_id,
         "window_hours": window_hours,
+        "source": "illustration",
+        "note": "No live sensor data ingested; illustrative placeholder values.",
         "avg_flow": {"north": 450, "south": 420, "east": 380, "west": 350},
         "avg_speed": {"north": 42.5, "south": 44.2, "east": 38.7, "west": 35.1},
         "congestion_level": {"north": 0.65, "south": 0.58, "east": 0.72, "west": 0.78},
         "total_vehicles": 6542,
         "avg_wait_time": 28.5,
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
 
 @router.get("/performance/{intersection_id}")
 async def get_performance(intersection_id: str, days: int = Query(7, ge=1, le=90)):
-    """Get performance analytics"""
-    end_date = datetime.now()
+    """Get performance analytics (seeded synthetic illustration when no DB wired)."""
+    end_date = datetime.now(timezone.utc)
     start_date = end_date - timedelta(days=days)
+    rng = np.random.default_rng(42)
 
-    # Generate daily data points
     daily_data = []
     current = start_date
     while current <= end_date:
         daily_data.append(
             {
                 "date": current.date().isoformat(),
-                "avg_wait_time": 25 + np.random.normal(0, 5),
-                "throughput": 1800 + np.random.normal(0, 100),
-                "congestion_index": 0.5 + np.random.normal(0, 0.1),
-                "incidents": max(0, int(np.random.normal(1, 1))),
+                "avg_wait_time": round(float(25 + rng.normal(0, 5)), 2),
+                "throughput": round(float(1800 + rng.normal(0, 100)), 1),
+                "congestion_index": round(float(0.5 + rng.normal(0, 0.1)), 3),
+                "incidents": max(0, int(rng.normal(1, 1))),
             }
         )
         current += timedelta(days=1)
 
     return {
         "intersection_id": intersection_id,
+        "source": "illustration",
+        "note": "Modelled synthetic baseline; no persistent database history wired.",
         "period_days": days,
         "daily_data": daily_data,
         "summary": {
-            "avg_wait_time": np.mean([d["avg_wait_time"] for d in daily_data]),
-            "total_throughput": sum(d["throughput"] for d in daily_data),
-            "avg_congestion": np.mean([d["congestion_index"] for d in daily_data]),
+            "avg_wait_time": round(float(np.mean([d["avg_wait_time"] for d in daily_data])), 2),
+            "total_throughput": round(float(sum(d["throughput"] for d in daily_data)), 1),
+            "avg_congestion": round(float(np.mean([d["congestion_index"] for d in daily_data])), 3),
             "total_incidents": sum(d["incidents"] for d in daily_data),
         },
     }
@@ -144,14 +169,30 @@ async def get_performance(intersection_id: str, days: int = Query(7, ge=1, le=90
 
 @router.get("/environmental/{intersection_id}")
 async def get_environmental_impact(intersection_id: str):
-    """Get environmental impact metrics"""
+    """Get modelled environmental & economic impact metrics in Indian units."""
+    city = get_settings().city_profile
+    petrol_inr, _ = fuel_rates(city)
+    fuel_value_inr = round(BASE_ANNUAL_FUEL_LITRES * petrol_inr, 2)
+    time_value_inr = round(BASE_ANNUAL_TIME_HOURS * VALUE_OF_TIME_INR_PER_HOUR, 2)
+    carbon_value_inr = round(BASE_ANNUAL_CO2_TONNES * CARBON_INR_PER_TONNE, 2)
     return {
         "intersection_id": intersection_id,
-        "annual_fuel_savings_gal": 12450,
-        "annual_co2_reduction_tons": 124,
-        "annual_time_savings_hours": 15333,
-        "annual_economic_value_usd": 306667,
-        "emissions_breakdown": {"CO2": 124.0, "NOx": 2.8, "PM2_5": 0.45, "VOCs": 1.2, "CO": 12.5},
-        "equivalent_cars_removed": 27,
-        "equivalent_trees_planted": 5636,
+        "source": "illustration",
+        "city": city,
+        "rates_as_of": AS_OF,
+        "annual_fuel_savings_litres": BASE_ANNUAL_FUEL_LITRES,
+        "annual_co2_reduction_tonnes": BASE_ANNUAL_CO2_TONNES,
+        "annual_time_savings_hours": BASE_ANNUAL_TIME_HOURS,
+        "annual_fuel_value_inr": fuel_value_inr,
+        "annual_time_value_inr": time_value_inr,
+        "annual_carbon_value_inr": carbon_value_inr,
+        "annual_economic_value_inr": round(fuel_value_inr + time_value_inr, 2),
+        "emissions_breakdown_tonnes": {
+            "CO2": BASE_ANNUAL_CO2_TONNES,
+            "NOx": round(BASE_ANNUAL_CO2_TONNES * 0.008, 3),
+            "PM2_5": round(BASE_ANNUAL_CO2_TONNES * 0.001, 3),
+            "VOCs": round(BASE_ANNUAL_CO2_TONNES * 0.005, 3),
+            "CO": round(BASE_ANNUAL_CO2_TONNES * 0.02, 3),
+        },
+        "equivalent_cars_removed": round(BASE_ANNUAL_CO2_TONNES / CO2_T_PER_CAR_YEAR),
     }

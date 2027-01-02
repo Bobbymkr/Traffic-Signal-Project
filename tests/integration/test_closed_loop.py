@@ -80,9 +80,52 @@ def test_demand_steers_next_phase(loop):
     inject_estimate(sim, ix_id, est)
     first = decide(sim, ix_id)  # 0_green -> 0_yellow (yellow always follows green)
     assert first["phase"] == "0_yellow"
-    second = decide(sim, ix_id)  # east-only demand -> E/W group served next
-    assert second["phase"] == "1_green"
-    assert second["demands"][1] == 6
+    second = decide(sim, ix_id)  # 0_yellow -> 0_all_red (clearance before switch)
+    assert second["phase"] == "0_all_red"
+    third = decide(sim, ix_id)  # east-only demand -> E/W group served next
+    assert third["phase"] == "1_green"
+    assert third["demands"][1] == 6
+
+
+def test_evp_clears_via_yellow_and_all_red_before_switching(loop):
+    _, sim, ix_id, _ = loop
+    from adaptive_traffic.core.control.policies import EmergencyEvent
+
+    evp = EmergencyEvent(intersection_id=ix_id, group_idx=1)
+    # From 0_green, EVP must step 0_yellow -> 0_all_red -> 1_green (never 0_green -> 1_green)
+    step1 = decide(sim, ix_id, emergency=evp)
+    assert step1["mode"] == "evp" and step1["phase"] == "0_yellow"
+    step2 = decide(sim, ix_id, emergency=evp)
+    assert step2["mode"] == "evp" and step2["phase"] == "0_all_red"
+    step3 = decide(sim, ix_id, emergency=evp)
+    assert step3["mode"] == "evp" and step3["phase"] == "1_green"
+    # Once on 1_green, continued EVP holds 1_green
+    step4 = decide(sim, ix_id, emergency=evp)
+    assert step4["phase"] == "1_green"
+
+
+def test_sim_executes_all_red_clearance_with_all_lanes_red():
+    profile = get_city_profile("mumbai")  # yellow=5, all_red=3
+    from adaptive_traffic.core.simulation.engine import create_intersection, create_simulation
+
+    sim = create_simulation({"seed": 1, "adaptive_scheduling": False}, city_profile=profile)
+    ix = create_intersection({"id": "clr-1", "green_time": 10}, city_profile=profile)
+    sim.add_intersection(ix)
+
+    seen_all_red = False
+    prev_phase = ix.current_phase
+    for _ in range(300):  # 30s > 10s green + 5s yellow + 3s all_red
+        sim.step()
+        cur_phase = ix.current_phase
+        if cur_phase != prev_phase:
+            if cur_phase.endswith("_green") and prev_phase.endswith("_green"):
+                pytest.fail(f"direct green-to-green switch: {prev_phase} -> {cur_phase}")
+            prev_phase = cur_phase
+        if cur_phase.endswith("_all_red"):
+            seen_all_red = True
+            assert all(lane.signal_state == "red" for lane in ix.lanes.values())
+            assert sim.get_intersection_state("clr-1")["active_approaches"] == []
+    assert seen_all_red is True
 
 
 def test_empty_frame_holds_the_approved_plan(loop):

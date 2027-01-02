@@ -1,6 +1,6 @@
 # Adaptive Traffic Signal Timer — Master Plan
 
-*Status: IN EXECUTION · Created: 2026-08-26 · Last updated: 2026-10-11 (int8 anchor KEEP; test-ready minus live feed)*
+*Status: IN EXECUTION · Created: 2026-08-26 · Last updated: 2026-12-30 (deployment beachhead + city calibration & India resilience roadmap)*
 
 > **Maintenance rule:** this document is updated after EVERY phase completion and every
 > decision change. Phase status table in §7 must always reflect reality. Benchmarks live
@@ -34,6 +34,7 @@ deployed on Indian traffic signals — and **fast in every measurable axis**.
 | D8 | Programming language | Python stays; speed via NumPy vectorization → Numba JIT → (only if proven wall) Rust PyO3 single-kernel extension. No engine rewrite | Polyglot kills dev-loop speed and portability; inference already runs C++/CUDA under ultralytics |
 | D9 | Modularity | Ports & adapters contract (§4 Phase 1.5) before any new modules bolt on | Edge-device swap must touch only its adapter + YAML |
 | D10 | Monitoring | Keep prometheus-client; phase-boundary histograms; `orjson` when payloads grow | Standard, negligible overhead |
+| D11 | Deployment beachhead | Target **Tier-2/Tier-3 fixed-time junctions** and **broken-loop Tier-1 corridors** (`shadow=True` advisory retrofit first); never claim drop-in replacement of working coordinated loop/SCATS Tier-1 ATCS until spillback + corridor wave loops land | Tier-2/3 lacks adaptive control (high gain from fixed→adaptive); Tier-1 ATCS already runs coordinated loop/SCATS plans and camera-only retrofits fail without spillback & loop backup |
 
 ## 3. Current-State Findings (verified 2026-08-26)
 
@@ -54,14 +55,14 @@ deployed on Indian traffic signals — and **fast in every measurable axis**.
 
 ## 4. Phase Plan (execution order)
 
-### Phase 0 — Measure *(gates all optimization)* — STATUS: pending
+### Phase 0 — Measure *(gates all optimization)* — STATUS: done (2026-08-26)
 1. `make bench-sim`: sim steps/sec, fixed RNG seed, standard config
 2. `make bench-detect`: detection fps on sample frames (CPU baseline)
 3. Rewrite quarantined perf tests against the live engine
 4. Record baselines in `docs/BENCHMARKS.md`; every later change re-benches against this
 - **Exit criterion:** baseline numbers exist and are reproducible
 
-### Phase 1 — One canonical dev loop — STATUS: pending
+### Phase 1 — One canonical dev loop — STATUS: done (2026-08-26)
 1. Hard-delete the three legacy runners (D1)
 2. Makefile targets become the sole interface:
    - `loop-fast` — unit tests only, <30s target
@@ -74,7 +75,7 @@ deployed on Indian traffic signals — and **fast in every measurable axis**.
 4. AGENTS.md updated: make targets are the ONLY verification commands
 - **Exit:** `make loop-fast` <30s
 
-### Phase 1.5 — Modularity contract (D9) — STATUS: pending
+### Phase 1.5 — Modularity contract (D9) — STATUS: done (2026-08-26)
 1. Extract `core/domain.py`: `Vehicle`, `VehicleType`(+#`AUTO`), `Lane`, `Intersection`,
    `Direction`, `DetectionResult`, `TrafficState`, `SignalTiming`
 2. `DetectorPort` ABC (`detect(frame)->DetectionResult`) + adapters:
@@ -87,10 +88,10 @@ deployed on Indian traffic signals — and **fast in every measurable axis**.
    with zero downstream changes
 4. Controllers unchanged (`BaseController` stands); scheduler lands as new implementation
 5. Dependency rule documented in AGENTS.md: `domain ← ports ← adapters`;
-   UI/API → services only. graphify flags violations post-refactor
+   thin API routes (`ports`/`adapters`/`config`/`analytics`) and lazy UI seams. graphify flags violations post-refactor
 - **Exit:** torch importable nowhere except detection adapters; all tests green
 
-### Phase 2 — India edge-case layer (D2, D3) — STATUS: pending
+### Phase 2 — India edge-case layer (D2, D3) — STATUS: done (2026-08-26)
 1. `core/simulation/behavior.py`:
    - `DisciplineProfile` per vehicle class: red-light violation probability,
      stop-line encroachment distance (meters past stop line → camera line-of-sight
@@ -105,7 +106,7 @@ deployed on Indian traffic signals — and **fast in every measurable axis**.
 - **Exit:** encroached/rain-affected vehicles measurably distort queue estimates vs
   clear+disciplined run
 
-### Phase 3 — Topology-generic N-way scheduler (D7) — STATUS: pending
+### Phase 3 — Topology-generic N-way scheduler (D7) — STATUS: done (2026-08-26)
 1. Refactor `Intersection` to approach-set model (no hardcoded NS/EW)
 2. Per-intersection config YAML: approach list + **compatibility matrix**
    (edge = may be green simultaneously)
@@ -116,7 +117,7 @@ deployed on Indian traffic signals — and **fast in every measurable axis**.
 4. Works for 3/4/5-way via config alone
 - **Exit:** same scheduler runs all three geometries in tests
 
-### Phase 4 — Eval matrix — STATUS: pending
+### Phase 4 — Eval matrix — STATUS: done (2026-08-26)
 1. `evals/runner.py` + scenario YAMLs in `configs/evals/`
 2. Dimensions: geometry {3,4,5-way} × discipline preset {3} × weather {4} ×
    incident type (taxonomy incl. India-specific) × hardware tier {low, mid-high
@@ -129,7 +130,7 @@ deployed on Indian traffic signals — and **fast in every measurable axis**.
 6. Includes `sensor_failure` degradation → last-known-good timing-plan fallback test
 - **Exit:** `make eval` end-to-end; scorecard reproducible
 
-### Phase 5 — Speed (D4, D8) — every axis, benchmark-gated ladder — STATUS: pending
+### Phase 5 — Speed (D4, D8) — every axis, benchmark-gated ladder — STATUS: done (2026-09-18)
 1. **Sim kernel ladder:** NumPy vectorize `_update_vehicles`/car-following → re-bench →
    `numba @njit` remaining hot paths → re-bench → Rust PyO3 single-kernel extension
    ONLY if still wall-bound. Target ≥500 steps/s or documented plateau
@@ -142,14 +143,14 @@ deployed on Indian traffic signals — and **fast in every measurable axis**.
    detect→estimate→decide→actuate; `orjson` payloads when large
 - **Exit:** each rung's keep/discard decided by bench delta, recorded in BENCHMARKS.md
 
-### Phase 6 — Graph wiring & documentation — STATUS: pending
+### Phase 6 — Graph wiring & documentation — STATUS: done (2026-09-03)
 1. AGENTS.md workflow habits: verify via make targets; trace failures via
    `graphify query "<error>"`; `graphify update .` after refactors
 2. `docs/device-tiers.md`: tier definitions + supported device matrix
    (TX2/Xavier/Orin family, RK3588-class, x86 IPC, generic ARM)
 3. Future-upgrade log: tier-low hybrid detector trigger = eval queue-error breach
 
-### Phase T — GPU training pipeline (train-on-GPU → deploy-anywhere) — STATUS: READY - blocked on data
+### Phase T — GPU training pipeline (train-on-GPU → deploy-anywhere) — STATUS: done (finale 2026-09-13)
 Locked: annotated data will be provided by authorities · 6-class schema now, extend later
 (flagged) · free Colab T4 tier (yolov8n-first strategy).
 
@@ -171,20 +172,37 @@ Locked: annotated data will be provided by authorities · 6-class schema now, ex
 6. PAUSED - When footage arrives: convert → `--check` → upload to Drive → Run all in Colab →
    drop registry zip into repo → rerun eval matrix.
 
+### Phase C-cal — City Calibration & Wiring Fix *(unblocks city-profile claims)* — STATUS: done (2026-12-30)
+Closes audit findings where `CityProfile` presets were partially decorative or crashed when stepped end-to-end:
+1. `core/simulation/engine.py`: populate `_speed_compliance` under `if city_profile:`; sample vehicle types from `city_profile.vehicle_mix`; propagate `city_profile.signal_bounds` (`yellow`, `all_red`) into intersection timing; enforce `weather.usable_lane_fraction` in lane drift/capacity and model `wrong_side` friction impact.
+2. `core/simulation/behavior.py`: preserve per-preset `DISCIPLINE_PRESETS` probabilities (RLV, encroachment, drift, wrong-side, speed compliance) inside `BehaviorEngine._profile()` instead of scaling `typical_urban`.
+3. `core/closed_loop.py`: read `yellow_s`/`all_red_s` defaults from `sim.city_profile.signal_bounds` when omitted; keep `inject_estimate` vehicle positions inside `< 50 m` queue-zone bounds across large queues/multi-lane geometries.
+4. `configs/city_profiles/*.json` + `evals/runner.py`: populate calibrated `discharge_headways` and `cycle_budget_s` per city profile, and thread `city_profile` scenarios through `make eval`.
+
+### Phase F-India — India Real-World Control & Edge Resilience — STATUS: pending
+Addresses deployment blockers for Indian Tier-2/3 and broken-loop Tier-1 corridors (D11):
+1. **Parallel-lane & 2-wheeler filtering green policy:** discharge policy that accounts for multi-lane parallel discharge and 2-wheeler saturation flow instead of serial class sums across 3–4 lanes.
+2. **Downstream exit-spillback guard:** hold or cap green extension when downstream exit links/boxes are congested (gridlock protection).
+3. **Confidence-aware fallback (loop-less junctions):** degrade safely to time-of-day / max-recall bounds when monsoon rain, night glare, or occlusion drops detector recall below threshold.
+4. **India class completeness & residual self-calibration:** non-zero headway coverage for e-rickshaw / tempo / LCV instead of `unknown -> 0.0s`, plus closed-loop residual-queue EMA calibration per city.
+5. **Local municipal cabinet adapter:** relay/serial/PLC interface adapter alongside NTCIP 1202 STMP.
+
 ## 5. Success Criteria (overall)
 
-- [ ] `make loop-fast` <30s; single verification interface
-- [ ] Eval matrix covers geometry × discipline × weather × incident × tier, reproducible
-- [ ] Queue error demonstrably distorted by edge cases (proves the layer bites)
-- [ ] Sim ≥500 steps/s OR plateau documented with ladder evidence
-- [ ] Same codebase serves CPU-only box → Jetson via `device.yaml` alone
-- [ ] N-way scheduler handles 3/4/5-way from config
-- [ ] graphify current; AGENTS.md enforces loop/graph habits
+- [x] `make loop-fast` <30s; single verification interface
+- [x] Eval matrix covers geometry × discipline × weather × incident × tier, reproducible
+- [x] Queue error demonstrably distorted by edge cases (proves the layer bites)
+- [x] Sim ≥500 steps/s OR plateau documented with ladder evidence
+- [x] Same codebase serves CPU-only box → Jetson via `device.yaml` alone
+- [x] N-way scheduler handles 3/4/5-way from config
+- [x] graphify current; AGENTS.md enforces loop/graph habits
+- [x] City-calibrated profiles (`mumbai`, `delhi`, `bangalore`, `tier2_default`) wired end-to-end across sim, closed-loop, and `make eval`
+- [ ] India field control & resilience gates (parallel discharge, spillback guard, camera confidence fallback, residual calibration, local cabinet adapter)
 
 ## 6. Out of Scope (explicitly deferred)
 
 Pedestrian phases · real IMD weather ingestion (interface reserved) · MARL
-multi-intersection coordination · Rust rewrite beyond a proven-hot kernel ·
+multi-intersection coordination (beyond offset coordination slot) · Rust rewrite beyond a proven-hot kernel ·
 tier-low hybrid detector (until triggered).
 
 ## 7. Phase Status Board
@@ -204,7 +222,7 @@ tier-low hybrid detector (until triggered).
 | T Training pipeline | PASS done (finale) | 2026-09-13 | — | **Finale 5-ep joint polish from loop-8 best.pt:** 8-loop chain 0.7949→0.8293 → finale 0.8477 full-10k val (+0.0184, 6-class bicycle 0.6859); low-tier now india-yolov8n-final (fp32 5.1–8.2 fps; static-int8 voided 2026-09-21, see Detector QA in BENCHMARKS.md). Earlier Option A pilot (HeTra mAP50 0.9816) superseded — finale is canonical. Real-data follow-ups: TrafficCAM candidate 0.635 (+30% over finale 0.488 on TrafficCAM val, staged local-only), ITD-X teacher 0.680, pseudo-label pool shipped. |
 | **Orca Autobuild** | PASS wired | 2026-09-02 | `checkpoints/*.done` | `orca-pipeline.yaml` 5 phases + `scripts/resume.ps1` power-cut resume + `scripts/auto-graph.ps1` + `scripts/install-orca-startup.ps1` + single `.graph-mem` brain + `vault/` Obsidian mirror + freelm 6-pool `.env` — see `~/.agent/plans/orca-autobuild-plan.md` |
 | P Policy ports | PASS done | 2026-09-21 | — | `core/control/policies.py` (Headway/Green/Order/Cap ports + Emergency/Manual priority + MARL slot); per-class weighted greens, clockwise default, demand-share cap, route-scoped manual-suppresses-EVP; `QueueEstimate.by_class`; engine delegates with legacy one flag away; 10 new unit tests; verify 92 passed; eval 11/11 wins (4 order-cost regressions documented in BENCHMARKS.md) |
-| U Dashboard truth + design | PASS done | 2026-10-21 | — | Streamlit UI (6 pages/9 tabs) reworked: every block carries a MEASURED/ILLUSTRATION/SPEC chip; fabricated numbers removed (94.2 % "System Accuracy", 42 % prediction, 30 % EVP, stacked bar charts, 100x-inflated cars figure); Live Demo split into simulated junction + real pipeline (threaded, cancellable, last-run status + history); Settings Configuration tab feeds the real run; API tab lists all 35 served routes (no auth claim, drift-tested both ways); `.streamlit/config.toml` theme, WCAG-AA contrast, heading hierarchy, zero emoji; **India-native units and dated rates** (per-city petrol/diesel, USD/INR 94.77, carbon Rs 8,150/t IISD, time value Rs 100/veh-h assumed); immutable route+rate tests (122 passed, 1 skipped). Impeccable critique 23/40 -> 25/40 -> **28/40**, detector 8-10 -> 0-1. Screenshots in `sgp-ppt-handoff/ui-screens/`. |
+| U Dashboard truth + design | PASS done | 2026-10-21 | — | Streamlit UI (6 pages/9 tabs) reworked: every block carries a MEASURED/ILLUSTRATION/SPEC chip; fabricated numbers removed (94.2 % "System Accuracy", 42 % prediction, 30 % EVP, stacked bar charts, 100x-inflated cars figure); Live Demo split into simulated junction + real pipeline (threaded, cancellable, last-run status + history); Settings Configuration tab feeds the real run; API tab lists all 35 served routes (no auth claim, drift-tested both ways); `.streamlit/config.toml` theme, WCAG-AA contrast, heading hierarchy, zero emoji; **India-native units and dated rates** (per-city petrol/diesel, USD/INR 94.77, carbon Rs 8,150/t IISD, time value Rs 100/veh-h assumed); immutable route+rate tests (122 passed, 1 skipped). UI design/a11y audit 23/40 -> 25/40 -> **28/40**, findings 8-10 -> 0-1. Screenshots in `sgp-ppt-handoff/ui-screens/`. |
 | I Impact model v2 | DECIDED, not built | — | — | Replace the per-intersection volume constants in `ui/_india.py` with a traffic-derived model (vehicles/day → litres, CO2, hours) so every projected number follows the city inputs instead of a scale factor. Rates stay live: petrol/diesel per city (mumbai/delhi/bangalore/surat), 1 USD = ₹94.77, carbon ₹8,150/t (IISD social cost, 2018), value of time ₹100/veh-h (stated assumption). Tracked in `ui/_india.py` (`VOLUME_SOURCE`) and the Impact Metrics methodology note. |
 | CI/CD alignment | PASS wired | 2026-11-29 | — | CI runs the full pytest suite (133 passed, 1 skipped locally; performance + security included) instead of loop-fast only; Docker image installs `[prod,ui,cv]` and gets a runtime import smoke step; CD production dispatch no longer blocked by a skipped staging job and has `contents: write` for releases; lint scope covers UI; pre-commit lint revs pinned to `requirements-lint.txt`; `make ci` delegates to canonical gates; branch protection requires 4 checks including Docker Build; README badge points to the moved repo. |
 | V Detection recall pass | PASS done | 2026-12-09 | — | Measured 6 BLR flyover frames / 281 labelled vehicles: NMS IoU 0.45→0.6 lifts matched boxes 46→67 (recall 0.164→0.238, precision 0.958→0.971); TrafficCAM candidate at 0.6 reaches 70 matched, precision 0.986. ONNX adapter now letterboxes to 640 instead of stretching (correctness fix, not a recall win alone); `DetectorPort.create` now passes `iou_threshold` through for ONNX. `run_video_test.py --iou` defaults to 0.6 and `--registry` selects the local candidate; UI exposes both and the report records them. BENCHMARKS.md updated. Canonical registry and device.yaml unchanged. Full decision record: `VIDEO_TEST_DECISION_RECORD.md`. |
@@ -217,13 +235,29 @@ tier-low hybrid detector (until triggered).
 | V Detection improvement pass | PASS done | 2026-12-09 | — | 180-frame scoring harness (`scripts/score_registries.py` + `scripts/detection_score.py`): TrafficCAM weights at IoU 0.6 reach recall 0.267 / precision 0.954; opt-in 2x2 tiling reaches 0.320 / 0.874 but costs ~5x time; two-model merge measured and rejected (0.211 / 0.932 vs 0.207 / 0.974). Per-class confidence floor fixed; letterbox kept as correctness fix. Video Test exposes tiles, second model and YOLO label folder; report shows detection recall. Full suite 201 passed. Decision record: `VIDEO_TEST_DECISION_RECORD.md`. |
 | V Video test screen | PASS done | 2026-12-09 | — | One-command video test (`scripts/run_video_test.py`) streams `frames.jsonl` + `latest.jpg` per frame, then writes `summary.json` + `report.md`; Streamlit `Video Test` page (`ui/views/video_test.py`, `ui/_cycle.py`) shows camera view, cycle strip (widths = real green/yellow/all-red, ghosted when held), See/Count/Signal rail, Present/Operator modes, downloads; shadow verdict only with hand-count CSV, otherwise "not checked". `run_frame` now records `decide` ms. 5 new unit tests; loop-fast 184 passed; headless AppTest clean. Sample clip built from existing BLR trafficcam frames at `data/video_inputs/sample_trafficcam.mp4`. No new algorithms or controller writes (mock STMP only). Full decision record: `VIDEO_TEST_DECISION_RECORD.md`. |
 | F Field-readiness (safety/shadow) | IN PROGRESS | 2026-12-08 | — | Phase 1: fail-closed `ActuationGate` (envelope, change-only writes, read-back revert; blind feed holds). Phase 2: SNMP loop/radar presence agreement in field mode, class-ID mapping aligned to registry metadata, `--calibration` required in field mode. Phase 3: `run_shadow.py` + `core/shadow.py` promotion gate (non-blind, hand-count RMSE ≤ 0.5, no starved approach); `footage.read_gt_csv` fixed for dotted timestamp names. 148 unit/integration tests pass. Phase 4: operator `AuthorityLease` (single junction, approved hours, write budget, shadow-candidate activation, instant revoke + hand-back), wired into `run_video_loop.py --lease`; 157 unit/integration tests pass. Phase 5: `training_gate.py` refuses T4 spend without measured evidence; `CorridorOffsetCoordination` (link travel times -> progressive offsets, mod cycle) wired into engine + STMP cycle config. 167 unit/integration tests pass. Field hardening: production API key + direct-timing lockout, RTSP userinfo redaction, SNMP fail-closed (no fabricated loops), STMP reply validation + no default plan, lease requires signed/candidate shadow report, model SHA-256 pin, ROI miss ratio. 179 full-suite tests pass. Field hardening continued: SNMPv3 USM (pysnmp 7), cosign bundle verification seam, FastAPI >=0.165 native body limits, actuation outcome metrics, per-request adapter dependencies; 179 unit/integration tests pass on the feature branch. Remaining: real cosign/OIDC signing, network firewall on field box (see docs/FIELD_RUNBOOK.md), GitHub ruleset PR merge, geometry-derived clearance/pedestrian phase, BSM agreement/SCMS certification, real hand-count + controller hardware validation, actual T4 fine-tune (blocked on site footage). |
-
 | G GPU CLI (agent Colab training) | PASS done | 2026-12-17 | — | `scripts/gpu.py` headless Colab T4 CLI (doctor/smoke/train/status/inspect/logs/usage/checkpoint/stop/promote) behind a `ColabBackend` port: detached jobs with heartbeat ledgers, session kept on failure for salvage, upload retries, T4→L4 provision fallback, multi-account ADC fallback. Second account (gpu2) proven 2026-12-14: ADC scopes incl. `userinfo.email` + quota project with Colaboratory API enabled (both Colab APIs OK; `colab` CLI 0.8.1 confirmed latest). Live-verified end-to-end (smoke, mini-train, tiny real-training pipeline). Runner hardening from live failures: cleanup-cell-first, bare-string auto-quote, UTF-8 child output, paren-scan neutralize. Notebook prep purges the whole HF hub cache per folder (finale + loop). Full finale retrain on gpu2 started 2026-12-14 and was stopped incomplete — no new weights; canonical Sept finale stands. 32 GPU CLI tests; full suite 272 passed. See `docs/GPU_CLI.md`. |
+| C-cal City calibration & wiring | PASS done | 2026-12-30 | — | Fixed `_speed_compliance` under `city_profile`, `vehicle_mix` sampling, `yellow`/`all_red` bounds, `usable_lane_fraction`, `wrong_side` friction in `engine.py`; preserved `DISCIPLINE_PRESETS` in `behavior.py`; resolved city `yellow`/`all_red` bounds + bounded `inject_estimate` <50m in `closed_loop.py`; calibrated per-city `discharge_headways`/`cycle_budget_s`; threaded `city_profile` through `evals/runner.py` (`configs/evals/city_scenarios.yaml`, 15/15 adaptive wins in `scorecard_1798620586.json`, `dec95_a` ≤0.12ms); 9 regression tests in `test_city_calibration.py`. |
+| F-India Real-world control & resilience | DECIDED, not built | — | — | Tier-2/3 beachhead (D11): parallel-lane + 2-wheeler filtering green policy, downstream spillback guard, loop-less weather/night confidence fallback, e-rickshaw/tempo/LCV headway completeness + residual EMA calibration, local municipal cabinet relay/serial adapter. |
+| D-demo Interactive N-way demo | IN REVIEW (`fix/demo-live-timing-ceiling`) | — | — | `docs/index.html` upgraded with 3–8-way polygons, city bounds selector, heavy-N split, live `detectArm` + LHT free-left turns, `_maybe_preempt`, `Argmax`/starvation order, `SafetyEnvelope` gate, 2-column cockpit, HiDPI ceiling chart (`#ceilingChart`), and time-series chart (`#historyChart`). Pushed to `origin/fix/demo-live-timing-ceiling` (`edf9d8e`); pending PR merge to `main`. |
 
 ## 8. Change Log
 
 | Date | Change |
 |------|--------|
+| 2027-01-02 | **Adjustment Segment 4C (CI formatting, Bandit & full verification):** formatted `ui/views/live_demo.py` with `black`/`isort` so all CI `LINT_PATHS`, `flake8` (`0` errors), `bandit`, `playground/tools/validate.py`, `docker compose config`, full `pytest -q`, and `graphify update .` pass cleanly across Items 1–4. |
+| 2027-01-02 | **Adjustment Segment 4B (eval scorecard hygiene):** pruned 16 unreferenced intermediate `scorecard_*.json` files in `evals/results/`, retaining only the 5 milestone/canonical scorecards (`1789972903`, `1790419766`, `1792164898`, `1798620586`, `1798623655`). |
+| 2027-01-02 | **Adjustment Segment 4A (`.gitignore` cleanup):** ignored local `.ogcode/` session state and local-only `playground/experiments/control-ladder/` while keeping `playground/tools/validate.py` green. |
+| 2027-01-02 | **Adjustment Segment 3C (jargon cleanup, metric glossary & `.agents/rules/agent.md`):** replaced unrelated Jetro boilerplate in `.agents/rules/agent.md` with project pointers, added explicit `queue_error` vs `queue RMSE` and class/headway terminology definitions to `TESTING_DOCUMENTATION.md`, clarified UI audit wording and `india_rates.py` source in `BENCHMARKS.md`/`MASTER_PLAN.md`, and verified full suite + playground + `graphify update .`. |
+| 2027-01-02 | **Adjustment Segment 3B (page counts, live gates & Surat framing):** updated dashboard page count (`6` → `7` pages) across `README.md`, `AGENTS.md`, `MEMORY.md`, and `SETUP_GUIDE.md`; replaced mutable test-count prose with live `make verify` (`0` skipped) gates; pointed `ui/_facts.py` and `README.md` at the reproducible 15-scene city scorecard (`scorecard_1798623655.json`) while labeling `scorecard_1790419766.json` as historical Surat-only evidence in `comparison.py` and `SETUP_GUIDE.md`. |
+| 2027-01-02 | **Adjustment Segment 3A (doc consistency & Current Truth summary):** removed duplicated table rows in `docs/device-tiers.md`, synced `MASTER_PLAN.md` §4 phase statuses with §7 (`done`), added a Current Truth summary + fixed `/api/v1/metrics` and STMP GET parser note in `docs/BENCHMARKS.md`, and fixed `"5-lesson polish"` → `"5-epoch polish"` in `ui/_facts.py`. |
+| 2026-12-30 | **Adjustment Segment 2C (thin-API rule, `.env.example`, `review_brief.py`):** aligned `AGENTS.md`, `ARCHITECTURE.md`, and `README.md` with the actual thin-API/lazy-UI architecture (removed nonexistent `services/` and missing `development/staging/production.yaml` claims), aligned `.env.example` `CONTROLLER_TYPE=fixed`, added `"city"` field to `evals/runner.py`, updated `scripts/review_brief.py` + regenerated `docs/REVIEW_BRIEF.md` (15/15 wins from `scorecard_1798623655.json`), and verified 294 unit/integration tests. |
+| 2026-12-30 | **Adjustment Segment 2B (dead legacy UI & `RobustnessEvaluator` fixes):** deleted dead `src/ui/`, escaped sidebar badge HTML + updated `ui/app.py` footer links to `Bobbymkr/Traffic-Signal-Project`, fixed `RobustnessEvaluator` (`adaptive_scheduling=False`, `city_profile` propagation, `{i}_yellow`/`{i}_all_red` keys, `WeatherModel.set_confidence_scale` + `WeatherState` coercion), and added `test_robustness_eval.py` (294 unit/integration tests pass, `flake8` = 0). |
+| 2026-12-30 | **Adjustment Segment 2A (single config root & unified city-profile loader):** consolidated `config/city_profiles/*.json` into `configs/city_profiles/` (removing `config/` and obsolete Docker mounts), unified `city_profile.get_city_profile`/`list_city_profiles` to delegate to the JSON-backed `city_profiles` registry, fixed `test_ui_india_costs.py` to scan `configs/city_profiles/*.json`, and verified 292 unit/integration tests + `flake8` (0). |
+| 2026-12-30 | **Adjustment Segment 1D (containers & production boot):** updated `configs/docker/Dockerfile` (`--workers 1`, `COPY config/ ./config/`), wired required fail-closed production env vars + valid `configs/docker/monitoring/prometheus.yml` into `docker-compose.yml`, fixed `nginx.conf` upstream (`traffic-api:8000`) and invalid directives, fixed `scripts/deploy.sh` build/compose/health paths and `trap`, and added `test_production_boot.py` (`298 passed`, `docker compose config` clean). |
+| 2026-12-30 | **Adjustment Segment 1C (`Makefile` & lint gate alignment):** updated `Makefile` `verify` and `lint` to pass `--max-line-length=100 --extend-ignore=E203,W503` (matching `pyproject.toml`), resolved all 22 `E402`/`E501` issues in `src/adaptive_traffic/` (`flake8` count = `0`), removed `.venv/` deletion from `clean-cache`, deduplicated `.PHONY`/`bench-detection`, and dropped dead `mkdocs` targets. |
+| 2026-12-30 | **Adjustment Segment 1B (API truth & Indian units):** extracted `config/india_rates.py` as single rate source for UI and API; replaced USD/gallon mock output in `analytics.py` (`/environmental`, `/metrics`, `/performance`) with Indian units + explicit `source: "illustration"`/`"ingested"` tags; synced `ui/views/advanced.py` auth notice (`X-API-Key` in production) and fixed `POST /signals/1/timing` snippet to `SignalTimingUpdate`. Added 4 API tests (`test_analytics_api.py`, 289 unit/integration tests pass). |
+| 2026-12-30 | **Adjustment Segment 1A (clearance & EVP safety):** enforced `{i}_all_red` execution in `TrafficSimulation` (`all_red` sets all lanes red), forced EVP preempt in `closed_loop.decide()` through `yellow -> all_red` clearance, skipped empty-intersection yellow/all-red flashes when all demands are zero, and guarded `_maybe_preempt` with the efficiency floor + `>= 2` vehicle margin. 285 unit/integration tests pass; `evals/runner.py` 15/15 adaptive wins (`scorecard_1798622584.json`, +5.4%…+80.5%, `dec95_a` ≤0.10ms). |
+| 2026-12-30 | Updated Master Plan roadmap: added Locked Decision D11 (Tier-2/3 fixed-time + broken-loop Tier-1 beachhead), Phase C-cal (city calibration & wiring fixes), Phase F-India (parallel discharge, spillback guard, confidence fallback, missing India classes + EMA auto-tuning, local cabinet adapter), synced §5 success criteria, cleaned §7 table, and recorded interactive N-way demo (`fix/demo-live-timing-ceiling`). |
 | 2026-12-17 | Docs/README closure for the GPU CLI work: merged origin/main dependabot stack into `feat/gpu-cli-colab`; README synced (Python 3.11+, agent training path, emergency-priority qualifier, int8/flyover wording, scorecard pins); status board + architecture code map updated; offline-only gitignore guard for presentation material. Full suite 272 passed. |
 | 2026-12-14 | GPU CLI landed on `feat/gpu-cli-colab`: `scripts/gpu.py` + `docs/GPU_CLI.md` + 32 tests; live-verified on Tesla T4 (smoke/mini/tiny pipelines); gpu2 ADC account + quota project proven; finale/loop notebook cache purges; `requires-python` floor fixed to 3.11. Finale-v2 retrain started on gpu2, stopped incomplete by decision (no new weights). |
 | 2026-12-09 | Field-hardening continuation: main PR ruleset (strict checks, no bypass), field containment runbook, SNMPv3 USM via pysnmp 7, cosign verification seam, FastAPI native body limits, actuation SLO metric, per-request adapters. 179 unit/integration tests pass. |
@@ -231,7 +265,7 @@ tier-low hybrid detector (until triggered).
 | 2026-12-08 | Field-readiness slice: fail-closed actuation gate, loop/radar presence agreement, class-mapping fix, shadow-mode runner + promotion gate, dotted-name hand-count CSV fix, operator authority lease with instant revoke, T4 training gate, corridor offset coordination. 167 unit/integration tests pass; no live controller or GPU training touched. |
 | 2026-11-29 | CI/CD gap pass: full-suite gate in CI, Docker runtime extras + image smoke, CD dispatch/release fixes, wider lint scope, pre-commit toolchain alignment, 4 required status checks, README badge/security wording, status board current count. |
 | 2026-10-24 | Film published (Phase 0): the existing 15m40 / 37-chapter evidence film is public as GitHub Release `film-v1` (HyperFrames primary cut + dark alternate). Added `docs/FILM.md` (chapter guide, claim limits, evidence links), README watch block and `docs/media/` poster/GIF/stills. Evidence bundle copied to `docs/film/` because `artifacts/` stays gitignored. No new video, no claim changes; 14 Oct evidence review remains the reference tree. |
-| 2026-10-21 | Dashboard truth + design pass (row U) and India-native impact model (row I): every UI number tagged MEASURED/ILLUSTRATION/SPEC, fabricated numbers and stacked charts removed, Live Demo split (simulated junction vs real pipeline, threaded + cancellable + run history), Settings Configuration wired to the real run, API table locked to the 35 served routes both ways, `.streamlit/config.toml` theme + WCAG-AA contrast, litres/rupees/tonnes with dated per-city rates in `ui/_india.py`, 13 new tests (122 passed, 1 skipped). Impeccable critique 23 → 25 → 28/40; detector 8-10 → 0-1. Docs updated: SETUP_GUIDE, README, ARCHITECTURE, TESTING_DOCUMENTATION, AGENTS, MEMORY, sgp-ppt-handoff. |
+| 2026-10-21 | Dashboard truth + design pass (row U) and India-native impact model (row I): every UI number tagged MEASURED/ILLUSTRATION/SPEC, fabricated numbers and stacked charts removed, Live Demo split (simulated junction vs real pipeline, threaded + cancellable + run history), Settings Configuration wired to the real run, API table locked to the 35 served routes both ways, `.streamlit/config.toml` theme + WCAG-AA contrast, litres/rupees/tonnes with dated per-city rates in `ui/_india.py`, 13 new tests (122 passed, 1 skipped). UI design/a11y audit 23 → 25 → 28/40; findings 8-10 → 0-1. Docs updated: SETUP_GUIDE, README, ARCHITECTURE, TESTING_DOCUMENTATION, AGENTS, MEMORY, sgp-ppt-handoff. |
 | 2026-08-26 | Initial plan committed; execution started |
 | 2026-08-26 | Phases 0–4 complete. Key results: eval matrix shows adaptive wins +76.5% wait reduction on 5-way, +31% on 3-way; queue_error gradient 0.00→0.88 across weather/discipline axes. Direction enum extended with diagonal legs for 5/6-way. VehicleType AUTO added. Legacy runners hard-deleted. |
 | 2026-08-26 | Phase T built data-ready: DATASET_SPEC v1 (classes provisional — extend for tempos/e-rickshaws when confirmed), prepare_dataset.py dry-run passed on mock dataset, Colab notebook validated, OnnxDetector completed + device.yaml tiers wired. onnxruntime installed to venv. |

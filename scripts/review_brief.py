@@ -14,8 +14,14 @@ REPO = Path(__file__).resolve().parents[1]
 
 CLAIMS = [
     ("Adaptive beats fixed-time everywhere", lambda r: r["delta_wait_pct"] > 0),
-    ("Surat profile wins on home turf", lambda r: r["city"] == "surat" and r["delta_wait_pct"] > 20),
-    ("Incidents degrade gracefully, never lose", lambda r: "synthetic-approx" in r["incident_model"] and r["delta_wait_pct"] > 0),
+    (
+        "Calibrated city profiles beat fixed-time",
+        lambda r: r.get("city", "default") != "default" and r["delta_wait_pct"] > 0,
+    ),
+    (
+        "Incidents degrade gracefully, never lose",
+        lambda r: "synthetic-approx" in r["incident_model"] and r["delta_wait_pct"] > 0,
+    ),
     ("Decide stays real-time (p95 < 10 ms)", lambda r: r["adaptive"]["dec_p95_ms"] < 10),
 ]
 
@@ -58,7 +64,7 @@ def main() -> int:
     for r in rows:
         a, f = r["adaptive"], r["fixed"]
         lines.append(
-            f"| {r['name']} | {r['city']} | {a['avg_waiting_time']} | "
+            f"| {r['name']} | {r.get('city', 'default')} | {a['avg_waiting_time']} | "
             f"{f['avg_waiting_time']} | {r['delta_wait_pct']} |"
         )
     lines += ["", f"**{wins}/{len(rows)} adaptive wins.**", ""]

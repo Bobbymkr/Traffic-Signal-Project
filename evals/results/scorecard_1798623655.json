@@ -1,0 +1,336 @@
+{
+  "wall_s": 10.78,
+  "notes": "incidents are synthetic approximations (sensor_failure->waterlogged, lane_block->0.3x gen rate), not field events; queue_error is sim-internal",
+  "results": [
+    {
+      "name": "city_mumbai_monsoon",
+      "city": "mumbai",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 6.82,
+        "throughput_vph": 648.0,
+        "queue_error": 0.267,
+        "completed": 54,
+        "dec_p50_ms": 0.096,
+        "dec_p95_ms": 0.117
+      },
+      "fixed": {
+        "avg_waiting_time": 12.46,
+        "throughput_vph": 612.0,
+        "queue_error": 0.34,
+        "completed": 51,
+        "dec_p50_ms": 0.055,
+        "dec_p95_ms": 0.058
+      },
+      "delta_wait_pct": 45.26
+    },
+    {
+      "name": "city_delhi_arterial",
+      "city": "delhi",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 4.6,
+        "throughput_vph": 1380.0,
+        "queue_error": 0.0,
+        "completed": 115,
+        "dec_p50_ms": 0.13,
+        "dec_p95_ms": 0.151
+      },
+      "fixed": {
+        "avg_waiting_time": 10.81,
+        "throughput_vph": 1380.0,
+        "queue_error": 0.0,
+        "completed": 115,
+        "dec_p50_ms": 0.049,
+        "dec_p95_ms": 0.054
+      },
+      "delta_wait_pct": 57.45
+    },
+    {
+      "name": "city_bangalore_rain",
+      "city": "bangalore",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 13.27,
+        "throughput_vph": 1104.0,
+        "queue_error": 0.153,
+        "completed": 92,
+        "dec_p50_ms": 0.084,
+        "dec_p95_ms": 0.108
+      },
+      "fixed": {
+        "avg_waiting_time": 21.2,
+        "throughput_vph": 1128.0,
+        "queue_error": 0.272,
+        "completed": 94,
+        "dec_p50_ms": 0.043,
+        "dec_p95_ms": 0.046
+      },
+      "delta_wait_pct": 37.41
+    },
+    {
+      "name": "city_tier2_default",
+      "city": "tier2_default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 5.19,
+        "throughput_vph": 1392.0,
+        "queue_error": 0.0,
+        "completed": 116,
+        "dec_p50_ms": 0.084,
+        "dec_p95_ms": 0.106
+      },
+      "fixed": {
+        "avg_waiting_time": 9.42,
+        "throughput_vph": 1296.0,
+        "queue_error": 0.074,
+        "completed": 108,
+        "dec_p50_ms": 0.045,
+        "dec_p95_ms": 0.047
+      },
+      "delta_wait_pct": 44.9
+    },
+    {
+      "name": "x4way_clear_disciplined",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 16.8,
+        "throughput_vph": 780.0,
+        "queue_error": 0.0,
+        "completed": 65,
+        "dec_p50_ms": 0.076,
+        "dec_p95_ms": 0.091
+      },
+      "fixed": {
+        "avg_waiting_time": 33.71,
+        "throughput_vph": 672.0,
+        "queue_error": 0.0,
+        "completed": 56,
+        "dec_p50_ms": 0.037,
+        "dec_p95_ms": 0.044
+      },
+      "delta_wait_pct": 50.16
+    },
+    {
+      "name": "x4way_clear_aggressive",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 20.37,
+        "throughput_vph": 372.0,
+        "queue_error": 0.0,
+        "completed": 31,
+        "dec_p50_ms": 0.074,
+        "dec_p95_ms": 0.096
+      },
+      "fixed": {
+        "avg_waiting_time": 21.54,
+        "throughput_vph": 372.0,
+        "queue_error": 0.0,
+        "completed": 31,
+        "dec_p50_ms": 0.035,
+        "dec_p95_ms": 0.041
+      },
+      "delta_wait_pct": 5.43
+    },
+    {
+      "name": "x3way_typical_clear",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 8.69,
+        "throughput_vph": 648.0,
+        "queue_error": 0.0,
+        "completed": 54,
+        "dec_p50_ms": 0.06,
+        "dec_p95_ms": 0.077
+      },
+      "fixed": {
+        "avg_waiting_time": 10.32,
+        "throughput_vph": 756.0,
+        "queue_error": 0.004,
+        "completed": 63,
+        "dec_p50_ms": 0.031,
+        "dec_p95_ms": 0.032
+      },
+      "delta_wait_pct": 15.79
+    },
+    {
+      "name": "x5way_typical_clear",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 13.39,
+        "throughput_vph": 816.0,
+        "queue_error": 0.047,
+        "completed": 68,
+        "dec_p50_ms": 0.112,
+        "dec_p95_ms": 0.134
+      },
+      "fixed": {
+        "avg_waiting_time": 68.76,
+        "throughput_vph": 432.0,
+        "queue_error": 0.0,
+        "completed": 36,
+        "dec_p50_ms": 0.051,
+        "dec_p95_ms": 0.066
+      },
+      "delta_wait_pct": 80.53
+    },
+    {
+      "name": "x4way_typical_light_rain",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 13.03,
+        "throughput_vph": 792.0,
+        "queue_error": 0.102,
+        "completed": 66,
+        "dec_p50_ms": 0.068,
+        "dec_p95_ms": 0.086
+      },
+      "fixed": {
+        "avg_waiting_time": 20.3,
+        "throughput_vph": 696.0,
+        "queue_error": 0.188,
+        "completed": 58,
+        "dec_p50_ms": 0.017,
+        "dec_p95_ms": 0.039
+      },
+      "delta_wait_pct": 35.81
+    },
+    {
+      "name": "x4way_typical_heavy_monsoon",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 18.68,
+        "throughput_vph": 648.0,
+        "queue_error": 0.399,
+        "completed": 54,
+        "dec_p50_ms": 0.072,
+        "dec_p95_ms": 0.087
+      },
+      "fixed": {
+        "avg_waiting_time": 43.86,
+        "throughput_vph": 480.0,
+        "queue_error": 0.808,
+        "completed": 40,
+        "dec_p50_ms": 0.018,
+        "dec_p95_ms": 0.032
+      },
+      "delta_wait_pct": 57.41
+    },
+    {
+      "name": "x4way_typical_waterlogged",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 38.43,
+        "throughput_vph": 276.0,
+        "queue_error": 0.231,
+        "completed": 23,
+        "dec_p50_ms": 0.066,
+        "dec_p95_ms": 0.097
+      },
+      "fixed": {
+        "avg_waiting_time": 54.49,
+        "throughput_vph": 216.0,
+        "queue_error": 0.426,
+        "completed": 18,
+        "dec_p50_ms": 0.032,
+        "dec_p95_ms": 0.036
+      },
+      "delta_wait_pct": 29.47
+    },
+    {
+      "name": "x4way_aggressive_waterlogged",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 29.29,
+        "throughput_vph": 348.0,
+        "queue_error": 0.203,
+        "completed": 29,
+        "dec_p50_ms": 0.064,
+        "dec_p95_ms": 0.072
+      },
+      "fixed": {
+        "avg_waiting_time": 33.25,
+        "throughput_vph": 312.0,
+        "queue_error": 0.254,
+        "completed": 26,
+        "dec_p50_ms": 0.033,
+        "dec_p95_ms": 0.038
+      },
+      "delta_wait_pct": 11.91
+    },
+    {
+      "name": "x5way_aggressive_monsoon",
+      "city": "default",
+      "incident_model": "none",
+      "adaptive": {
+        "avg_waiting_time": 35.44,
+        "throughput_vph": 300.0,
+        "queue_error": 0.07,
+        "completed": 25,
+        "dec_p50_ms": 0.045,
+        "dec_p95_ms": 0.082
+      },
+      "fixed": {
+        "avg_waiting_time": 97.65,
+        "throughput_vph": 204.0,
+        "queue_error": 0.781,
+        "completed": 17,
+        "dec_p50_ms": 0.038,
+        "dec_p95_ms": 0.087
+      },
+      "delta_wait_pct": 63.71
+    },
+    {
+      "name": "x4way_sensor_failure",
+      "city": "default",
+      "incident_model": "synthetic-approx:sensor_failure",
+      "adaptive": {
+        "avg_waiting_time": 38.43,
+        "throughput_vph": 276.0,
+        "queue_error": 0.231,
+        "completed": 23,
+        "dec_p50_ms": 0.068,
+        "dec_p95_ms": 0.088
+      },
+      "fixed": {
+        "avg_waiting_time": 54.49,
+        "throughput_vph": 216.0,
+        "queue_error": 0.426,
+        "completed": 18,
+        "dec_p50_ms": 0.031,
+        "dec_p95_ms": 0.033
+      },
+      "delta_wait_pct": 29.47
+    },
+    {
+      "name": "x4way_lane_block",
+      "city": "default",
+      "incident_model": "synthetic-approx:lane_block",
+      "adaptive": {
+        "avg_waiting_time": 5.11,
+        "throughput_vph": 912.0,
+        "queue_error": 0.0,
+        "completed": 76,
+        "dec_p50_ms": 0.033,
+        "dec_p95_ms": 0.061
+      },
+      "fixed": {
+        "avg_waiting_time": 23.94,
+        "throughput_vph": 672.0,
+        "queue_error": 0.0,
+        "completed": 56,
+        "dec_p50_ms": 0.016,
+        "dec_p95_ms": 0.03
+      },
+      "delta_wait_pct": 78.65
+    }
+  ]
+}

@@ -3,6 +3,18 @@
 > Update this file on every `make bench-sim` run and every Phase 5 ladder step.
 > Machine: dev workstation (Windows, Python 3.11.15, venv). Fixed seed=42 for sim.
 
+## Current Truth Summary (read first)
+
+| Axis | Current Verified Status | Source |
+|---|---|---|
+| **Canonical detector** | `models/registry/india-yolov8n-final/` **FP32 ONNX** (`0.8477` BMD-45 10k mAP50, `5.1–8.2 fps` CPU). Shipped INT8 is voided; `v6b` INT8 (`0.8224`) missed `-0.02` gate and stays unstaged/not promoted. | `metadata.json`, `configs/device.yaml` |
+| **TrafficCAM cross-domain** | `0.488` mAP50 (finale) / `0.635` (local TrafficCAM candidate); 180-frame recall `0.267` @ IoU 0.6 (`0.954` precision). | `scripts/score_registries.py` |
+| **Eval matrix (`make eval`)** | **15/15 adaptive wins** (**+5.4% to +80.5%** wait reduction, `dec_p95_ms <= 0.15 ms`) with real `all_red` clearance (`scorecard_1798623655.json`). | `evals/runner.py` |
+| **Sim / decide throughput** | `5,534–28,503 steps/s` (`bench_sim.py`); decide path `2.16 / 2.93 ms` p50/p95 @ 300 detections (`bench_decide.py`, `<10 ms` budget). | `scripts/bench_*.py` |
+| **Field limits** | Mock STMP by default; real controller hardware, live municipal RTSP feeds, and Jetson TensorRT latency remain hardware/site-pending. | `docs/VIDEO_TEST_DECISION_RECORD.md` |
+
+*(Historical log and chronological measurements follow below.)*
+
 ## Sim Throughput (`make bench-sim`)
 
 | Date | Config | steps/s | vehicles_completed | avg_wait_s | Notes |
@@ -95,6 +107,8 @@ scenarios (deltas +2.9% … +79.6%); scorecard carries `dec_p50/p95_ms` with a
 |------|-----------|------|-------|
 | 2026-08-26 | 11 scenarios × {adaptive, fixed} multiprocess | 22.4s | first scorecard: evals/results/scorecard_*.json |
 | 2026-09-21 | 11 scenarios × {adaptive, fixed} multiprocess | 12.5s | policy-ports run (`evals/results/scorecard_1789972903.json`): 11/11 adaptive wins (deltas +19.3% … +75.2%), `dec95_a` ≤0.11ms; 4 regressions vs argmax run flagged above (order-policy cost, accepted) |
+| 2026-12-30 | 15 scenarios (11 baseline + 4 city profiles) | 10.4s | Phase C-cal run (`evals/results/scorecard_1798620586.json`): 15/15 adaptive wins (deltas +3.5% … +78.5%, 4 city profiles +11.4% … +41.4%), `dec95_a` ≤0.12ms. 5 physics-corrected wait deltas vs pre-fix `scorecard_1792164898.json` accepted & attributed (`disciplined` RLV 0.225→0.05, `aggressive_metro` preset fidelity, `waterlogged` usable lane fraction 0.5 now enforced). |
+| 2026-12-30 | 15 scenarios (Segment 1A clearance) | 7.7s | Segment 1A run (`evals/results/scorecard_1798622584.json`): **15/15 adaptive wins** (deltas **+5.4% … +80.5%**, 4 city profiles +37.4% … +57.5%), `dec95_a` ≤0.10ms. Enforced real `all_red` clearance in `Intersection.phase_sequence`, safe EVP clearance via yellow+all-red, hold-green without pointless yellow/all-red flash when all demands are zero, and floor-respecting asymmetric `_maybe_preempt`. |
 
 Headline findings (see scorecard): adaptive scheduling cuts avg waiting time 76.5% on
 5-way and 31% on 3-way; fixed-time competitive on balanced 4-ways. Queue-estimation
@@ -108,7 +122,7 @@ error scales with weather/degradation: 0.00 (clear/disciplined) → 0.76 (waterl
 bench boundary — both `detect()` adapters, `estimate_from_detections`,
 engine `_refresh_green_plan` + `_next_phase`, engine `_update_lane_signals`
 + STMP `set_phase_timing` (mocks excluded). Scrape at
-`GET /api/v1/health/metrics` (404 when `prometheus_enabled=false`).
+`GET /api/v1/metrics` (404 when `prometheus_enabled=false`; requires `X-API-Key` in production).
 
 Overhead unmeasurable: bench_decide @300 det 1.11/1.83ms p50/p95 (09-13) →
 0.93/1.19ms (09-18); the delta is run-to-run variance (±10% band), not the
@@ -344,8 +358,8 @@ day): OID BER set the continuation bit on the wrong bytes (every OID containing
 1206 — i.e. all of them — was malformed), and a full 4-phase SET crashed in
 `struct.pack("!B", len)` (~300B of varbinds vs a 1-byte prefix) before anything
 reached the wire. Fixed with correct base-128 continuation + BER long-form
-lengths. The real adapter had therefore never sent a complete timing plan;
-`_parse_stmp_response` remains an unimplemented stub (GET returns defaults).
+lengths. The real adapter had therefore never sent a complete timing plan.
+(`_parse_stmp_response` BER decode was subsequently implemented on 2026-10-11 with fail-closed fallback to defaults, verified by loopback wire tests in `tests/integration/test_stmp_wire.py`.)
 
 2026-09-21: first real-footage closed loop — candidate registry on 8 TrafficCAM
 val frames: 8/8 actuated (mock STMP), det 6–8 → queue 6–8 → demands [6–8, 0],
@@ -354,13 +368,13 @@ cycle breathing 61–66s with demand. Screenshot-flow proven on real pixels.
 ## Dashboard review (Streamlit UI, 2026-10-21)
 
 Measured, not asserted. Reproduce with `.venv\Scripts\python.exe -m streamlit run
-src/adaptive_traffic/ui/app.py --server.port 8503` and the impeccable detector.
+src/adaptive_traffic/ui/app.py --server.port 8503` and the UI design/a11y audit tool.
 
 | Check | Before | After |
 |---|---|---|
-| Impeccable heuristic score (10 heuristics, 0–4 each) | 23/40 | **28/40** |
-| Impeccable audit score (a11y / perf / theming / responsive / integrity) | 10/20 | **16/20** |
-| Deterministic detector findings per view (desktop + mobile) | 8–10 | **0–1** (advisory only) |
+| UI design heuristic score (Impeccable audit, 10 heuristics, 0–4 each) | 23/40 | **28/40** |
+| UI technical audit score (a11y / perf / theming / responsive / integrity) | 10/20 | **16/20** |
+| Automated UI findings per view (desktop + mobile) | 8–10 | **0–1** (advisory only) |
 | Skipped heading levels | 5 pages | **0** |
 | Caption text contrast | 2.3:1 (fail) | **7.24:1** |
 | Selected tab label contrast | 3.3:1 (fail) | **4.94:1** |
@@ -372,8 +386,8 @@ Pipeline run in the UI (TrafficCAM val frames, 8 photos): 52 cars found, 3/3 act
 cancellable, last-run + session history kept. Frame source is parsed from the run output
 rather than asserted, because BMD-45 is the training set, not the demo footage.
 
-India rates used by the Impact Metrics page (all dated 21 Oct 2026, source
-`src/adaptive_traffic/ui/_india.py`): petrol Rs 111.21/L (Mumbai), Rs 102.12 (Delhi),
+India rates used by the Impact Metrics page and `/api/v1/analytics/environmental` (all dated 21 Oct 2026, source
+`src/adaptive_traffic/config/india_rates.py`, re-exported by `ui/_india.py`): petrol Rs 111.21/L (Mumbai), Rs 102.12 (Delhi),
 Rs 111.68 (Bangalore), Rs 101.82 (Surat); diesel Rs 97.83 / 95.20 / 99.56 / 97.95;
 1 USD = Rs 94.77; carbon Rs 8,150/t (IISD social cost of carbon for India, 2018);
 value of time Rs 100/vehicle-hour (our stated assumption). Quantities remain modelled —

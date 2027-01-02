@@ -11,6 +11,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
+from adaptive_traffic.config.city_profiles import get_city_profile
 from adaptive_traffic.core.simulation.engine import create_intersection, create_simulation
 
 RESULTS_DIR = REPO / "evals" / "results"
@@ -31,20 +32,28 @@ def _apply_incident(sim_config: dict, incident: str) -> dict:
 
 def run_scenario(scenario: dict) -> dict:
     name = scenario["name"]
+    profile_name = scenario.get("city_profile")
+    city_profile = get_city_profile(profile_name) if profile_name else None
     rows = {}
     for mode in (True, False):
         sim_config = {
             "seed": 42,
-            "behavior_preset": scenario.get("behavior_preset", "typical_urban"),
-            "weather_state": scenario.get("weather_state", "clear"),
             "adaptive_scheduling": mode,
         }
+        if "behavior_preset" in scenario:
+            sim_config["behavior_preset"] = scenario["behavior_preset"]
+        elif city_profile is None:
+            sim_config["behavior_preset"] = "typical_urban"
+        if "weather_state" in scenario:
+            sim_config["weather_state"] = scenario["weather_state"]
+        elif city_profile is None:
+            sim_config["weather_state"] = "clear"
         if scenario.get("incident"):
             sim_config = _apply_incident(sim_config, scenario["incident"])
-        sim = create_simulation(sim_config)
+        sim = create_simulation(sim_config, city_profile=city_profile)
         geo = dict(scenario.get("geometry", {}))
         geo.setdefault("id", "eval-1")
-        sim.add_intersection(create_intersection(geo))
+        sim.add_intersection(create_intersection(geo, city_profile=city_profile))
         for _ in range(scenario.get("steps", 3000)):
             sim.step()
         stats = sim.get_network_stats()
@@ -72,6 +81,7 @@ def run_scenario(scenario: dict) -> dict:
     )
     return {
         "name": name,
+        "city": profile_name or "default",
         # Honesty label (Phase B): incidents are synthetic approximations via
         # existing sim knobs, not field events. See _apply_incident.
         "incident_model": f"synthetic-approx:{scenario['incident']}" if scenario.get("incident") else "none",

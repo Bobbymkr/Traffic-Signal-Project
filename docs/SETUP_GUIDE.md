@@ -77,7 +77,7 @@ You may see warnings about matplotlib during installation. These can be safely i
 
 ## Demo Features
 
-Six pages in the sidebar. Every number on screen is labelled **MEASURED** (read from disk),
+Seven pages in the sidebar. Every number on screen is labelled **MEASURED** (read from disk),
 **ILLUSTRATION** (modelled) or **SPEC** (not built in this release) - so you always know
 which is which.
 
@@ -100,7 +100,7 @@ which is which.
 
 ### 4. **Algorithm Comparison**
 - The measured eval matrix: adaptive vs fixed timing per scene, read from the scorecards
-- The Surat 15-scene card, and an honest note that DQN / Webster / Fuzzy are dormant backups
+- Historical Surat 15-scene card (`scorecard_1790419766.json`), and an honest note that DQN / Webster / Fuzzy are dormant backups
 
 ### 5. **Impact Metrics**
 - Measured strip first, then modelled projections priced with dated Indian rates
@@ -110,8 +110,8 @@ which is which.
 ### 6. **Settings**
 - **Configuration**: the knobs that really feed the pipeline run (city, confidence, model
   registry, backend, frame counts) plus the engine defaults, read-only
-- **API & Integration**: every route the FastAPI app really serves (35 of them) - and the
-  honest note that this build has no authentication, so do not expose it publicly
+- **API & Integration**: every route the FastAPI app really serves (35 of them) - open in
+  `development`/`staging`, authenticated via `X-API-Key` in `production`
 - **Emergency Priority / Weather Adaptation / Pedestrian**: specification only, with the
   reason each is not in this build (for example, the detector has no emergency class)
 
@@ -131,7 +131,7 @@ which is which.
 - **Rs 15.3 lakh per intersection per year** in fuel + time value
 - **Rs 111.21/L petrol** (Mumbai, 21 Oct 2026); the rate follows the city you pick
 - Rates used: petrol/diesel per city, 1 USD = Rs 94.77, carbon Rs 8,150/t (IISD social cost)
-- Source of truth: `src/adaptive_traffic/ui/_india.py` (every constant dated and attributed)
+- Source of truth: `src/adaptive_traffic/config/india_rates.py` (re-exported by `src/adaptive_traffic/ui/_india.py`, every constant dated and attributed)
 
 ## For Non-Technical Audiences
 

@@ -14,16 +14,126 @@ import threading
 import time
 from pathlib import Path
 
-import altair as alt
 import numpy as np
 import pandas as pd
-import streamlit as st
+
+try:
+    import altair as alt
+    import streamlit as st
+except ModuleNotFoundError:  # optional [ui] extra; pure plan helpers stay importable in CI
+    alt = None
+
+    class _MissingStreamlit:
+        @staticmethod
+        def fragment(**_kwargs):
+            return lambda fn: fn
+
+        def __getattr__(self, name: str):
+            raise RuntimeError(f"streamlit.{name} requires the [ui] optional dependencies")
+
+    st = _MissingStreamlit()
 
 from adaptive_traffic.ui._facts import get_eval_facts
 from adaptive_traffic.ui.theme import ACCENT, OK, card, heading, svg, tagline
 
 HISTORY_KEY = "run_history"
 RUN_KEY = "run_state"
+
+# Cardinal approaches first, diagonals added as N grows. Grouping is the
+# engine default (_default_compatibility_groups): only N-S and E-W pair up,
+# every other approach (incl. all diagonals) is served as its own group.
+# shortcut: N capped at 8, the compass points Direction can name; upgrade by
+# extending the Direction enum if a >8-way junction ever needs modelling.
+_APPROACH_ORDER = [
+    "north",
+    "south",
+    "east",
+    "west",
+    "north_east",
+    "south_west",
+    "south_east",
+    "north_west",
+]
+_SLIDER_DEFAULTS = [30, 15, 10, 5, 20, 10, 5, 10]
+
+
+def _approach_names(n_approaches: int) -> list[str]:
+    if not 3 <= n_approaches <= len(_APPROACH_ORDER):
+        raise ValueError(f"demo supports 3..{len(_APPROACH_ORDER)} approaches, got {n_approaches}")
+    return _APPROACH_ORDER[:n_approaches]
+
+
+def _demo_plan(n_approaches: int, rates, city: str) -> dict:
+    """Simulated-junction plan via the production decide path.
+
+    ``rates`` are vehicles/min per approach; the demo treats 1 minute of
+    arrivals as the queued count fed to the engine (stated on-page), so
+    greens/ceilings are the real DemandShareCap outputs, not demo math.
+    """
+    names = _approach_names(n_approaches)
+    if len(rates) != len(names):
+        raise ValueError(f"expected {len(names)} rates, got {len(rates)}")
+    # Lazy imports, mirroring ui/replay.py: the UI page must not pay engine
+    # import cost (or cycles) at module load.
+    from adaptive_traffic.config.city_profile import get_city_profile
+    from adaptive_traffic.core.analytics.queue_estimator import LaneQueue, QueueEstimate
+    from adaptive_traffic.core.closed_loop import create_loop, decide, inject_estimate
+
+    profile = get_city_profile(city)
+    sim, ix_id = create_loop(city_profile=profile, intersection_config={"approaches": names})
+    ix = sim.intersections[ix_id]
+    rate_by_name = dict(zip(names, rates))
+    by_direction = {}
+    by_class = {}
+    for name in names:
+        count = int(round(float(rate_by_name[name])))
+        by_direction[name] = LaneQueue(
+            lane_id=f"{name}_0",
+            direction=name,
+            vehicle_count=count,
+            total_length_m=count * 7.0,
+            avg_spacing_m=7.0,
+            confidence=1.0,
+        )
+        by_class[name] = {"car": count} if count else {}
+    estimate = QueueEstimate(
+        intersection_id=ix_id,
+        timestamp=0.0,
+        lanes=list(by_direction.values()),
+        by_direction=by_direction,
+        total_vehicles=sum(q.vehicle_count for q in by_direction.values()),
+        total_length_m=sum(q.total_length_m for q in by_direction.values()),
+        by_class=by_class,
+    )
+    inject_estimate(sim, ix_id, estimate)
+    plan = decide(sim, ix_id)
+
+    groups = []
+    for i, group in enumerate(ix.compatibility_groups):
+        demand = int(plan["demands"][i])
+        ceiling = float(plan["ceilings"][i])
+        groups.append(
+            {
+                "idx": i,
+                "label": " + ".join(d.value.replace("_", " ").title() for d in group),
+                "demand": demand,
+                "rate": sum(float(rate_by_name[d.value]) for d in group),
+                "share": float(plan["shares"][i]),
+                "ceiling": ceiling,
+                "raw_green": float(plan["raw_greens"][i]),
+                "green": float(plan["greens"][i]),
+                "clamped": bool(demand > 0 and plan["raw_greens"][i] > ceiling + 1e-9),
+            }
+        )
+    bounds = profile.signal_bounds
+    return {
+        "groups": groups,
+        "city": profile.name,
+        "min_green": float(bounds.min_green),
+        "city_max": float(bounds.max_green),
+        "cycle_budget_s": float(sim.cycle_budget_s),
+        "lost_s_per_group": float(bounds.yellow + bounds.all_red),
+    }
 
 
 def show_live_demo():
@@ -56,11 +166,22 @@ def show_live_demo():
             tagline("ILLUSTRATION", "Move a slider and the junction re-plans instantly."),
             unsafe_allow_html=True,
         )
+        st.markdown("**Junction shape**")
+        n_approaches = int(st.number_input("Approaches (N)", 3, len(_APPROACH_ORDER), 4, step=1))
+        names = _approach_names(n_approaches)
+
         st.markdown("**Traffic demand (vehicles/min)**")
-        north = st.slider("North", 0, 50, 30, 5)
-        south = st.slider("South", 0, 50, 15, 5)
-        east = st.slider("East", 0, 50, 10, 5)
-        west = st.slider("West", 0, 50, 5, 5)
+        rates = [
+            st.slider(
+                name.replace("_", " ").title(),
+                0,
+                50,
+                _SLIDER_DEFAULTS[i],
+                5,
+                key=f"demo_rate_{n_approaches}_{name}",
+            )
+            for i, name in enumerate(names)
+        ]
 
         st.markdown("---")
         st.markdown("**Timing policy**")
@@ -69,54 +190,52 @@ def show_live_demo():
             ["Adaptive (weighted + clockwise)", "Fixed time (baseline)"],
             index=0,
         )
-        st.caption("Green = startup + Σ(vehicles × headway). Clockwise is the default order.")
+        st.caption(
+            "Adaptive greens/ceilings come from the production demand-share cap. "
+            "Clockwise is the default order. 1 minute of arrivals is shown as the queue."
+        )
         horizon = st.slider("Sim horizon (minutes)", 1, 10, 5)
 
     with output:
         st.markdown(heading("gauge", "Simulator output"), unsafe_allow_html=True)
 
-        cycle_time = 120  # fixed cycle for the illustration
-
-        if controller.startswith("Adaptive"):
-            # Weighted-discharge illustration: share of cycle minus lost time.
-            ns_traffic = north + south
-            ew_traffic = east + west
-            total = ns_traffic + ew_traffic
-
-            if total > 0:
-                ns_green = int((ns_traffic / total) * (cycle_time - 20))
-                ew_green = int((ew_traffic / total) * (cycle_time - 20))
-            else:
-                ns_green = ew_green = 30
+        fixed = controller.startswith("Fixed")
+        plan = _demo_plan(n_approaches, rates, _pipeline_config()["city"])
+        groups = [{**g, "green": 30.0, "clamped": False} if fixed else g for g in plan["groups"]]
+        cycle_time = sum(g["green"] for g in groups) + len(groups) * plan["lost_s_per_group"]
+        if fixed:
+            st.caption("Fixed baseline: every group gets 30s; no adaptive ceiling applies.")
         else:
-            # Fixed allocation
-            ns_green = ew_green = 30
-
-        col_ns, col_ew = st.columns(2)
-
-        with col_ns:
-            st.markdown(
-                card(
-                    "North-South Phase",
-                    f"{ns_green}s Green",
-                    f"{north + south} veh/min demand",
-                    OK,
-                    "signal",
-                ),
-                unsafe_allow_html=True,
+            st.caption(
+                f"Ceiling per group = demand-share cap inside "
+                f"{plan['min_green']:.0f}–{plan['city_max']:.0f}s city bounds "
+                f"({plan['city']}), from a {plan['cycle_budget_s']:.0f}s cycle budget."
             )
 
-        with col_ew:
-            st.markdown(
-                card(
-                    "East-West Phase",
-                    f"{ew_green}s Green",
-                    f"{east + west} veh/min demand",
-                    ACCENT,
-                    "signal",
-                ),
-                unsafe_allow_html=True,
-            )
+        accents = [OK, ACCENT]
+        for row_start in range(0, len(groups), 3):
+            cols = st.columns(min(3, len(groups) - row_start))
+            for col, g in zip(cols, groups[row_start : row_start + 3]):
+                if g["demand"] <= 0:
+                    sub = "no demand — skipped"
+                elif fixed:
+                    sub = f"{g['demand']} veh · fixed 30s"
+                else:
+                    sub = (
+                        f"{g['demand']} veh · share {g['share']:.0%} · "
+                        f"ceiling {g['ceiling']:.0f}s" + (" · clamped" if g["clamped"] else "")
+                    )
+                with col:
+                    st.markdown(
+                        card(
+                            g["label"],
+                            f"{g['green']:.0f}s Green",
+                            sub,
+                            accents[g["idx"] % len(accents)],
+                            "signal",
+                        ),
+                        unsafe_allow_html=True,
+                    )
 
         ev = get_eval_facts()
         st.markdown(
@@ -130,18 +249,18 @@ def show_live_demo():
 
         st.markdown(heading("pulse", "Queue length over time"), unsafe_allow_html=True)
         time_steps = np.arange(0, horizon * 60, 10)
-        ns_queue = np.maximum(
-            0, (north + south) * time_steps / 60 - ns_green * (time_steps // cycle_time)
-        )
-        ew_queue = np.maximum(
-            0, (east + west) * time_steps / 60 - ew_green * (time_steps // cycle_time)
-        )
-
+        chart_rows = {"Time (s)": [], "Queue Length": [], "Direction": []}
+        for g in groups:
+            cycles = time_steps // cycle_time if cycle_time > 0 else time_steps * 0
+            queue = np.maximum(0, g["rate"] * time_steps / 60 - g["green"] * cycles)
+            chart_rows["Time (s)"].append(time_steps)
+            chart_rows["Queue Length"].append(queue)
+            chart_rows["Direction"].append(np.array([g["label"]] * len(time_steps)))
         queue_df = pd.DataFrame(
             {
-                "Time (s)": np.concatenate([time_steps, time_steps]),
-                "Queue Length": np.concatenate([ns_queue, ew_queue]),
-                "Direction": ["North-South"] * len(time_steps) + ["East-West"] * len(time_steps),
+                "Time (s)": np.concatenate(chart_rows["Time (s)"]),
+                "Queue Length": np.concatenate(chart_rows["Queue Length"]),
+                "Direction": np.concatenate(chart_rows["Direction"]),
             }
         )
 
@@ -151,13 +270,7 @@ def show_live_demo():
             .encode(
                 x="Time (s):Q",
                 y="Queue Length:Q",
-                color=alt.Color(
-                    "Direction:N",
-                    scale=alt.Scale(
-                        domain=["North-South", "East-West"],
-                        range=[ACCENT, "#94a3b8"],
-                    ),
-                ),
+                color=alt.Color("Direction:N"),
                 tooltip=["Time (s):Q", "Queue Length:Q", "Direction:N"],
             )
             .properties(height=300, title="Simulated queue lengths (illustration)")

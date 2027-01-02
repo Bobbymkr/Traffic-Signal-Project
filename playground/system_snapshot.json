@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-28T04:44:54+00:00",
-  "system_source_sha": "5f97450d4bca56023acb9af23fa2eb671a62490a",
-  "source_fingerprint": "ac6d4812a858e6297568a776970027aff416137d0af3b12331bb5d3bbfa0bd10",
+  "generated_at": "2027-01-02T02:59:25+00:00",
+  "system_source_sha": "e116ac3a8a1c1955d661e937367ad842b6913d37",
+  "source_fingerprint": "f33e6bb8077b472159e4274f59ed31db0249cc22d3d90827c9221cb36bcf24c9",
   "canonical_file_hashes": {
     "models/registry/india-yolov8n-final/metadata.json": "47310c991bb06bca32c6ff402fe8346b338be7c8db5a295779a63cbb2c01f9d2",
     "configs/device.yaml": "f30de480c85a312e9d3770aa3e24b541fb65d00d9bb47c7b93874c893d562cae",
     "configs/classes.yaml": "675be119153706345d4d69640991681783264a847eb1f98137421ab1be8190c7",
     "src/adaptive_traffic/core/control/policies.py": "b9a54369872709a5ce16d92142c5200547504688e0259e4e1c30408aa99da3c9",
-    "docs/BENCHMARKS.md": "5d426c67cb2e41e6e32625518384a85490aa0eebf96b2a2c617a9713205a3afe",
+    "docs/BENCHMARKS.md": "d8267c68092150302f4ba6550f328354df84068a13af02915b1ee4365dd0e47a",
     "docs/DATASET_SPEC.md": "4ff12f7d9f991c1674edea9264467ff25e572cff33f1a09a3c9149cd6733d55b",
     "pyproject.toml": "49797a560cb9c393e9e87f2754eb9433a157b1ff9b26d3fcd77bba0d881f8b9f"
   },

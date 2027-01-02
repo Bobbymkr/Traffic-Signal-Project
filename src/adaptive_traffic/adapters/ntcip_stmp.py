@@ -76,7 +76,7 @@ class NTCIP1202STMPAdapter(NTCIPPort):
         return self._transaction_id
 
     def _build_stmp_header(self, pdu_type: int, transaction_id: int) -> bytes:
-        """Build STMP header: version(1) | pdu_type(1) | transaction_id(2) | community_len(1) | community"""
+        """Build STMP header: version | pdu_type | flags | tid | community_len | community."""
         community_bytes = self.community.encode("ascii")
         header = struct.pack(
             "!BBBHB", self.STMP_VERSION, pdu_type, 0, transaction_id, len(community_bytes)  # flags

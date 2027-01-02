@@ -1,6 +1,6 @@
 """
 City Profile Loader and Registry
-Loads city profiles from JSON files in config/city_profiles/
+Loads city profiles from JSON files in configs/city_profiles/
 """
 
 import json
@@ -10,9 +10,9 @@ from typing import Dict, Optional
 
 from adaptive_traffic.config.city_profile import (
     CityProfile,
+    get_builtin_city_profile,
+    list_builtin_city_profiles,
 )
-from adaptive_traffic.config.city_profile import get_city_profile as get_builtin_profile
-from adaptive_traffic.config.city_profile import list_city_profiles as list_builtin_profiles
 
 logger = logging.getLogger(__name__)
 
@@ -22,9 +22,9 @@ class CityProfileRegistry:
 
     def __init__(self, profiles_dir: Optional[str] = None):
         if profiles_dir is None:
-            # Default to config/city_profiles relative to project root
+            # Default to configs/city_profiles relative to project root
             project_root = Path(__file__).resolve().parents[3]
-            profiles_dir = project_root / "config" / "city_profiles"
+            profiles_dir = project_root / "configs" / "city_profiles"
 
         self.profiles_dir = Path(profiles_dir)
         self._cache: Dict[str, CityProfile] = {}
@@ -33,8 +33,8 @@ class CityProfileRegistry:
 
     def _load_builtin_profiles(self):
         """Load built-in profiles as fallback"""
-        for name in list_builtin_profiles():
-            self._cache[name] = get_builtin_profile(name)
+        for name in list_builtin_city_profiles():
+            self._cache[name] = get_builtin_city_profile(name)
         logger.info(f"Loaded {len(self._cache)} built-in city profiles")
 
     def _load_json_profiles(self):
@@ -116,12 +116,13 @@ def list_city_profiles() -> list[str]:
     return get_registry().list()
 
 
-# For backward compatibility with config.city_profile
-def get_builtin_city_profile(name: str) -> CityProfile:
-    """Get built-in city profile (bypasses JSON files)"""
-    return get_builtin_profile(name)
-
-
-def list_builtin_city_profiles() -> list[str]:
-    """List built-in city profiles"""
-    return list_builtin_profiles()
+# Re-exported for callers needing built-in Python fallbacks (bypasses JSON files)
+__all__ = [
+    "CityProfileRegistry",
+    "get_registry",
+    "get_city_profile",
+    "get_city_profile_or_default",
+    "list_city_profiles",
+    "get_builtin_city_profile",
+    "list_builtin_city_profiles",
+]

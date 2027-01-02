@@ -48,13 +48,6 @@ flowchart TB
         API[FastAPI routes<br/>signals, detection, analytics, health]
         DASH[Streamlit dashboard]
     end
-    subgraph SVC[Services - settings only]
-        SS[SignalControlService]
-        SD[DetectionService]
-        SM[SimulationService]
-        SA[AnalyticsService]
-        SC[CityProfileService]
-    end
     subgraph ENG[Engine]
         CLOOP[ClosedLoop]
         POL2[Headway Green Order Cap]
@@ -92,17 +85,13 @@ flowchart TB
     CLOOP --> AJ
     AJ --> VEH
     VEH --> AJ
-    API --> SS & SD & SA
-    DASH --> SS & SA
-    SD --> PD
-    SS --> POL2
-    SM --> SIM2
-    SA --> QE
-    SC --> SIM2 & POL2 & QE
+    API --> PD & AS & AJ
+    API --> QE
+    DASH -. subprocess/files .-> CLOOP & CITY
     CLOOP -. observe .-> OBS
-    SET -.-> SS & SD & SM
-    CITY -.-> SC
-    DEV -.-> SD
+    SET -.-> API & DASH
+    CITY -.-> API & SIM2 & POL2 & QE
+    DEV -.-> API & PD
     PD -.-> DOM
     PN -.-> DOM
     PJ -.-> DOM
@@ -150,8 +139,9 @@ core/domain.py ← ports ← adapters
 - **ports/*.py**: Abstract interfaces (ABCs)
 - **adapters/*.py**: Concrete implementations
   - Heavy libs (torch, ultralytics, onnxruntime) ONLY inside adapters
-  - UI/API import services and `config.settings` only
-  - No cross-imports between UI/API/engine internals
+  - API routes use ports, adapter factories, `config.*`, and `core/analytics` (no UI imports)
+  - Streamlit UI reads configs, files, and eval scorecards via lazy closed-loop/subprocess seams
+  - No cross-imports between UI and API layers
 
 ### Dashboard (Streamlit) internals
 
@@ -282,8 +272,8 @@ Screenshot/approach (all-red) → DetectorPort.detect
 ## Simulation & Evaluation
 
 ### TrafficSimulation
-- N-way intersection via compatibility graph scheduler
-- Adaptive scheduling: max-demand group served
+- N-way intersection via compatibility graph scheduler (`green -> yellow -> all_red -> next_green`, skipping `all_red` when 0s; EVP transitions through yellow + all-red clearance rather than jumping green-to-green)
+- Adaptive scheduling: policy-driven green/order/cap (`ClockwiseOrder` default, holds green when all demands are zero without flashing yellow/all-red)
 - 3 behavior presets × 4 weather states × incidents
 - True vs observed queue (detection degradation modeled)
 
@@ -322,7 +312,7 @@ Screenshot/approach (all-red) → DetectorPort.detect
 | `adapters/__init__.py` | Adapter factories |
 | `config/city_profile.py` | CityProfile schema |
 | `config/city_profiles.py` | Profile registry + JSON loader |
-| `config/city_profiles/*.json` | 4 city profiles |
+| `configs/city_profiles/*.json` | 4 city profiles |
 | `core/analytics/queue_estimator.py` | Queue length estimation |
 | `core/analytics/robustness_eval.py` | Robustness evaluation |
 | `core/control/controllers.py` | Signal controllers |

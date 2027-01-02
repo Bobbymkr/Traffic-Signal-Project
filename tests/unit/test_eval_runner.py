@@ -22,8 +22,12 @@ def _sc(**kw):
 
 def test_city_threading_and_incident_labels():
     r = run_scenario(_sc(incident="sensor_failure"))
+    assert r["city"] == "default"
     assert r["incident_model"] == "synthetic-approx:sensor_failure"
     assert r["delta_wait_pct"] >= 0  # 300-step smoke: threading, not margin (full eval: 24.8%)
+
+    city_r = run_scenario(_sc(city_profile="mumbai"))
+    assert city_r["city"] == "mumbai"
 
 
 def test_rally_blocks_then_surges():

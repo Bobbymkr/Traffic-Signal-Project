@@ -1,0 +1,25 @@
+# City-profile eval scenarios — exercise CityProfile presets end-to-end
+scenarios:
+  - name: city_mumbai_monsoon
+    city_profile: mumbai
+    geometry:
+      approaches: [north, south, east, west]
+    steps: 3000
+
+  - name: city_delhi_arterial
+    city_profile: delhi
+    geometry:
+      approaches: [north, south, east, west]
+    steps: 3000
+
+  - name: city_bangalore_rain
+    city_profile: bangalore
+    geometry:
+      approaches: [north, south, east, west]
+    steps: 3000
+
+  - name: city_tier2_default
+    city_profile: tier2_default
+    geometry:
+      approaches: [north, south, east, west]
+    steps: 3000

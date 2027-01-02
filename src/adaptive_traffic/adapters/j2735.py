@@ -131,7 +131,9 @@ class J2735Adapter(J2735Port):
 
             self._map_data = J2735MAP(msg_id=MSG_ID_MAP, intersections=intersections)
             logger.info(
-                f"Built MAP from city profile: {len(approaches)} approaches, {lanes_per_approach} lanes each"
+                "Built MAP from city profile: %s approaches, %s lanes each",
+                len(approaches),
+                lanes_per_approach,
             )
             return True
         except Exception as e:
@@ -179,7 +181,8 @@ class J2735Adapter(J2735Port):
                 return None
 
             # Mock parsing - extract basic fields assuming known structure
-            # Real BSM has: msgId, tempId, secMark, lat, long, elev, speed, heading, accelSet, brakes, size, vehicleClass
+            # Real BSM fields: msgId, tempId, secMark, lat, long, elev,
+            # speed, heading, accelSet, brakes, size, vehicleClass
             temp_id = struct.unpack("!I", data[1:5])[0] if len(data) >= 5 else 0
             lat = struct.unpack("!i", data[5:9])[0] if len(data) >= 9 else 0
             lon = struct.unpack("!i", data[9:13])[0] if len(data) >= 13 else 0
