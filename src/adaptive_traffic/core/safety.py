@@ -25,7 +25,7 @@ class SafetyEnvelope:
     tolerance_s: float = 1.0
 
     @classmethod
-    def from_profile(cls, profile: Any = None) -> "SafetyEnvelope":
+    def from_profile(cls, profile: Any = None, n_groups: int = 4) -> "SafetyEnvelope":
         bounds = getattr(profile, "signal_bounds", None)
         if bounds is None:
             return cls()
@@ -33,8 +33,10 @@ class SafetyEnvelope:
         return cls(
             min_green_s=float(bounds.min_green),
             max_green_s=hi,
-            # 4 groups x (max green + yellow + all-red): never reject a valid plan.
-            max_cycle_s=max(240.0, 4 * (hi + float(bounds.yellow) + float(bounds.all_red))),
+            # n_groups x (max green + yellow + all-red): never reject a valid plan.
+            max_cycle_s=max(
+                240.0, max(1, int(n_groups)) * (hi + float(bounds.yellow) + float(bounds.all_red))
+            ),
         )
 
 

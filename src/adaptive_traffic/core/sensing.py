@@ -31,7 +31,7 @@ def detector_presence(
 ) -> tuple[dict[str, bool], list[str]]:
     """Map SNMP detector IDs to approach presence; report faulty detector IDs."""
     mapping = detector_mapping or DEFAULT_DETECTOR_MAPPING
-    present = {d: False for d in DIRECTIONS}
+    present = {d: False for d in dict.fromkeys([*DIRECTIONS, *mapping.values()])}
     faulty: list[str] = []
     for det in statuses or []:
         det_id = str(getattr(det, "detector_id", ""))
@@ -65,7 +65,7 @@ def check_agreement(
         return Agreement(False, f"detector_fault:{','.join(faulty)}", present)
 
     by_direction = getattr(estimate, "by_direction", {}) or {}
-    all_directions = set(DIRECTIONS) | set(by_direction)
+    all_directions = set(present) | set(by_direction)
     camera_present = {
         d: bool(getattr(by_direction.get(d), "vehicle_count", 0) > 0) for d in all_directions
     }

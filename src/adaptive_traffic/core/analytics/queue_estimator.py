@@ -140,7 +140,7 @@ class QueueEstimator:
         # are f"{direction}_{lane_idx}", same split as _estimate_lane_queue).
         by_class: Dict[str, Dict[str, int]] = {}
         for lane_key, counts in lane_class_counts.items():
-            direction = lane_key.split("_", 1)[0]
+            direction = lane_key.rsplit("_", 1)[0]
             direction_counts = by_class.setdefault(direction, {})
             for cls, n in counts.items():
                 direction_counts[cls] = direction_counts.get(cls, 0) + n
@@ -230,7 +230,7 @@ class QueueEstimator:
         Returns the lane queue plus per-class counts of queue-zone vehicles
         (normalized headway-table keys) for the weighted green policy.
         """
-        direction, lane_idx = lane_key.split("_", 1)
+        direction, lane_idx = lane_key.rsplit("_", 1)
         lane_idx = int(lane_idx)
 
         # Filter detections in queue zone
@@ -339,7 +339,7 @@ class QueueEstimator:
         lane_queues = []
         by_class: Dict[str, Dict[str, int]] = {}
         for lane_key, vehicles in lane_groups.items():
-            direction, lane_idx = lane_key.split("_", 1)
+            direction, lane_idx = lane_key.rsplit("_", 1)
             lane_idx = int(lane_idx)
 
             # Count vehicles in queue zone
