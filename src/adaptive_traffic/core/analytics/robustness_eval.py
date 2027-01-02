@@ -9,6 +9,7 @@ from typing import Dict, List, Optional
 
 from adaptive_traffic.config.city_profile import CityProfile
 from adaptive_traffic.core.control.controllers import BaseController, TrafficState
+from adaptive_traffic.core.domain import Direction
 from adaptive_traffic.core.simulation.engine import (
     TrafficSimulation,
     create_intersection,
@@ -86,18 +87,19 @@ class RobustnessEvaluator:
 
     def _apply_sensor_failure(self, sim: TrafficSimulation):
         """Simulate sensor failure by reducing detection confidence"""
-        sim.weather_model.current().detection_confidence_factor *= 0.3
-        logger.info("Applied sensor failure: detection confidence reduced to 30%")
+        sim.weather_model.set_confidence_scale(0.3)
+        logger.info("Applied sensor failure: detection confidence scaled to 30%%")
 
     def _apply_lane_block(self, sim: TrafficSimulation):
         """Simulate lane blockage by reducing generation rate on one approach"""
-        # Block one lane on first approach
+        if Direction.NORTH in sim.generation_rates:
+            sim.generation_rates[Direction.NORTH] *= 0.3
         for intersection in sim.intersections.values():
-            for lane_key, lane in intersection.lanes.items():
-                if lane.lane_index == 0 and lane.direction.value == "north":
-                    lane.signal_state = "red"  # Permanently red = blocked
+            for lane in intersection.lanes.values():
+                if lane.lane_index == 0 and lane.direction == Direction.NORTH:
+                    lane.signal_state = "red"
                     break
-        logger.info("Applied lane block: northbound lane 0 blocked")
+        logger.info("Applied lane block: northbound lane 0 blocked and rate reduced")
 
     def _apply_power_outage(self, sim: TrafficSimulation):
         """Simulate power outage - force fixed-time control"""
@@ -106,7 +108,9 @@ class RobustnessEvaluator:
 
     def _apply_weather_degradation(self, sim: TrafficSimulation):
         """Simulate adverse weather"""
-        sim.weather_model.set_state("heavy_monsoon")
+        from adaptive_traffic.core.simulation.weather import WeatherState
+
+        sim.weather_model.set_state(WeatherState.HEAVY_MONSOON)
         logger.info("Applied weather degradation: heavy monsoon")
 
     def evaluate(
@@ -118,11 +122,15 @@ class RobustnessEvaluator:
         """Run robustness evaluation for all incidents"""
         results = []
 
-        # Run baseline (no incident)
+        # Run baseline (no incident); disable engine-internal adaptive_scheduling
+        # so the evaluated BaseController owns green/yellow/all-red timings.
+        eval_sim_config = {**sim_config, "adaptive_scheduling": False}
         logger.info("Running baseline simulation...")
-        base_sim = create_simulation(sim_config)
-        for intersection_config in sim_config.get("intersections", []):
-            base_sim.add_intersection(create_intersection(intersection_config))
+        base_sim = create_simulation(eval_sim_config, city_profile=self.profile)
+        for intersection_config in eval_sim_config.get("intersections", []):
+            base_sim.add_intersection(
+                create_intersection(intersection_config, city_profile=self.profile)
+            )
 
         base_waiting = self._run_simulation_with_controller(base_sim, controller, steps)
 
@@ -130,9 +138,11 @@ class RobustnessEvaluator:
         for incident in self.incidents:
             logger.info(f"Running incident scenario: {incident.name}")
 
-            incident_sim = create_simulation(sim_config)
-            for intersection_config in sim_config.get("intersections", []):
-                incident_sim.add_intersection(create_intersection(intersection_config))
+            incident_sim = create_simulation(eval_sim_config, city_profile=self.profile)
+            for intersection_config in eval_sim_config.get("intersections", []):
+                incident_sim.add_intersection(
+                    create_intersection(intersection_config, city_profile=self.profile)
+                )
 
             # Apply incident
             incident.apply_fn(incident_sim)
@@ -197,12 +207,14 @@ class RobustnessEvaluator:
                 # Compute timing
                 timing = controller.compute_timing(traffic_state)
 
-                # Apply timing to intersection
-                for i, (phase_name, duration) in enumerate(timing.green_times.items()):
-                    intersection.signal_timing[f"{i}_green"] = duration
-                intersection.signal_timing[f"{intersection.current_phase}_yellow"] = (
-                    timing.yellow_time
-                )
+                # Apply timing to intersection groups (preserve engine group keys)
+                n_groups = len(intersection.compatibility_groups)
+                durations = list(timing.green_times.values())
+                for i in range(n_groups):
+                    if i < len(durations):
+                        intersection.signal_timing[f"{i}_green"] = durations[i]
+                    intersection.signal_timing[f"{i}_yellow"] = timing.yellow_time
+                    intersection.signal_timing[f"{i}_all_red"] = timing.all_red_time
 
             sim.step()
 
