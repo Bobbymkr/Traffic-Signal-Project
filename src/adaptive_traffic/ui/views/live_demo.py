@@ -14,10 +14,24 @@ import threading
 import time
 from pathlib import Path
 
-import altair as alt
 import numpy as np
 import pandas as pd
-import streamlit as st
+
+try:
+    import altair as alt
+    import streamlit as st
+except ModuleNotFoundError:  # optional [ui] extra; pure plan helpers stay importable in CI
+    alt = None
+
+    class _MissingStreamlit:
+        @staticmethod
+        def fragment(**_kwargs):
+            return lambda fn: fn
+
+        def __getattr__(self, name: str):
+            raise RuntimeError(f"streamlit.{name} requires the [ui] optional dependencies")
+
+    st = _MissingStreamlit()
 
 from adaptive_traffic.ui._facts import get_eval_facts
 from adaptive_traffic.ui.theme import ACCENT, OK, card, heading, svg, tagline
