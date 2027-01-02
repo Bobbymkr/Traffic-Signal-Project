@@ -15,3 +15,8 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      # Keep in sync with configs/docker/Dockerfile until onnxruntime ships Python 3.15 wheels.
+      - dependency-name: "python"
+        versions:
+          - ">= 3.15"
