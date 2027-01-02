@@ -248,7 +248,8 @@ def show_system_config():
     st.markdown(
         tagline(
             "SPEC",
-            "Read from config/settings.py. The engine reads them, this page does not change them.",
+            "Read from src/adaptive_traffic/config/settings.py. CityProfile.signal_bounds "
+            "overrides green bounds when a city profile is active.",
         ),
         unsafe_allow_html=True,
     )
@@ -261,9 +262,9 @@ def show_system_config():
         f"- Simulation time: {settings.simulation_time}s, signals: {settings.num_signals}"
     )
     st.caption(
-        "These come from config/settings.py and the .env file. The engine reads them, "
-        "this page does not change them. The controller listed above is the one wired "
-        "into eval and the closed loop; the old DQN setting is unused."
+        "These come from src/adaptive_traffic/config/settings.py and the .env file. "
+        "The engine reads them, this page does not change them. The controller listed "
+        "above is the one wired into eval and the closed loop; the old DQN setting is unused."
     )
 
     st.markdown("### Export current setup")
@@ -329,9 +330,10 @@ def show_api_integration():
     st.markdown("### Authentication")
     st.markdown(
         tagline(
-            "SPEC",
-            "There is no authentication in this build. Every route above is open, so do not "
-            "expose this service to a public network.",
+            "MEASURED",
+            "In development/staging, routes are open for local testing. In production "
+            "(ENVIRONMENT=production), non-health routes enforce X-API-Key authentication, "
+            "and direct timing writes require ALLOW_DIRECT_TIMING=true (prefer the leased CLI).",
         ),
         unsafe_allow_html=True,
     )
@@ -348,11 +350,16 @@ client = httpx.Client(base_url="http://localhost:8000")
 # Signal status
 signal = client.get("/api/v1/signals/1").json()
 
-# Update the timing plan
-client.post("/api/v1/signals/1/timing", json={
-    "green_time": 30,
-    "yellow_time": 5
-})
+# Update the timing plan (add X-API-Key header in production)
+client.post(
+    "/api/v1/signals/1/timing",
+    json={
+        "signal_id": "1",
+        "green_times": {"north": 30, "south": 30, "east": 20, "west": 20},
+        "yellow_time": 5,
+        "all_red_time": 2,
+    },
+)
         """,
             language="python",
         )

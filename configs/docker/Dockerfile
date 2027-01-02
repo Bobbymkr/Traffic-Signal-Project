@@ -83,5 +83,5 @@ USER appuser
 # Expose ports
 EXPOSE 8000 8501 9090
 
-# Default command - run API server
-CMD ["uvicorn", "adaptive_traffic.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
+# Default command - single worker keeps shared NTCIP adapter state deterministic
+CMD ["uvicorn", "adaptive_traffic.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

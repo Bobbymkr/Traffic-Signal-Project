@@ -5,9 +5,7 @@
 .PHONY: format lint type-check test test-unit test-integration test-performance test-security
 .PHONY: pre-commit run-dev run-prod run-demo build docker-build docker-up docker-down
 .PHONY: clean clean-pyc clean-dist clean-cache set-city
-.PHONY: docs-serve docs-build
-.PHONY: check-deps security-audit scan-skills bench-detection train-india-yolo
-.PHONY: check-deps security-audit
+.PHONY: check-deps security-audit scan-skills bench-detect train-india-yolo
 
 # Default target
 help:
@@ -51,7 +49,7 @@ help:
 	@echo ""
 	@echo "ML/Benchmarks:"
 	@echo "  train-india-yolo  Train India YOLO model (docs only - run in Colab)"
-	@echo "  bench-detection   Run detection benchmark"
+	@echo "  bench-detect      Run detection benchmark"
 	@echo "  bench-sim         Run simulation benchmark"
 	@echo ""
 	@echo "Docker:"
@@ -60,12 +58,8 @@ help:
 	@echo "  docker-down    Stop docker-compose services"
 	@echo "  docker-logs    View docker-compose logs"
 	@echo ""
-	@echo "Documentation:"
-	@echo "  docs-serve     Serve documentation locally"
-	@echo "  docs-build     Build static documentation"
-	@echo ""
 	@echo "Cleanup:"
-	@echo "  clean          Remove all generated files"
+	@echo "  clean          Remove all generated files (keeps .venv)"
 	@echo "  clean-pyc      Remove Python cache files"
 	@echo "  clean-dist     Remove build/dist artifacts"
 	@echo "  clean-cache    Remove tool caches"
@@ -98,7 +92,7 @@ format:
 	isort src/ tests/
 
 lint:
-	flake8 src/ tests/
+	flake8 --max-line-length=100 --extend-ignore=E203,W503 src/ tests/
 
 type-check:
 	mypy src/
@@ -131,7 +125,7 @@ loop-fast:
 
 verify:
 	pytest -q
-	flake8 src/adaptive_traffic --count
+	flake8 --max-line-length=100 --extend-ignore=E203,W503 src/adaptive_traffic --count
 
 playground-refresh:
 	python playground/refresh.py
@@ -208,13 +202,6 @@ docker-logs:
 docker-restart:
 	docker-compose -f configs/docker/docker-compose.yml restart
 
-# Documentation
-docs-serve:
-	mkdocs serve -f docs/mkdocs.yml
-
-docs-build:
-	mkdocs build -f docs/mkdocs.yml
-
 # Cleanup
 clean: clean-pyc clean-dist clean-cache
 
@@ -229,7 +216,6 @@ clean-dist:
 
 clean-cache:
 	rm -rf .pytest_cache/ .mypy_cache/ .coverage htmlcov/ .ruff_cache/ 2>/dev/null || true
-	rm -rf .venv/ venv/ 2>/dev/null || true
 
 # CI Simulation — same gates GitHub runs (full flake8/mypy carry documented debt)
 ci: loop-fast eval
@@ -256,6 +242,3 @@ train-india-yolo:
 	@echo "  2. Mount Google Drive with ITD + IISc datasets"
 	@echo "  3. Run all cells"
 	@echo "  4. Download model.onnx, model-int8.onnx, metadata.json to models/registry/india-yolov8n/"
-
-bench-detection:
-	python scripts/bench_detect.py

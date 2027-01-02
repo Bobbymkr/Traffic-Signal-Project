@@ -17,7 +17,7 @@ from adaptive_traffic.config.city_profile import CityProfile
 from adaptive_traffic.core.control import policies as signal_policies
 from adaptive_traffic.core.domain import Direction, VehicleType
 from adaptive_traffic.core.monitoring import observe
-from adaptive_traffic.core.simulation.behavior import BehaviorEngine, profile_for
+from adaptive_traffic.core.simulation.behavior import BehaviorEngine
 from adaptive_traffic.core.simulation.weather import WeatherModel, WeatherState
 
 logger = logging.getLogger(__name__)
@@ -80,9 +80,16 @@ class Intersection:
             for i in range(len(self.compatibility_groups)):
                 seq.append(f"{i}_green")
                 seq.append(f"{i}_yellow")
+                seq.append(f"{i}_all_red")
             self.phase_sequence = seq
         if self.current_phase not in self.phase_sequence:
             self.current_phase = self.phase_sequence[0]
+
+
+def _parse_phase(phase: str) -> tuple[int, str]:
+    """Parse '<group_idx>_<stage>' into (group_idx, stage)."""
+    idx_str, stage = phase.split("_", 1)
+    return int(idx_str), stage
 
 
 def _default_compatibility_groups(approaches: list[Direction]) -> list[list[Direction]]:
@@ -140,14 +147,12 @@ class TrafficSimulation:
             budget = getattr(city_profile, "cycle_budget_s", 120.0)
         self.cycle_budget_s = float(budget or 120.0)
 
-        # Use city profile for behavior and weather if available
-        behavior_preset = (
-            city_profile.behavior_preset
-            if city_profile
-            else config.get("behavior_preset", "typical_urban")
+        # Config explicit override wins, else city profile, else defaults.
+        behavior_preset = config.get("behavior_preset") or (
+            city_profile.behavior_preset if city_profile else "typical_urban"
         )
-        weather_state = (
-            city_profile.weather_profile if city_profile else config.get("weather_state", "clear")
+        weather_state = config.get("weather_state") or (
+            city_profile.weather_profile if city_profile else "clear"
         )
 
         self.behavior_engine = BehaviorEngine(behavior_preset, rng=self.rng)
@@ -193,9 +198,9 @@ class TrafficSimulation:
                     "decel": 4.0,
                 },
             }
-            # Generation rates (uniform across approaches)
+            # Generation rates (config override or uniform across approaches)
             total_rate = config.get("total_generation_rate", 2000)
-            self.generation_rates = {
+            self.generation_rates = config.get("generation_rates") or {
                 Direction.NORTH: total_rate * 0.25,
                 Direction.SOUTH: total_rate * 0.25,
                 Direction.EAST: total_rate * 0.25,
@@ -217,10 +222,6 @@ class TrafficSimulation:
                 VehicleType.AUTO: {"length": 3.0, "max_speed": 13.9, "accel": 2.2, "decel": 4.0},
             }
 
-            self._speed_compliance = {
-                vt: profile_for(vt).speed_compliance_factor for vt in VehicleType
-            }
-
             # Generation rates (vehicles/hour per approach)
             self.generation_rates = config.get(
                 "generation_rates",
@@ -232,6 +233,10 @@ class TrafficSimulation:
                 },
             )
 
+        self._speed_compliance = {
+            vt: self.behavior_engine._profile(vt).speed_compliance_factor for vt in VehicleType
+        }
+
         self.intersections: dict[str, Intersection] = {}
         self.vehicles: list[Vehicle] = []
         self.vehicle_counter = 0
@@ -242,7 +247,13 @@ class TrafficSimulation:
 
         # Step 2 event-trigger cache: last demands + preempt cadence per intersection
         self._demand_cache: dict[str, list[int]] = {}
+        # Last per-group cap inputs/outputs, surfaced via closed_loop.decide.
+        self._ceiling_cache: dict[str, dict[int, float]] = {}
+        self._share_cache: dict[str, dict[int, float]] = {}
+        self._raw_green_cache: dict[str, dict[int, float]] = {}
         self._preempt_tick: dict[str, int] = {}
+        # Pending EVP group waiting for yellow + all-red clearance to finish.
+        self._pending_evp: dict[str, int] = {}
         # Starvation bound: greens since each group was last served
         self._wait_count: dict[str, list[int]] = {}
 
@@ -319,13 +330,25 @@ class TrafficSimulation:
         total = sum(v for v in raw.values() if v is not None)
 
         out = {}
+        ceilings: dict[int, float] = {}
+        shares: dict[int, float] = {}
+        raws: dict[int, float] = {}
         for i, d in enumerate(demands):
             if d <= 0 or raw[i] is None:
                 out[i] = float(base)
+                ceilings[i] = float(hi)  # no demand: cap not consulted, order skips group
+                shares[i] = 0.0
+                raws[i] = float(base)
             else:
                 share = raw[i] / total if total > 0 else 0.0
                 ceiling = self.cap_policy.cap(raw[i], share, floor, hi, self.cycle_budget_s)
                 out[i] = max(floor, max(lo, min(hi, min(raw[i], ceiling))))
+                ceilings[i] = float(ceiling)
+                shares[i] = float(share)
+                raws[i] = float(raw[i])
+        self._ceiling_cache[intersection.id] = ceilings
+        self._share_cache[intersection.id] = shares
+        self._raw_green_cache[intersection.id] = raws
         return out
 
     def _group_class_counts(
@@ -382,8 +405,7 @@ class TrafficSimulation:
         if not phase.endswith("_green"):
             return
         lo, _ = self._green_bounds()
-        if intersection.phase_timer < lo:
-            return
+        floor = float(self.config.get("efficient_floor_s", 15.0))
         # ~1s cadence: skip ticks inside the same whole second
         tick = int(intersection.phase_timer / 1.0)
         if self._preempt_tick.get(intersection.id) == tick:
@@ -394,16 +416,33 @@ class TrafficSimulation:
         self._demand_cache[intersection.id] = demands
         cur = demands[cur_idx]
         best_other = max((d for i, d in enumerate(demands) if i != cur_idx), default=0)
-        if best_other > cur and (best_other - cur) / max(cur, 1) > 0.25:
-            intersection.current_phase = f"{cur_idx}_yellow"
-            intersection.phase_timer = 0.0
-            self._update_lane_signals(intersection)
+        if cur == 0 and best_other > 0:
+            if intersection.phase_timer < lo:
+                return
+        else:
+            if intersection.phase_timer < max(lo, floor):
+                return
+            if not (best_other - cur >= 2 and (best_other - cur) / max(cur, 1) > 0.25):
+                return
+        intersection.current_phase = f"{cur_idx}_yellow"
+        intersection.phase_timer = 0.0
+        self._update_lane_signals(intersection)
+
+    def _phase_duration(self, intersection: Intersection, phase: str) -> float:
+        if phase in intersection.signal_timing:
+            return float(intersection.signal_timing[phase])
+        _, stage = _parse_phase(phase)
+        if stage == "yellow":
+            return 5.0
+        if stage == "all_red":
+            return 0.0
+        return 30.0
 
     def _update_signals(self):
         """Update traffic signal states"""
         for intersection in self.intersections.values():
             intersection.phase_timer += self.dt
-            phase_duration = intersection.signal_timing.get(intersection.current_phase, 30)
+            phase_duration = self._phase_duration(intersection, intersection.current_phase)
             if intersection.phase_timer >= phase_duration:
                 intersection.current_phase = self._next_phase(intersection)
                 intersection.phase_timer = 0.0
@@ -424,17 +463,37 @@ class TrafficSimulation:
     def _next_phase(self, intersection: Intersection) -> str:
         """Pick next phase.
 
+        Every group transition passes through yellow and (when > 0) all-red
+        clearance before granting the next green.
         Fixed mode: strict round-robin (untouched baseline).
         Adaptive mode: order policy decides (default clockwise right-hand rule
         with D7 empty-skip; legacy argmax available via order_policy=argmax),
         durations come from _refresh_green_plan. All-zero demand holds position.
         """
-        current_idx = intersection.phase_sequence.index(intersection.current_phase)
-        cur_group_idx = current_idx // 2
+        cur_group_idx, stage = _parse_phase(intersection.current_phase)
         n_groups = len(intersection.compatibility_groups)
-        # Yellow always follows its green before switching groups
-        if current_idx % 2 == 0:
+        # Yellow always follows its green before switching groups — unless
+        # adaptive mode has zero queued demand on all groups (hold current
+        # green instead of flashing yellow + all-red only to return to it).
+        if stage == "green":
+            pending_evp = self._pending_evp.get(intersection.id)
+            if self.adaptive_scheduling and (pending_evp is None or pending_evp == cur_group_idx):
+                demands = [
+                    self._group_demand(intersection, g) for g in intersection.compatibility_groups
+                ]
+                if all(d == 0 for d in demands):
+                    return f"{cur_group_idx}_green"
             return f"{cur_group_idx}_yellow"
+        if stage == "yellow":
+            all_red_phase = f"{cur_group_idx}_all_red"
+            if (
+                all_red_phase in intersection.phase_sequence
+                and float(intersection.signal_timing.get(all_red_phase, 0.0)) > 0.0
+            ):
+                return all_red_phase
+        pending_evp = self._pending_evp.pop(intersection.id, None)
+        if pending_evp is not None and 0 <= pending_evp < n_groups:
+            return f"{pending_evp}_green"
         if not self.adaptive_scheduling:
             next_group = (cur_group_idx + 1) % n_groups
             return f"{next_group}_green"
@@ -454,9 +513,11 @@ class TrafficSimulation:
     @observe("actuate")
     def _update_lane_signals(self, intersection: Intersection):
         """Update lane signal states based on current phase group"""
-        idx = intersection.phase_sequence.index(intersection.current_phase)
-        group_idx = idx // 2
-        state = intersection.current_phase.split("_", 1)[1]
+        group_idx, state = _parse_phase(intersection.current_phase)
+        if state == "all_red":
+            for lane in intersection.lanes.values():
+                lane.signal_state = "red"
+            return
         active = set(intersection.compatibility_groups[group_idx])
         for lane in intersection.lanes.values():
             lane.signal_state = state if lane.direction in active else "red"
@@ -469,9 +530,31 @@ class TrafficSimulation:
             if self.rng.random() < rate_per_step:
                 self._create_vehicle(direction)
 
+    def _vehicle_mix_weights(self) -> list[float]:
+        """Sampling weights matching list(VehicleType) order."""
+        default = [0.55, 0.05, 0.08, 0.17, 0.10, 0.05]
+        if self.city_profile is None:
+            return default
+        vm = self.city_profile.vehicle_mix
+        weights = [
+            float(vm.car),
+            float(vm.bus + vm.bus_pedigree),
+            float(vm.truck + vm.tractor),
+            float(vm.two_wheeler),
+            float(vm.cycle),
+            float(vm.autorickshaw),
+        ]
+        return weights if sum(weights) > 0 else default
+
+    def _usable_lane_count(self, intersection: Intersection, direction: Direction) -> int:
+        """Lanes passable under current weather (e.g. waterlogged halves capacity)."""
+        n_lanes = sum(1 for ln in intersection.lanes.values() if ln.direction == direction)
+        frac = self.weather_model.current().usable_lane_fraction
+        return max(1, round(max(1, n_lanes) * frac))
+
     def _create_vehicle(self, direction: Direction):
         """Create a new vehicle"""
-        vtype = self.rng.choices(list(VehicleType), weights=[0.55, 0.05, 0.08, 0.17, 0.10, 0.05])[0]
+        vtype = self.rng.choices(list(VehicleType), weights=self._vehicle_mix_weights())[0]
 
         props = self.vehicle_properties[vtype]
 
@@ -563,8 +646,17 @@ class TrafficSimulation:
                 vehicle.position = 0
 
     def _try_lane_drift(self, vehicle: Vehicle, lane: Lane, intersection: Intersection) -> bool:
-        """Move vehicle into an adjacent lane of the same direction if space allows."""
-        for new_idx in (vehicle.lane + 1, vehicle.lane - 1):
+        """Move vehicle into an adjacent usable lane of the same direction if space allows."""
+        usable = self._usable_lane_count(intersection, lane.direction)
+        # Prefer inner usable lanes first if weather reduced lane capacity.
+        candidates = (
+            (vehicle.lane - 1, vehicle.lane + 1)
+            if vehicle.lane >= usable
+            else (vehicle.lane + 1, vehicle.lane - 1)
+        )
+        for new_idx in candidates:
+            if new_idx >= usable:
+                continue
             target_key = f"{lane.direction.value}_{new_idx}"
             target_lane = intersection.lanes.get(target_key)
             if target_lane is None:
@@ -587,6 +679,10 @@ class TrafficSimulation:
             * self.weather_model.current().speed_multiplier
             * self._speed_compliance[vehicle.vehicle_type]
         )
+        if vehicle.wrong_side:
+            max_speed *= 0.7
+        if lane.lane_index >= self._usable_lane_count(intersection, lane.direction):
+            max_speed *= 0.4
 
         if lane.signal_state == "red" and vehicle.position < 30:
             if not vehicle.violating:
@@ -675,14 +771,19 @@ class TrafficSimulation:
             moving = sum(1 for v in lane.vehicles if v.speed > 1.0 and v.position < 30)
             flows[direction] = flows.get(direction, 0) + moving * 3600
 
-        idx = intersection.phase_sequence.index(intersection.current_phase)
+        group_idx, state = _parse_phase(intersection.current_phase)
+        active_approaches = (
+            []
+            if state == "all_red"
+            else [d.value for d in intersection.compatibility_groups[group_idx]]
+        )
         return {
             "queues": queues_true,
             "queues_observed": queues_observed,
             "flows": flows,
             "signal_phase": intersection.current_phase,
-            "current_group_index": idx // 2,
-            "active_approaches": [d.value for d in intersection.compatibility_groups[idx // 2]],
+            "current_group_index": group_idx,
+            "active_approaches": active_approaches,
             "compatibility_groups": [
                 [d.value for d in g] for g in intersection.compatibility_groups
             ],
@@ -750,12 +851,15 @@ def create_intersection(config: dict, city_profile: Optional[CityProfile] = None
     if legacy_timing and not any(k.startswith(("NS_", "EW_")) for k in legacy_timing):
         signal_timing = dict(legacy_timing)
     else:
+        bounds = city_profile.signal_bounds if city_profile else None
         signal_timing = {}
         green = config.get("green_time", 30)
-        yellow = config.get("yellow_time", 5)
+        yellow = config.get("yellow_time", bounds.yellow if bounds else 5)
+        all_red = config.get("all_red_time", bounds.all_red if bounds else 2)
         for i in range(len(compatibility_groups)):
             signal_timing[f"{i}_green"] = green
             signal_timing[f"{i}_yellow"] = yellow
+            signal_timing[f"{i}_all_red"] = all_red
 
     return Intersection(
         id=config.get("id", "main"),

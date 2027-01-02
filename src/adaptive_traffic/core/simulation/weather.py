@@ -4,7 +4,7 @@ Weather Model for Traffic Simulation
 
 import logging
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Dict, List, Tuple
 
@@ -20,23 +20,29 @@ class WeatherState(Enum):
 
 INDIA_WEATHER_SOURCES: Dict[WeatherState, List[str]] = {
     WeatherState.CLEAR: [
-        "Dry conditions baseline; Indian urban free-flow speeds ~30-40 km/h (IIT/IIM city traffic studies)",
+        "Dry conditions baseline; Indian urban free-flow speeds ~30-40 km/h "
+        "(IIT/IIM city traffic studies)",
         "Clear-sky YOLO detection confidence near nominal in published Indian traffic datasets",
     ],
     WeatherState.LIGHT_RAIN: [
-        "Indian urban free-flow speeds drop ~10-20% in light rain (road safety literature, CRRI studies)",
+        "Indian urban free-flow speeds drop ~10-20% in light rain "
+        "(road safety literature, CRRI studies)",
         "Moderate camera glare/wet-lens effects reduce vision detection confidence modestly",
         "Slight demand reduction as two-wheeler riders avoid trips in rain",
     ],
     WeatherState.HEAVY_MONSOON: [
-        "Indian urban free-flow speeds drop ~20-30% in heavy rain; visibility/detection degradation well documented",
-        "Heavy downpour cuts YOLO-style detection confidence substantially (rain streaks, spray, low contrast)",
+        "Indian urban free-flow speeds drop ~20-30% in heavy rain; "
+        "visibility/detection degradation well documented",
+        "Heavy downpour cuts YOLO-style detection confidence substantially "
+        "(rain streaks, spray, low contrast)",
         "Demand drops sharply during monsoon peaks; many commuters defer discretionary trips",
     ],
     WeatherState.WATERLOGGED: [
-        "Waterlogging routinely submerges 1-2 lanes at low-lying junctions during Jun-Sep monsoon (Municipal flood reports: Mumbai, Chennai, Bengaluru, Delhi)",
+        "Waterlogging routinely submerges 1-2 lanes at low-lying junctions during Jun-Sep "
+        "monsoon (Municipal flood reports: Mumbai, Chennai, Bengaluru, Delhi)",
         "Passable lane capacity roughly halves at flooded junctions; speeds crawl at wading depth",
-        "Severe visibility/reflection artifacts degrade vehicle detection; only nearest lanes reliably sensed",
+        "Severe visibility/reflection artifacts degrade vehicle detection; "
+        "only nearest lanes reliably sensed",
         "Braking decel severely limited on submerged pavement (hydroplaning risk)",
     ],
 }
@@ -157,13 +163,25 @@ class WeatherModel:
         self._rng = random.Random()
         self._stochastic_enabled = False
         self._sim_time_s = 0.0
+        self._confidence_scale = 1.0
 
     def current(self) -> WeatherProfile:
-        return WEATHER_PRESETS[self._state.value]
+        profile = WEATHER_PRESETS[self._state.value]
+        if self._confidence_scale == 1.0:
+            return profile
+        return replace(
+            profile,
+            detection_confidence_factor=max(
+                0.0, min(1.0, profile.detection_confidence_factor * self._confidence_scale)
+            ),
+        )
 
-    def set_state(self, state: WeatherState):
-        self._state = state
-        logger.info("Weather state set to %s", state.value)
+    def set_confidence_scale(self, scale: float) -> None:
+        self._confidence_scale = max(0.0, float(scale))
+
+    def set_state(self, state: WeatherState | str):
+        self._state = WeatherState(state) if isinstance(state, str) else state
+        logger.info("Weather state set to %s", self._state.value)
 
     def set_seed(self, seed: int):
         self._rng = random.Random(seed)
