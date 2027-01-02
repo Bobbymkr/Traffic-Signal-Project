@@ -90,6 +90,7 @@ def inject_estimate(sim, intersection_id: str, estimate) -> dict[str, int]:
             continue
         lanes = lanes_by_dir.get(direction.value)
         if not lanes:
+            logger.warning(f"closed_loop: no lanes for direction {name!r}, queue dropped")
             continue
         class_counts = by_class.get(name)
         if class_counts:
@@ -103,15 +104,19 @@ def inject_estimate(sim, intersection_id: str, estimate) -> dict[str, int]:
             typed = typed[: queue.vehicle_count]
         else:
             typed = [VehicleType.CAR] * queue.vehicle_count
+        n_lanes = len(lanes)
         for k, vtype in enumerate(typed):
-            lane = lanes[k % len(lanes)]
+            slot = k % n_lanes
+            lane = lanes[slot]
+            lane_count = (len(typed) - slot + n_lanes - 1) // n_lanes
+            spacing = min(7.0, 44.0 / max(1, lane_count))
             lane.vehicles.append(
                 Vehicle(
                     id=next(_vid),
                     vehicle_type=vtype,
                     direction=direction,
                     lane=lane.lane_index,
-                    position=5.0 + (k // len(lanes)) * 7.0,
+                    position=5.0 + (k // n_lanes) * spacing,
                     speed=0.0,
                     target_speed=0.0,
                 )
@@ -142,12 +147,37 @@ def decide(
     elif verdict == "evp" and emergency is not None:
         mode = "evp"
         demands = sim._refresh_green_plan(ix)
-        # Force the emergency group green (via yellow when mid-green, per the
-        # all-red-clearance invariant the engine already enforces on switch).
-        if ix.current_phase == f"{emergency.group_idx}_green":
+        target = emergency.group_idx
+        cur_group_str, stage = ix.current_phase.split("_", 1)
+        cur_group = int(cur_group_str)
+        pending = getattr(sim, "_pending_evp", None)
+        # Never jump green-to-green across conflicting groups: clear through
+        # yellow and (when > 0) all-red first.
+        if ix.current_phase == f"{target}_green" or not (0 <= target < n_groups):
             phase = ix.current_phase
+            if pending is not None:
+                pending.pop(ix.id, None)
+        elif stage == "green":
+            if pending is not None:
+                pending[ix.id] = target
+            phase = f"{cur_group}_yellow"
+        elif stage == "yellow":
+            all_red_phase = f"{cur_group}_all_red"
+            if (
+                all_red_phase in ix.phase_sequence
+                and float(ix.signal_timing.get(all_red_phase, 0.0)) > 0.0
+            ):
+                if pending is not None:
+                    pending[ix.id] = target
+                phase = all_red_phase
+            else:
+                if pending is not None:
+                    pending.pop(ix.id, None)
+                phase = f"{target}_green"
         else:
-            phase = f"{emergency.group_idx}_green"
+            if pending is not None:
+                pending.pop(ix.id, None)
+            phase = f"{target}_green"
         ix.current_phase = phase
         ix.phase_timer = 0.0
         sim._update_lane_signals(ix)
@@ -157,26 +187,61 @@ def decide(
         ix.current_phase = phase
         ix.phase_timer = 0.0
         sim._update_lane_signals(ix)
+    greens = {i: float(ix.signal_timing.get(f"{i}_green", 30)) for i in range(n_groups)}
+    ceilings = getattr(sim, "_ceiling_cache", {}).get(intersection_id, {})
+    shares = getattr(sim, "_share_cache", {}).get(intersection_id, {})
+    raws = getattr(sim, "_raw_green_cache", {}).get(intersection_id, {})
     return {
         "phase": phase,
         "demands": demands,
         "mode": mode,
-        "greens": {i: float(ix.signal_timing.get(f"{i}_green", 30)) for i in range(n_groups)},
+        "greens": greens,
+        # Per-group demand-share ceiling inputs/outputs (empty groups report
+        # the city max ceiling and 0 share; fallback = the served green when
+        # adaptive scheduling did not refresh a plan).
+        "ceilings": {i: float(ceilings.get(i, greens[i])) for i in range(n_groups)},
+        "shares": {i: float(shares.get(i, 0.0)) for i in range(n_groups)},
+        "raw_greens": {i: float(raws.get(i, greens[i])) for i in range(n_groups)},
     }
+
+
+def _resolve_clearance(
+    sim, yellow_s: Optional[float], all_red_s: Optional[float]
+) -> tuple[float, float]:
+    bounds = getattr(getattr(sim, "city_profile", None), "signal_bounds", None)
+    y = float(
+        yellow_s if yellow_s is not None else (bounds.yellow if bounds is not None else YELLOW_S)
+    )
+    ar = float(
+        all_red_s
+        if all_red_s is not None
+        else (bounds.all_red if bounds is not None else ALL_RED_S)
+    )
+    return y, ar
 
 
 def build_cycle_config(
     sim,
     intersection_id: str,
-    yellow_s: float = YELLOW_S,
-    all_red_s: float = ALL_RED_S,
+    yellow_s: Optional[float] = None,
+    all_red_s: Optional[float] = None,
 ) -> NTCIPCycleConfig:
     """Group-green plan -> NTCIP cycle. Same math for live and shadow runs."""
     ix = sim.intersections[intersection_id]
     n = len(ix.compatibility_groups)
+    y_default, ar_default = _resolve_clearance(sim, yellow_s, all_red_s)
     greens = [float(ix.signal_timing.get(f"{i}_green", 30)) for i in range(n)]
-    yellows = [float(ix.signal_timing.get(f"{i}_yellow", yellow_s)) for i in range(n)]
-    cycle = sum(g + y + all_red_s for g, y in zip(greens, yellows))
+    yellows = [
+        float(yellow_s if yellow_s is not None else ix.signal_timing.get(f"{i}_yellow", y_default))
+        for i in range(n)
+    ]
+    all_reds = [
+        float(
+            all_red_s if all_red_s is not None else ix.signal_timing.get(f"{i}_all_red", ar_default)
+        )
+        for i in range(n)
+    ]
+    cycle = sum(g + y + ar for g, y, ar in zip(greens, yellows, all_reds))
     return NTCIPCycleConfig(
         cycle_length=cycle,
         offset=float(getattr(ix, "offset_s", 0.0)),
@@ -185,9 +250,9 @@ def build_cycle_config(
                 phase_number=i + 1,
                 green_time=g,
                 yellow_time=y,
-                red_time=cycle - g - y - all_red_s,
+                red_time=cycle - g - y - ar,
             )
-            for i, (g, y) in enumerate(zip(greens, yellows))
+            for i, (g, y, ar) in enumerate(zip(greens, yellows, all_reds))
         ],
     )
 
@@ -212,8 +277,8 @@ def actuate(
     stmp,
     sim,
     intersection_id: str,
-    yellow_s: float = YELLOW_S,
-    all_red_s: float = ALL_RED_S,
+    yellow_s: Optional[float] = None,
+    all_red_s: Optional[float] = None,
     gate: ActuationGate | None = None,
     deny_reason: str | None = None,
 ) -> tuple[bool, NTCIPCycleConfig]:
@@ -274,7 +339,13 @@ def run_frame(
     decide_ms = (time.perf_counter() - t_decide) * 1000
     gate = getattr(sim, "actuation_gate", None)
     if gate is None:
-        gate = ActuationGate(SafetyEnvelope.from_profile(getattr(sim, "city_profile", None)))
+        ix_now = sim.intersections[intersection_id]
+        gate = ActuationGate(
+            SafetyEnvelope.from_profile(
+                getattr(sim, "city_profile", None),
+                n_groups=len(ix_now.compatibility_groups),
+            )
+        )
         sim.actuation_gate = gate
 
     # Field mode: loops/radar decide presence, camera supplies the class mix.
@@ -310,6 +381,9 @@ def run_frame(
         "demands": plan["demands"],
         "mode": plan["mode"],
         "greens": plan["greens"],
+        "ceilings": plan["ceilings"],
+        "shares": plan["shares"],
+        "raw_greens": plan["raw_greens"],
         "sensing": sensing,
         "authority": authority_state,
         "roi_miss_ratio": roi_miss,
@@ -375,7 +449,9 @@ def create_loop(
     sim = create_simulation({"adaptive_scheduling": True, **(sim_config or {})}, city_profile)
     ix = create_intersection({"id": "loop-1", **(intersection_config or {})}, city_profile)
     sim.add_intersection(ix)
-    sim.actuation_gate = ActuationGate(SafetyEnvelope.from_profile(city_profile))
+    sim.actuation_gate = ActuationGate(
+        SafetyEnvelope.from_profile(city_profile, n_groups=len(ix.compatibility_groups))
+    )
     if detector is not None:
         sim.detector = detector
         sim.detector_mapping = getattr(

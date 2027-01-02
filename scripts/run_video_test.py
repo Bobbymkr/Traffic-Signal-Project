@@ -314,6 +314,16 @@ def main() -> int:
     p.add_argument("--video", required=True, help="video file (.mp4/.avi) or RTSP URL")
     p.add_argument("--city", default="tier2_default")
     p.add_argument("--calibration", default=None, help="camera calibration JSON (optional)")
+    p.add_argument(
+        "--approaches",
+        default=None,
+        help="comma list of arm directions, e.g. north,north_east,south_east,south_west,north_west (default: north,south,east,west)",
+    )
+    p.add_argument(
+        "--compatibility-groups",
+        default=None,
+        help="non-conflicting arm groups separated by ';', arms by ',' e.g. 'north;north_east,south_west' (default: engine opposite-pairing)",
+    )
     p.add_argument("--max-frames", type=int, default=50)
     p.add_argument("--stride", type=int, default=1)
     p.add_argument("--detection-time", type=float, default=None)
@@ -396,13 +406,61 @@ def main() -> int:
 
         calibration = JunctionCalibration.from_json(args.calibration)
 
+    from adaptive_traffic.core.simulation.engine import Direction
+
+    known_dirs = {d.value for d in Direction}
+    approaches = (
+        [a.strip().lower() for a in args.approaches.split(",") if a.strip()]
+        if args.approaches
+        else ["north", "south", "east", "west"]
+    )
+    unknown_dirs = [a for a in approaches if a not in known_dirs]
+    if unknown_dirs:
+        print(f"unknown approach direction(s): {unknown_dirs}; known: {sorted(known_dirs)}")
+        return 2
+    groups = None
+    if args.compatibility_groups:
+        groups = [
+            [a.strip().lower() for a in g.split(",") if a.strip()]
+            for g in args.compatibility_groups.split(";")
+            if g.strip()
+        ]
+        flat = [d for g in groups for d in g]
+        if (
+            not flat
+            or any(not isinstance(g, list) or not g for g in groups)
+            or sorted(flat) != sorted(approaches)
+        ):
+            print("--compatibility-groups must partition --approaches exactly (each arm once)")
+            return 2
+    cardinal = {"north", "south", "east", "west"}
+    if set(approaches) - cardinal and calibration is None:
+        # The uncalibrated fallback only knows the 4 cardinal picture buckets;
+        # extra arms would be silently merged into them.
+        print("non-cardinal approaches require --calibration (per-arm ROI polygons)")
+        return 2
+    if calibration is not None:
+        cal_dirs = {a.direction for a in calibration.approaches}
+        stray = cal_dirs - set(approaches)
+        if stray:
+            print(f"calibration directions not in --approaches (would be dropped): {sorted(stray)}")
+            return 2
+        uncovered = [a for a in approaches if a not in cal_dirs]
+        if uncovered:
+            print(f"warning: no calibration ROI for {uncovered}; those queues use picture-position fallback")
+
     recorder = _RecordingDetector(detector)
     pipe = StagedPipeline(recorder, QueueEstimator(profile, calibration=calibration))
-    sim, ix_id = create_loop(city_profile=profile)
+    ix_config = {"approaches": approaches}
+    if groups is not None:
+        ix_config["compatibility_groups"] = groups
+    sim, ix_id = create_loop(city_profile=profile, intersection_config=ix_config)
     headways = HeadwayTable.from_city_profile(profile)
     intersection = sim.intersections[ix_id]
     group_names = {
-        i: "+".join(d.value[:2].upper() for d in group)
+        i: "+".join(
+            "".join(part[0] for part in d.value.split("_")).upper() for d in group
+        )
         for i, group in enumerate(intersection.compatibility_groups)
     }
     stmp = create_ntcip_adapter(
@@ -505,6 +563,7 @@ def main() -> int:
         "class_colors": CLASS_COLORS,
         "group_names": group_names,
         "save_frames": args.save_frames,
+        "approaches": approaches,
         "class_totals": dict(class_totals),
         "detection_check": detection_check,
         **summary.summary_dict(),

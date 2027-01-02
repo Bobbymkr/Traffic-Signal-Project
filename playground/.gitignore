@@ -1,4 +1,5 @@
 # Raw per-frame evidence is local only; summaries and decisions are committed.
 experiments/*/raw/
 experiments/*/results/*.jsonl
+experiments/control-ladder/
 *.log

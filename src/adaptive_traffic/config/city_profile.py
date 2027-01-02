@@ -196,6 +196,17 @@ TIER2_DEFAULT = CityProfile(
     detector_calibration=DetectorCalibration(),
     ntcip_config=NTCIPConfig(),
     intersection_geometry=IntersectionGeometry(),
+    discharge_headways={
+        "two_wheeler": 1.0,
+        "car": 2.0,
+        "autorickshaw": 2.0,
+        "cycle": 1.0,
+        "tractor": 2.5,
+        "bus": 3.2,
+        "truck": 3.2,
+        "bus_pedigree": 3.2,
+    },
+    cycle_budget_s=100.0,
 )
 
 # Mumbai profile - extends tier2 with 4 lanes, aggressive metro
@@ -226,6 +237,17 @@ MUMBAI = CityProfile(
         lanes_per_approach=4,
         lane_width=3.2,
     ),
+    discharge_headways={
+        "two_wheeler": 0.95,
+        "car": 2.1,
+        "autorickshaw": 2.1,
+        "cycle": 1.1,
+        "tractor": 2.8,
+        "bus": 3.4,
+        "truck": 3.5,
+        "bus_pedigree": 3.4,
+    },
+    cycle_budget_s=150.0,
 )
 
 # Delhi profile - 4 lanes, typical urban
@@ -256,6 +278,17 @@ DELHI = CityProfile(
         lanes_per_approach=4,
         lane_width=3.5,
     ),
+    discharge_headways={
+        "two_wheeler": 1.0,
+        "car": 1.95,
+        "autorickshaw": 2.0,
+        "cycle": 1.0,
+        "tractor": 2.5,
+        "bus": 3.0,
+        "truck": 3.2,
+        "bus_pedigree": 3.0,
+    },
+    cycle_budget_s=140.0,
 )
 
 # Bangalore profile - 3 lanes, typical urban
@@ -286,6 +319,17 @@ BANGALORE = CityProfile(
         lanes_per_approach=3,
         lane_width=3.5,
     ),
+    discharge_headways={
+        "two_wheeler": 0.9,
+        "car": 2.0,
+        "autorickshaw": 1.9,
+        "cycle": 1.0,
+        "tractor": 2.5,
+        "bus": 3.2,
+        "truck": 3.2,
+        "bus_pedigree": 3.2,
+    },
+    cycle_budget_s=120.0,
 )
 
 # All profiles registry
@@ -297,14 +341,28 @@ CITY_PROFILES = {
 }
 
 
-def get_city_profile(name: str) -> CityProfile:
-    """Get city profile by name"""
+def get_builtin_city_profile(name: str) -> CityProfile:
+    """Get built-in Python CityProfile by name (bypasses JSON overrides)."""
     profile = CITY_PROFILES.get(name.lower())
     if profile is None:
         raise ValueError(f"Unknown city profile: {name}. Available: {list(CITY_PROFILES.keys())}")
     return profile
 
 
-def list_city_profiles() -> List[str]:
-    """List available city profiles"""
+def list_builtin_city_profiles() -> List[str]:
+    """List built-in city profile names."""
     return list(CITY_PROFILES.keys())
+
+
+def get_city_profile(name: str) -> CityProfile:
+    """Get city profile by name via the canonical JSON-backed registry."""
+    from adaptive_traffic.config.city_profiles import get_city_profile as _get
+
+    return _get(name)
+
+
+def list_city_profiles() -> List[str]:
+    """List available city profiles via the canonical JSON-backed registry."""
+    from adaptive_traffic.config.city_profiles import list_city_profiles as _list
+
+    return _list()

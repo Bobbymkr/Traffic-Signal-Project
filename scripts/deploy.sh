@@ -63,7 +63,7 @@ build_images() {
     print_status "Building Docker images..."
 
     # Build main application image
-    docker build -t ${PROJECT_NAME}:latest .
+    docker build -f configs/docker/Dockerfile -t ${PROJECT_NAME}:latest .
 
     # Tag for registry
     docker tag ${PROJECT_NAME}:latest ${DOCKER_REGISTRY}/${PROJECT_NAME}:latest
@@ -87,15 +87,22 @@ setup_infrastructure() {
             -subj "/C=US/ST=State/L=City/O=Organization/CN=traffic-signal.local"
     fi
 
-    # Generate secure passwords
+    # Generate secure passwords & production API credentials
     if [ ! -f .env ]; then
-        print_status "Generating secure passwords..."
+        print_status "Generating secure production secrets in .env..."
         POSTGRES_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
+        REDIS_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
         GRAFANA_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
+        SECRET_KEY=$(openssl rand -hex 32)
+        API_KEY=$(openssl rand -hex 24)
 
         cat > .env << EOF
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+REDIS_PASSWORD=${REDIS_PASSWORD}
 GRAFANA_PASSWORD=${GRAFANA_PASSWORD}
+SECRET_KEY=${SECRET_KEY}
+API_KEY=${API_KEY}
+CORS_ORIGINS=["http://localhost:8501"]
 EOF
         chmod 600 .env
     fi
@@ -108,7 +115,7 @@ deploy_services() {
     print_status "Deploying services..."
 
     # Deploy with Docker Compose
-    docker-compose -f docker-compose.yml up -d
+    docker-compose -f configs/docker/docker-compose.yml up -d
 
     # Wait for services to be ready
     print_status "Waiting for services to be ready..."
@@ -121,12 +128,12 @@ deploy_services() {
         local attempt=1
 
         while [ $attempt -le $max_attempts ]; do
-            if docker-compose ps $service | grep -q "Up (healthy)"; then
+            if docker-compose -f configs/docker/docker-compose.yml ps $service | grep -q "Up (healthy)"; then
                 print_status "$service is healthy"
                 return 0
             fi
 
-            if docker-compose ps $service | grep -q "Up (unhealthy)"; then
+            if docker-compose -f configs/docker/docker-compose.yml ps $service | grep -q "Up (unhealthy)"; then
                 print_error "$service is unhealthy"
                 return 1
             fi
@@ -143,7 +150,7 @@ deploy_services() {
     # Check each service
     check_service_health "redis" 12
     check_service_health "postgres" 30
-    check_service_health "traffic-signal-app" 20
+    check_service_health "traffic-api" 20
 
     print_status "All services deployed and healthy"
 }
@@ -165,10 +172,10 @@ rule_files:
   - "traffic_rules.yml"
 
 scrape_configs:
-  - job_name: 'traffic-signal'
+  - job_name: 'traffic-api'
     static_configs:
-      - targets: ['traffic-signal-app:8000']
-    metrics_path: '/metrics'
+      - targets: ['traffic-api:8000']
+    metrics_path: '/api/v1/metrics'
     scrape_interval: 5s
 
   - job_name: 'redis'
@@ -296,8 +303,8 @@ setup_log_rotation() {
     notifempty
     create 644
     postrotate
-        /usr/bin/docker kill -s USR1 traffic-signal-app
-        /usr/bin/docker start traffic-signal-app
+        /usr/bin/docker kill -s USR1 traffic-api
+        /usr/bin/docker start traffic-api
     endscript
 }
 EOF
@@ -310,7 +317,7 @@ health_check() {
     print_status "Performing health check..."
 
     # Check application health
-    if curl -f http://localhost:8000/api/health | grep -q "healthy"; then
+    if curl -f http://localhost:8000/api/v1/health | grep -q "healthy"; then
         print_status "Application is healthy"
     else
         print_error "Application health check failed"
@@ -342,7 +349,7 @@ cleanup() {
     print_status "Cleaning up..."
 
     # Stop and remove containers
-    docker-compose down -v
+    docker-compose -f configs/docker/docker-compose.yml down -v
 
     # Remove images
     docker rmi ${PROJECT_NAME}:latest 2>/dev/null || true
@@ -369,8 +376,8 @@ main() {
             ;;
         "update")
             print_status "Updating deployment..."
-            docker-compose pull
-            docker-compose up -d
+            docker-compose -f configs/docker/docker-compose.yml pull
+            docker-compose -f configs/docker/docker-compose.yml up -d
             health_check
             ;;
         "rollback")
@@ -391,7 +398,7 @@ main() {
 }
 
 # Trap signals for graceful shutdown
-trap cleanup EXIT INT TERM
+trap cleanup INT TERM
 
 # Execute main function
 main "$@"

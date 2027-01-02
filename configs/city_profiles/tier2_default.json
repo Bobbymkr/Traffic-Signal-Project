@@ -1,12 +1,12 @@
 {
-  "name": "mumbai",
-  "lanes_per_approach": 4,
+  "name": "tier2_default",
+  "lanes_per_approach": 3,
   "vehicle_mix": {
-    "car": 0.45,
-    "bus": 0.08,
-    "truck": 0.05,
-    "two_wheeler": 0.25,
-    "autorickshaw": 0.12,
+    "car": 0.55,
+    "bus": 0.05,
+    "truck": 0.08,
+    "two_wheeler": 0.17,
+    "autorickshaw": 0.10,
     "cycle": 0.03,
     "tractor": 0.01,
     "bus_pedigree": 0.01
@@ -22,22 +22,22 @@
     "bus_pedigree": 12.0
   },
   "signal_bounds": {
-    "min_green": 15,
-    "max_green": 90,
+    "min_green": 10,
+    "max_green": 60,
     "yellow": 5,
-    "all_red": 3
+    "all_red": 2
   },
-  "behavior_preset": "aggressive_metro",
-  "weather_profile": "heavy_monsoon",
+  "behavior_preset": "typical_urban",
+  "weather_profile": "clear",
   "incident_weights": {
-    "sensor_failure": 1.2,
-    "lane_block": 2.0,
-    "power_outage": 2.5,
-    "weather_degradation": 1.5
+    "sensor_failure": 1.0,
+    "lane_block": 1.5,
+    "power_outage": 2.0,
+    "weather_degradation": 1.0
   },
   "detector_calibration": {
-    "north": 0.045,
-    "south": 0.045,
+    "north": 0.05,
+    "south": 0.05,
     "east": 0.05,
     "west": 0.05
   },
@@ -61,8 +61,8 @@
   },
   "intersection_geometry": {
     "approaches": ["north", "south", "east", "west"],
-    "lanes_per_approach": 4,
-    "lane_width": 3.2,
+    "lanes_per_approach": 3,
+    "lane_width": 3.5,
     "stop_line_positions": {}
   },
   "detection_thresholds": {
@@ -89,5 +89,16 @@
     "vehicle_length_buffer": 1.0,
     "min_gap": 2.0,
     "queue_zone_distance": 50.0
-  }
+  },
+  "discharge_headways": {
+    "two_wheeler": 1.0,
+    "car": 2.0,
+    "autorickshaw": 2.0,
+    "cycle": 1.0,
+    "tractor": 2.5,
+    "bus": 3.2,
+    "truck": 3.2,
+    "bus_pedigree": 3.2
+  },
+  "cycle_budget_s": 100.0
 }

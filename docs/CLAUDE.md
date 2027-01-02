@@ -49,7 +49,7 @@ From `AGENTS.md`, run from the project root on Windows:
 graphify update .
 ```
 
-Current full-suite count: 274 passed.
+Gate requirement: full `pytest -q` suite passes with `0` skipped (run `pytest -q` for live count).
 
 ## Pointers
 

@@ -18,9 +18,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY_ROOT = REPO_ROOT / "models" / "registry"
 REGISTRY_META = REGISTRY_ROOT / "india-yolov8n-final" / "metadata.json"
 DEVICE_YAML = REPO_ROOT / "configs" / "device.yaml"
-SCORE_11 = REPO_ROOT / "evals/results/scorecard_1792164898.json"  # fresh 2026-10-16
-SCORE_11_FALLBACK = REPO_ROOT / "evals/results/scorecard_1789305524.json"
-SCORE_15 = REPO_ROOT / "evals/results/scorecard_1790419766.json"  # Surat card
+SCORE_11 = REPO_ROOT / "evals/results/scorecard_1798623655.json"  # current 15-scene matrix
+SCORE_11_FALLBACK = REPO_ROOT / "evals/results/scorecard_1792164898.json"
+SCORE_15 = REPO_ROOT / "evals/results/scorecard_1790419766.json"  # historical Surat card
 
 
 def list_registry_models() -> dict[str, str]:
@@ -76,7 +76,7 @@ def get_model_facts(registry: str | None = None) -> dict:
             "truck": 0.8294,
             "bicycle": 0.6859,
         },
-        "train": "8 loops 0.7949->0.8293 + 5-lesson polish",
+        "train": "8 loops 0.7949->0.8293 + 5-epoch polish",
         "speed": "5.1-8.2 fps CPU fp32",
         "int8": "staged (KEEP by 0.0045), fp32 ships",
     }
@@ -98,13 +98,13 @@ def get_model_facts(registry: str | None = None) -> dict:
 
 
 def get_eval_facts() -> dict:
-    """Eval matrix truth: fresh 11-scenario + Surat 15-scenario cards."""
+    """Eval matrix truth: current reproducible scorecard + historical Surat card."""
     facts = {
-        "wins_11": "11/11",
+        "wins_11": "15/15",
         "wins_15": "15/15",
-        "dec95": "<0.11 ms",
-        "wall": "11.7s",
-        "wait_band": "19-75%",
+        "dec95": "<0.15 ms",
+        "wall": "10.8s",
+        "wait_band": "5-81%",
     }
     card = None
     for path in (SCORE_11, SCORE_11_FALLBACK):

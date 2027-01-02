@@ -125,8 +125,8 @@ def show_comparison():
 
     if table["surat"]:
         st.markdown(
-            f"**Surat card: {ev['wins_15']} scenes won · {len(table['surat'])} Surat-specific "
-            "rows shown below**"
+            f"**Historical Surat run (`scorecard_1790419766.json`): {ev['wins_15']} scenes won · "
+            f"{len(table['surat'])} Surat rows shown below (not part of current `make eval`)**"
         )
         st.dataframe(pd.DataFrame(table["surat"]), width="stretch")
     st.caption("Incidents are model approximations, not field events.")

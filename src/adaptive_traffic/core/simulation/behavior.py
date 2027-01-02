@@ -84,9 +84,10 @@ INDIA_BEHAVIOR_SOURCES = {
 }
 
 
-def profile_for(vehicle_type) -> DisciplineProfile:
-    """Per-class adjusted copy of the typical_urban baseline"""
-    base = DISCIPLINE_PRESETS["typical_urban"]
+def profile_for(vehicle_type, base: Optional[DisciplineProfile] = None) -> DisciplineProfile:
+    """Per-class adjusted copy of the active discipline preset."""
+    if base is None:
+        base = DISCIPLINE_PRESETS["typical_urban"]
     name = getattr(vehicle_type, "value", str(vehicle_type)).lower()
     if name == "motorcycle":
         return replace(
@@ -98,15 +99,15 @@ def profile_for(vehicle_type) -> DisciplineProfile:
     if name == "auto":
         return replace(
             base,
-            lane_drift_prob=base.lane_drift_prob * 6.0,
+            lane_drift_prob=min(base.lane_drift_prob * 6.0, 0.95),
             stop_line_encroachment_mean_m=base.stop_line_encroachment_mean_m + 0.3,
             speed_compliance_factor=base.speed_compliance_factor * 1.05,
         )
     if name == "bicycle":
         return replace(
             base,
-            lane_drift_prob=base.lane_drift_prob * 4.0,
-            red_light_violation_prob=base.red_light_violation_prob * 0.8,
+            lane_drift_prob=min(base.lane_drift_prob * 4.0, 0.95),
+            red_light_violation_prob=min(base.red_light_violation_prob * 0.8, 0.95),
         )
     if name in ("bus", "truck"):
         return replace(
@@ -129,17 +130,7 @@ class BehaviorEngine:
         self.rng = rng if rng is not None else random.Random()
 
     def _profile(self, vehicle_type) -> DisciplineProfile:
-        base = profile_for(vehicle_type)
-        scale = self.base_profile.speed_compliance_factor
-        # ponytail: single-knob preset scaling of the class-adjusted profile;
-        # full per-parameter preset x class matrix only if calibration demands it
-        return replace(
-            base,
-            red_light_violation_prob=np.clip(base.red_light_violation_prob * scale, 0.0, 0.95),
-            stop_line_encroachment_mean_m=base.stop_line_encroachment_mean_m * scale,
-            lane_drift_prob=np.clip(base.lane_drift_prob * scale, 0.0, 0.95),
-            wrong_side_entry_prob=np.clip(base.wrong_side_entry_prob * scale, 0.0, 0.95),
-        )
+        return profile_for(vehicle_type, base=self.base_profile)
 
     def sample_spawn_anomaly(self, vehicle_type) -> Optional[str]:
         p = self._profile(vehicle_type)

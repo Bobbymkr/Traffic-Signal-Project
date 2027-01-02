@@ -30,12 +30,6 @@ Run `make profile-device` to auto-detect and write `active_tier`.
 | NVIDIA Jetson TX2 (Pascal 256 CUDA) | mid | GPU present, fp32 only | Bengaluru BATCS installed base |
 | NVIDIA Jetson Xavier NX (Volta 384 CUDA) | mid | GPU present, fp32/int8 | |
 | NVIDIA Jetson Orin NX / AGX (Ampere, Tensor Cores) | high | TensorRT fp16 engine builds on-device | Highest tier; same code via `device.yaml` |
-| Generic x86 IPC (Intel i5/i7, 8–16GB) | low | CPU only | Common in legacy fixed-time cabinets upgraded to adaptive |
-| RK3588 SBC (8-core A76/A55, Mali-G610, 6 TOPS NPU) | mid | NPU → onnxruntime QNN/NPU provider when available | Emerging in municipal tenders |
-| NVIDIA Jetson TX2 (Pascal 256 CUDA) | mid | GPU present, fp32 only | Bengaluru BATCS installed base |
-| NVIDIA Jetson Xavier NX (Volta 384 CUDA) | mid | GPU present, fp32/int8 | |
-| NVIDIA Jetson Orin NX / AGX (Ampere, Tensor Cores) | high | TensorRT fp16 engine builds on-device | Highest tier; same code via `device.yaml` |
-| Generic ARM SBC (Pi 4, Khadas VIM, etc.) | low | No GPU/NPU onnx providers | Fallback tier |
 | Generic ARM SBC (Pi 4, Khadas VIM, etc.) | low | No GPU/NPU onnx providers | Fallback tier |
 
 ---

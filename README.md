@@ -46,9 +46,9 @@ Canonical model: `models/registry/india-yolov8n-final/` (Git LFS, FP32 ONNX).
 | Per-class mAP50 | car 0.9189 · auto 0.9171 · moto 0.8887 · bus 0.8460 · truck 0.8294 · bicycle 0.6859 | MEASURED |
 | Inference, CPU FP32 ONNX | **5.1–8.2 fps** on real frames · 3.0M params, 11.7 MB, opset 17 | MEASURED |
 | Planner decision latency | p50 1.11 ms / p95 1.83 ms at 300 detections (budget 10 ms) | MEASURED (lab) |
-| Eval matrix, adaptive vs fixed | **11/11** configured scenarios; average wait **−19.26% to −75.25%**; throughput lower in 2 | SIMULATED |
-| Wider review run (incl. Surat incident scenarios) | 15/15 adaptive wins | SIMULATED |
-| Test gates | loop-fast 270 passed · full verify 277 passed (2026-12) | MEASURED |
+| Eval matrix, adaptive vs fixed | **15/15** configured scenarios (11 baseline + 4 city profiles, `scorecard_1798623655.json`); wait **−5.4% to −80.5%** (**−19.26% to −75.25%** across 11 baseline scenarios; throughput lower in 2) | SIMULATED |
+| Historical Surat review run | 15/15 wins (11 baseline + 4 Surat incidents, `scorecard_1790419766.json`) | SIMULATED |
+| Test gates | loop-fast 297 passed · full verify 304 passed (0 skipped) | MEASURED |
 
 Honest limits, measured:
 
@@ -116,7 +116,7 @@ make bench-sim   # simulation throughput (target >= 500 steps/s)
 make bench-detect# detection fps/latency against the registry model
 ```
 
-Production stack (Docker): `make docker-build && make docker-up` — API `:8000`, dashboard `:8501`, Grafana `:3000`, Prometheus `:9090`.
+Production stack (Docker): `make docker-build && make docker-up` — API `:8000`, dashboard `:8501`, Grafana `:3000`, Prometheus `:9090`. Requires `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `GRAFANA_PASSWORD`, `SECRET_KEY` (>=32 chars), `API_KEY` (>=16 chars), `CORS_ORIGINS`, and SNMPv3 credentials (`NTCIP_SNMP_USER`, `NTCIP_SNMP_AUTH_KEY`, `NTCIP_SNMP_PRIV_KEY`) in `.env` or environment.
 
 ## Run it
 
@@ -128,7 +128,7 @@ make run-demo
 .venv\Scripts\python.exe -m streamlit run src/adaptive_traffic/ui/app.py --server.port 8503
 ```
 
-Open `http://localhost:8503`: System Overview, Dashboard (simulated city), Live Demo, Algorithm Comparison, Impact Metrics, Settings. Every number on screen is tagged **MEASURED** (read from disk), **ILLUSTRATION** (modelled) or **SPEC** (not built). Impact projections are priced in rupees/litres/tonnes with dated per-city rates (`src/adaptive_traffic/ui/_india.py`).
+Open `http://localhost:8503`: 7 pages — System Overview, Dashboard (simulated city), Live Demo, Video Test, Algorithm Comparison, Impact Metrics, Settings. Every number on screen is tagged **MEASURED** (read from disk), **ILLUSTRATION** (modelled) or **SPEC** (not built). Impact projections are priced in rupees/litres/tonnes with dated per-city rates (`src/adaptive_traffic/config/india_rates.py` and `src/adaptive_traffic/ui/_india.py`).
 
 ### API server
 
@@ -137,11 +137,11 @@ make run-dev
 # or: uvicorn adaptive_traffic.api.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Interactive docs at `http://localhost:8000/docs`; metrics at `/api/v1/health/metrics` when `PROMETHEUS_ENABLED=true`.
+Interactive docs at `http://localhost:8000/docs` (disabled in `production`); metrics at `GET /api/v1/metrics` when `PROMETHEUS_ENABLED=true`.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/v1/health` (`/ready`, `/live`, `/version`, `/metrics`) | Health and readiness |
+| `GET /api/v1/health` (`/ready`, `/live`), `/api/v1/version`, `/api/v1/metrics` | Health, readiness, version, Prometheus scrape |
 | `GET /api/v1/signals/` · `POST /api/v1/signals/{id}/timing` | List controllers · push timing via STMP |
 | `GET /api/v1/signals/{id}/health` | SNMP monitoring status |
 | `GET /api/v1/signals/{id}/v2x/queue-refinement` · `POST …/v2x/spat` | BSM queue refinement · SPAT transmit |
@@ -186,7 +186,7 @@ for _ in range(1000):
 
 ## Architecture
 
-Dependency rule: `core/domain.py ← ports ← adapters`. UI/API import services and `config.settings` only — never each other or engine internals. The policy pipeline (weighted-discharge greens, clockwise order, demand-share cap) lives in `src/adaptive_traffic/core/control/policies.py`; actuation goes through `closed_loop.py` to NTCIP STMP, with J2735 SPAT broadcast and BSM receive. City profiles (Mumbai, Delhi, Bangalore, tier-2 default) carry lanes, headways, bounds, weather and calibration, so per-city tuning is data, not code. Legacy controllers (`Fixed`/`Webster`/`Fuzzy`/`DQN`) are dormant alternatives, unwired from eval and closed-loop.
+Dependency rule: `core/domain.py ← ports ← adapters`. Heavy CV libs (`torch`, `ultralytics`, `onnxruntime`) belong only inside detection adapters; API routes import ports, adapter factories, `config.*` and `core/analytics` cleanly; UI reads configs/eval scorecards and uses lazy closed-loop/subprocess seams without cross-importing the API or simulation internals. The policy pipeline (weighted-discharge greens, clockwise order, demand-share cap) lives in `src/adaptive_traffic/core/control/policies.py`; actuation goes through `closed_loop.py` to NTCIP STMP, with J2735 SPAT broadcast and BSM receive. City profiles (Mumbai, Delhi, Bangalore, tier-2 default) carry lanes, headways, bounds, weather and calibration, so per-city tuning is data, not code. Legacy controllers (`Fixed`/`Webster`/`Fuzzy`/`DQN`) are dormant alternatives, unwired from eval and closed-loop.
 
 | Tier | Backend | Model | Notes |
 |---|---|---|---|
@@ -203,13 +203,12 @@ New detection backend = an adapter exposing `create_detector` + a `backend:` ent
 configs/            device.yaml (tier -> backend/model), city_profiles/, evals/, docker/
 src/adaptive_traffic/
   api/routes/       health, signals, detection, analytics
-  ui/               Streamlit app (6 pages / 9 tabs) + _facts/_india data
-  config/           settings.py, city_profile.py
+  ui/               Streamlit app (7 pages) + _facts/_india data
+  config/           settings.py, city_profile.py, india_rates.py
   core/             domain.py · ports/ · detection/ adapters · control/policies.py
-                    simulation/ · analytics/ (queue estimation, calibration)
+                    simulation/ · analytics/ (queue estimation, calibration, robustness_eval)
                     closed_loop.py · pipeline.py · video_runner.py · monitoring.py
   adapters/         NTCIP STMP/SNMP, J2735 + factories
-  services/         service layer (settings only)
 evals/runner.py     scenario matrix (make eval)
 scripts/            bench_*, run_closed_loop, run_video_*, calibrate_junction,
                     score_registries, gpu.py (agent Colab CLI)
@@ -242,11 +241,13 @@ Full variable list in `.env.example`; schema in `src/adaptive_traffic/config/set
 | `API_HOST` / `API_PORT` | `0.0.0.0` / `8000` | API bind |
 | `YOLO_MODEL_PATH` | `yolov8n.pt` | Fallback model (registry via `configs/device.yaml` wins) |
 | `YOLO_CONFIDENCE_THRESHOLD` | `0.5` | Base confidence (low tier uses 0.45) |
+| `CONTROLLER_TYPE` | `fixed` | Legacy dormant selector; canonical path is the policy pipeline |
+| `MIN_GREEN_TIME` / `MAX_GREEN_TIME` | `10` / `60` | Signal bounds (city profiles override) |
 | `CITY_PROFILE` | `tier2_default` | mumbai / delhi / bangalore / tier2_default |
 | `NTCIP_CONTROLLER_IP` / `NTCIP_STMP_PORT` | `127.0.0.1` / `5000` | STMP actuation target |
 | `J2735_BSM_PORT` / `J2735_SPAT_PORT` | `1735` / `1736` | V2X receive / transmit |
 
-Environment YAMLs live in `configs/`; city JSONs in `config/city_profiles/` (`make set-city CITY=mumbai`).
+City profile JSONs live in `configs/city_profiles/` (select with `make set-city CITY=mumbai`).
 
 ## Testing and operations
 
@@ -257,11 +258,11 @@ make verify      # full suite + lint + type-check (pre-push gate)
 
 Marker subsets (`-m unit|integration|performance|security`) exist for focused runs; CI runs the full suite, lint and the eval matrix. Conventions and the hand-count ground-truth protocol: [docs/TESTING_DOCUMENTATION.md](docs/TESTING_DOCUMENTATION.md).
 
-- **Monitoring:** Prometheus at `GET /api/v1/health/metrics` (404 unless `PROMETHEUS_ENABLED=true`); phase histograms `traffic_detect/estimate/decide/actuate_seconds`. Watch average wait, throughput, queue error, cycle length, detection fps, decide p50/p95 (budget: under 10 ms).
-- **Security:** JWT API auth, configurable CORS, per-endpoint rate limits, Pydantic validation on all inputs. Production fails closed on unsafe configuration (default secrets, wildcard CORS, missing SNMPv3 credentials).
+- **Monitoring:** Prometheus at `GET /api/v1/metrics` (404 unless `PROMETHEUS_ENABLED=true`; requires `X-API-Key` in `production`); phase histograms `traffic_detect/estimate/decide/actuate_seconds`. Watch average wait, throughput, queue error, cycle length, detection fps, decide p50/p95 (budget: under 10 ms).
+- **Security:** API-key + JWT auth, configurable CORS, per-endpoint rate limits, Pydantic validation on all inputs. Production fails closed on unsafe configuration (default secrets, wildcard CORS, missing SNMPv3 credentials).
 
 > [!WARNING]
-> Change `SECRET_KEY` before any deployment. Bandit is a manual pre-commit hook; no dependency scan runs in CI yet.
+> Change `SECRET_KEY` and `API_KEY` before any deployment. Bandit runs in CI (`make lint` / `security-scan`); dependency audit runs offline or manually.
 
 ## Contributing
 
@@ -269,7 +270,7 @@ Marker subsets (`-m unit|integration|performance|security`) exist for focused ru
 2. `make loop-fast` early, `make verify` before pushing; open a PR against `main` (branch protection requires the CI checks)
 3. Standards: Black (line length 100), isort (Black profile), flake8, mypy, Google-style docstrings
 4. After any `make bench-*` run, update `docs/BENCHMARKS.md`; after any phase, update `docs/MASTER_PLAN.md` §7
-5. Heavy ML/CV imports (`torch`, `ultralytics`, `onnxruntime`) belong only inside detection adapters; UI/API layers import services and `config.settings` only
+5. Heavy ML/CV imports (`torch`, `ultralytics`, `onnxruntime`) belong only inside detection adapters; UI and API layers never cross-import each other.
 
 ## For AI agents
 
